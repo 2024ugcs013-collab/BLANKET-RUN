@@ -1,6 +1,5 @@
 import { Amplify, type ResourcesConfig } from "aws-amplify";
 import { generateClient } from "aws-amplify/data";
-// @ts-expect-error -- amplify/data/resource.ts is populated when backend schema is added
 import type { Schema } from "../../amplify/data/resource";
 import { USE_MOCKS } from "@/lib/constants";
 import { DomainClientError, parseDomainError } from "@/lib/auth-helpers";
