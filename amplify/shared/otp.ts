@@ -1,30 +1,15 @@
 import crypto from "crypto";
 import { PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
-import { SESClient, SendEmailCommand } from "@aws-sdk/client-ses";
 import { ddb, TABLE, DomainError } from "./lib";
 import { keys } from "./keys";
 import { InlineOtp } from "./types";
 
-const ses = new SESClient({});
-const SECRET = () => process.env.OTP_HMAC_KEY || "dev-secret";
-
 export const generateOtp = () => crypto.randomInt(100000, 999999).toString();
 
-export const hmacOtp = (purpose: string, refId: string, otp: string, payloadHash: string) =>
-  crypto.createHmac("sha256", SECRET()).update(`${purpose}:${refId}:${otp}:${payloadHash}`).digest("hex");
-
-export function buildInlineOtp(
-  purpose: string,
-  refId: string,
-  otp: string,
-  payloadHash: string,
-  nowMs: number,
-  prevResends = 0
-): InlineOtp {
+export function buildInlineOtp(otp: string, nowMs: number, prevResends = 0): InlineOtp {
   if (prevResends >= 3) throw new DomainError("OTP_RESEND_LIMIT");
   return {
-    hash: hmacOtp(purpose, refId, otp, payloadHash),
-    payloadHash,
+    code: otp,
     expiresAt: nowMs + 600_000,
     attempts: 0,
     maxAttempts: 5,
@@ -34,8 +19,8 @@ export function buildInlineOtp(
 
 export async function checkInlineOtp(
   key: Record<string, string>,
-  purpose: string,
-  refId: string,
+  _purpose: string,
+  _refId: string,
   otp: string,
   volunteerId: string,
   requiredStatus: string,
@@ -62,37 +47,25 @@ export async function checkInlineOtp(
     throw e;
   }
 
-  const expected = Buffer.from(rec.otp.hash);
-  const actual = Buffer.from(hmacOtp(purpose, refId, otp, rec.otp.payloadHash));
-  if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) {
+  if (rec.otp.code !== otp) {
     throw new DomainError("OTP_MISMATCH", `${rec.otp.maxAttempts - rec.otp.attempts} attempts left`);
   }
   return rec;
 }
 
-export async function sendViaSesOrDemo(recipientSub: string, refId: string, email: string | undefined, otp: string, nowMs: number) {
+export async function saveOtpNotification(recipientSub: string, refId: string, otp: string, nowMs: number) {
   await ddb.send(
     new PutCommand({
       TableName: TABLE,
       Item: {
         ...keys.notif(recipientSub, refId),
-        entityType: "DemoOtpNotif",
+        entityType: "OtpNotif",
+        refId,
         otp,
+        expiresAt: nowMs + 600_000,
         ttl: Math.floor(nowMs / 1000) + 600,
         createdAt: new Date(nowMs).toISOString(),
       },
     })
   );
-  if (process.env.SES_FROM_EMAIL && email) {
-    await ses.send(
-      new SendEmailCommand({
-        Source: process.env.SES_FROM_EMAIL,
-        Destination: { ToAddresses: [email] },
-        Message: {
-          Subject: { Data: "Blanket Run Verification OTP" },
-          Body: { Text: { Data: `Your Blanket Run verification OTP is ${otp}. Valid for 10 minutes.` } },
-        },
-      })
-    );
-  }
 }
