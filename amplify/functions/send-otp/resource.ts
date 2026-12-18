@@ -5,7 +5,7 @@ export const sendOtp = defineFunction({
   entry: "./handler.ts",
   runtime: 20,
   timeoutSeconds: 15,
-  environment: {
-    OTP_HMAC_KEY: secret("OTP_HMAC_KEY"),
-  },
+  // environment: {
+  //   OTP_HMAC_KEY: secret("OTP_HMAC_KEY"),
+  // },
 });
