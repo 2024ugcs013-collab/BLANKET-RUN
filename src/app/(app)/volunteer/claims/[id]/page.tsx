@@ -1,3 +1,441 @@
-export default function Page() {
-  return null;
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { apiClient } from "@/lib/amplify-client";
+import { CANCEL_REASON_LABELS, OTP_CONFIG } from "@/lib/constants";
+import { parseDomainError } from "@/lib/auth-helpers";
+import {
+  formatCountdown,
+  formatIstDateTime,
+  formatItemsSummary,
+} from "@/lib/format";
+import { useAuthRole } from "@/hooks/useAuthRole";
+import { useIdempotentMutation } from "@/hooks/useIdempotentMutation";
+import { useRealtimeChannel } from "@/hooks/useRealtimeChannel";
+import { RoleGuard } from "@/components/auth/RoleGuard";
+import { OtpInput } from "@/components/forms/OtpInput";
+import { StatusBadge } from "@/components/status/StatusBadge";
+import { Alert } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
+import { Modal } from "@/components/ui/Modal";
+import { CardSkeleton } from "@/components/ui/Skeleton";
+import type { Claim } from "@/types/api";
+
+function VolunteerClaimDetailContent() {
+  const params = useParams<{ id: string }>();
+  const claimId = params.id;
+  const { user } = useAuthRole();
+
+  const otpMetaStorageKey = `sheltersync_otp_meta_DELIVERY_${claimId}`;
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [markingPickedUp, setMarkingPickedUp] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [otpValue, setOtpValue] = useState("");
+  const [otpExpiresAt, setOtpExpiresAt] = useState<number | null>(null);
+  const [resendCount, setResendCount] = useState(0);
+  const [attemptsRemaining, setAttemptsRemaining] = useState<number>(
+    OTP_CONFIG.maxAttempts
+  );
+  const [cancelModalOpen, setCancelModalOpen] = useState(false);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = window.sessionStorage.getItem(otpMetaStorageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved) as {
+          expiresAt?: number;
+          resendCount?: number;
+          attemptsRemaining?: number;
+        };
+        if (parsed.expiresAt && parsed.expiresAt > Date.now()) {
+          setOtpExpiresAt(parsed.expiresAt);
+        }
+        if (typeof parsed.resendCount === "number") {
+          setResendCount(parsed.resendCount);
+        }
+        if (typeof parsed.attemptsRemaining === "number") {
+          setAttemptsRemaining(parsed.attemptsRemaining);
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }, [otpMetaStorageKey]);
+
+  const fetcher = useCallback(async () => {
+    return apiClient.getClaimById({ claimId });
+  }, [claimId]);
+
+  const {
+    data: claim,
+    loading,
+    error,
+    refresh,
+  } = useRealtimeChannel<Claim | null>(
+    claimId ? (`vol:${user?.sub || "anon"}:tasks` as const) : null,
+    fetcher,
+    { enabled: Boolean(claimId) }
+  );
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const verifyDeliveryMutation = useIdempotentMutation(
+    apiClient.verifyDeliveryOtp
+  );
+  const cancelClaimMutation = useIdempotentMutation(apiClient.cancelClaim);
+
+  const handleMarkPickedUp = async () => {
+    if (!claim) return;
+    setMarkingPickedUp(true);
+    setActionError(null);
+    setActionNotice(null);
+    try {
+      await apiClient.markPickedUp({ claimId: claim.claimId });
+      setActionNotice(
+        "Marked as picked up from hub! Deliver to the shelter and send the delivery OTP."
+      );
+      await refresh();
+    } catch (err) {
+      setActionError(parseDomainError(err).message);
+    } finally {
+      setMarkingPickedUp(false);
+    }
+  };
+
+  const handleSendDeliveryOtp = async () => {
+    if (!claim) return;
+    setSendingOtp(true);
+    setActionError(null);
+    setActionNotice(null);
+    try {
+      const res = await apiClient.sendOtp({
+        purpose: "DELIVERY",
+        refId: claim.claimId,
+      });
+      const nextResend = resendCount + 1;
+      setOtpExpiresAt(res.expiresAt);
+      setResendCount(nextResend);
+      setAttemptsRemaining(OTP_CONFIG.maxAttempts);
+      setOtpValue("");
+      try {
+        window.sessionStorage.setItem(
+          otpMetaStorageKey,
+          JSON.stringify({
+            expiresAt: res.expiresAt,
+            resendCount: nextResend,
+            attemptsRemaining: OTP_CONFIG.maxAttempts,
+          })
+        );
+      } catch {
+        // ignore
+      }
+      setActionNotice(
+        "6-digit delivery OTP sent to the shelter coordinator."
+      );
+      await refresh();
+    } catch (err) {
+      setActionError(parseDomainError(err).message);
+    } finally {
+      setSendingOtp(false);
+    }
+  };
+
+  const handleVerifyDeliveryOtp = async () => {
+    if (!claim) return;
+    setActionError(null);
+    setActionNotice(null);
+    const res = await verifyDeliveryMutation.mutate({
+      claimId: claim.claimId,
+      otp: otpValue.trim(),
+    });
+    if (res) {
+      try {
+        window.sessionStorage.removeItem(otpMetaStorageKey);
+      } catch {
+        // ignore
+      }
+      setActionNotice(
+        "Delivery verified! Stock dispatched and shelter request updated."
+      );
+      await refresh();
+    } else if (verifyDeliveryMutation.domainError?.code === "OTP_MISMATCH") {
+      setAttemptsRemaining((a) => {
+        const next = Math.max(0, a - 1);
+        try {
+          window.sessionStorage.setItem(
+            otpMetaStorageKey,
+            JSON.stringify({
+              expiresAt: otpExpiresAt,
+              resendCount,
+              attemptsRemaining: next,
+            })
+          );
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+    }
+  };
+
+  const handleCancelClaim = async () => {
+    if (!claim) return;
+    setActionError(null);
+    const res = await cancelClaimMutation.mutate({ claimId: claim.claimId });
+    if (res) {
+      setCancelModalOpen(false);
+      setActionNotice(
+        "Claim cancelled. Reserved stock and request lines have been released."
+      );
+      await refresh();
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="max-w-2xl mx-auto space-y-4">
+        <CardSkeleton lines={4} />
+        <CardSkeleton lines={3} />
+      </div>
+    );
+  }
+
+  if (error || !claim) {
+    return (
+      <div className="max-w-2xl mx-auto space-y-4">
+        <Link href="/volunteer" className="text-xs font-bold text-[#0F3D3E]">
+          ← Back to My Tasks
+        </Link>
+        <Alert tone="error">{error || "Delivery claim not found."}</Alert>
+      </div>
+    );
+  }
+
+  const expiryCountdown = formatCountdown(claim.claimExpiresAt * 1000, nowMs);
+  const canCancel = claim.status === "CLAIMED" || claim.status === "PICKED_UP";
+
+  return (
+    <div className="max-w-2xl mx-auto space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <Link
+            href="/volunteer"
+            className="text-xs font-bold text-[#0F3D3E] hover:underline"
+          >
+            ← Back to Volunteer Tasks
+          </Link>
+          <h1 className="mt-1 text-xl sm:text-2xl font-extrabold text-[#0F2C2E]">
+            Delivery Claim #{claim.claimId}
+          </h1>
+        </div>
+        <div className="flex items-center gap-2">
+          <StatusBadge kind="urgency" value={claim.snapshot.urgency} />
+          <StatusBadge kind="claim" value={claim.status} />
+        </div>
+      </div>
+
+      {actionNotice && <Alert tone="success">{actionNotice}</Alert>}
+      {(actionError ||
+        verifyDeliveryMutation.error ||
+        cancelClaimMutation.error) && (
+        <Alert tone="error">
+          {actionError ||
+            verifyDeliveryMutation.error ||
+            cancelClaimMutation.error}
+        </Alert>
+      )}
+
+      {claim.status === "CLAIMED" && (
+        <Alert tone={expiryCountdown.expired ? "error" : "warning"}>
+          {expiryCountdown.expired
+            ? "Your 2-hour hub pickup window has expired."
+            : `Hub pickup window expires in ${expiryCountdown.label}. Collect reserved items from ${claim.snapshot.collectionPointName} and mark picked up.`}
+        </Alert>
+      )}
+
+      <Card>
+        <CardHeader>
+          <div>
+            <CardTitle>{claim.snapshot.shelterName}</CardTitle>
+            <CardDescription>
+              Collection Hub: {claim.snapshot.collectionPointName}
+            </CardDescription>
+          </div>
+          <span className="rounded-full bg-[#F5EFE6] px-3 py-1 text-xs font-bold text-[#0F2C2E]">
+            {claim.totalUnits} total units
+          </span>
+        </CardHeader>
+
+        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm">
+          <div>
+            <dt className="text-xs font-semibold text-[#64748B]">
+              Reserved Items
+            </dt>
+            <dd className="mt-0.5 font-bold text-[#0F2C2E]">
+              {formatItemsSummary(claim.items)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-semibold text-[#64748B]">
+              Claimed At
+            </dt>
+            <dd className="mt-0.5 text-[#1E293B]">
+              {formatIstDateTime(claim.createdAt)}
+            </dd>
+          </div>
+          {claim.pickedUpAt && (
+            <div>
+              <dt className="text-xs font-semibold text-[#64748B]">
+                Picked Up From Hub
+              </dt>
+              <dd className="mt-0.5 text-[#1E293B]">
+                {formatIstDateTime(claim.pickedUpAt)}
+              </dd>
+            </div>
+          )}
+          {claim.deliveredAt && (
+            <div>
+              <dt className="text-xs font-semibold text-[#64748B]">
+                Delivered At
+              </dt>
+              <dd className="mt-0.5 font-semibold text-[#15803D]">
+                {formatIstDateTime(claim.deliveredAt)}
+              </dd>
+            </div>
+          )}
+          {claim.cancelReason && (
+            <div>
+              <dt className="text-xs font-semibold text-[#64748B]">
+                Cancel Reason
+              </dt>
+              <dd className="mt-0.5 text-[#B91C1C]">
+                {CANCEL_REASON_LABELS[claim.cancelReason]}
+              </dd>
+            </div>
+          )}
+        </dl>
+
+        {claim.status === "CLAIMED" && (
+          <div className="mt-5 pt-4 border-t border-[#F0EAE0] flex flex-wrap gap-2">
+            <Button
+              variant="primary"
+              loading={markingPickedUp}
+              onClick={() => void handleMarkPickedUp()}
+            >
+              Mark Picked Up from Hub
+            </Button>
+            {canCancel && (
+              <Button
+                variant="outline"
+                onClick={() => setCancelModalOpen(true)}
+              >
+                Cancel Claim
+              </Button>
+            )}
+          </div>
+        )}
+      </Card>
+
+      {claim.status === "PICKED_UP" && (
+        <Card className="space-y-4">
+          <CardHeader>
+            <div>
+              <CardTitle>Complete Shelter Handover</CardTitle>
+              <CardDescription>
+                Send a 6-digit delivery OTP to {claim.snapshot.shelterName},
+                then enter the code they share with you.
+              </CardDescription>
+            </div>
+          </CardHeader>
+
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              loading={sendingOtp}
+              disabled={resendCount >= OTP_CONFIG.maxResends}
+              onClick={() => void handleSendDeliveryOtp()}
+            >
+              {otpExpiresAt ? "Re-send Delivery OTP" : "Send Delivery OTP to Shelter"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setCancelModalOpen(true)}
+            >
+              Cancel Claim
+            </Button>
+          </div>
+
+          <OtpInput
+            value={otpValue}
+            onChange={setOtpValue}
+            expiresAtMs={otpExpiresAt}
+            resendCount={resendCount}
+            attemptsRemaining={attemptsRemaining}
+            onResend={handleSendDeliveryOtp}
+            resendLoading={sendingOtp}
+            error={verifyDeliveryMutation.error}
+          />
+
+          <Button
+            type="button"
+            variant="primary"
+            fullWidth
+            loading={verifyDeliveryMutation.loading}
+            disabled={otpValue.trim().length !== OTP_CONFIG.length}
+            onClick={() => void handleVerifyDeliveryOtp()}
+          >
+            Verify Delivery OTP & Complete Run
+          </Button>
+        </Card>
+      )}
+
+      <Modal
+        open={cancelModalOpen}
+        onClose={() => setCancelModalOpen(false)}
+        title="Cancel Delivery Claim?"
+        description="Reserved stock will be returned to the collection hub and your vehicle capacity will be freed."
+        footer={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCancelModalOpen(false)}
+            >
+              Keep Claim
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              loading={cancelClaimMutation.loading}
+              onClick={() => void handleCancelClaim()}
+            >
+              Confirm Cancel Claim
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-[#475569]">
+          Claim <strong>{claim.claimId}</strong> ({formatItemsSummary(claim.items)}) will be cancelled.
+        </p>
+      </Modal>
+    </div>
+  );
+}
+
+export default function VolunteerClaimDetailPage() {
+  return (
+    <RoleGuard allowedRoles={["Volunteer"]}>
+      <VolunteerClaimDetailContent />
+    </RoleGuard>
+  );
 }
