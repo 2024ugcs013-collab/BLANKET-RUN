@@ -39,10 +39,10 @@ export const handler = async (ev: { Records: any[] }) => {
 
       if (item.otp?.code && item.otp.hash !== oldItem?.otp?.hash) {
         tasks.push(
-          publishAppSyncEvent(`shelter:${item.shelterId}:otp`, {
+          publishAppSyncEvent(`donor:${item.donorId}:otp`, {
             eventName: "OTP_NOTIFICATION",
-            purpose: "DELIVERY",
-            refId: item.claimId,
+            purpose: "PICKUP",
+            refId: item.pickupId,
             otp: item.otp.code,
             expiresAt: item.otp.expiresAt,
           })

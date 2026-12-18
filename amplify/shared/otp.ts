@@ -4,26 +4,12 @@ import { ddb, TABLE, DomainError } from "./lib";
 import { keys } from "./keys";
 import { InlineOtp } from "./types";
 
-const SECRET = () => process.env.OTP_HMAC_KEY || "dev-secret";
-
 export const generateOtp = () => crypto.randomInt(100000, 999999).toString();
 
-export const hmacOtp = (purpose: string, refId: string, otp: string, payloadHash: string) =>
-  crypto.createHmac("sha256", SECRET()).update(`${purpose}:${refId}:${otp}:${payloadHash}`).digest("hex");
-
-export function buildInlineOtp(
-  purpose: string,
-  refId: string,
-  otp: string,
-  payloadHash: string,
-  nowMs: number,
-  prevResends = 0
-): InlineOtp {
+export function buildInlineOtp(otp: string, nowMs: number, prevResends = 0): InlineOtp {
   if (prevResends >= 3) throw new DomainError("OTP_RESEND_LIMIT");
   return {
     code: otp,
-    hash: hmacOtp(purpose, refId, otp, payloadHash),
-    payloadHash,
     expiresAt: nowMs + 600_000,
     attempts: 0,
     maxAttempts: 5,
@@ -33,8 +19,8 @@ export function buildInlineOtp(
 
 export async function checkInlineOtp(
   key: Record<string, string>,
-  purpose: string,
-  refId: string,
+  _purpose: string,
+  _refId: string,
   otp: string,
   volunteerId: string,
   requiredStatus: string,
@@ -61,9 +47,7 @@ export async function checkInlineOtp(
     throw e;
   }
 
-  const expected = Buffer.from(rec.otp.hash);
-  const actual = Buffer.from(hmacOtp(purpose, refId, otp, rec.otp.payloadHash));
-  if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) {
+  if (rec.otp.code !== otp) {
     throw new DomainError("OTP_MISMATCH", `${rec.otp.maxAttempts - rec.otp.attempts} attempts left`);
   }
   return rec;

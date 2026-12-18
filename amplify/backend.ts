@@ -1,6 +1,9 @@
 import { defineBackend } from "@aws-amplify/backend";
 import * as ddb from "aws-cdk-lib/aws-dynamodb";
 import { RemovalPolicy } from "aws-cdk-lib";
+
+import { DynamoEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
+import { StartingPosition } from "aws-cdk-lib/aws-lambda";
 import * as iam from "aws-cdk-lib/aws-iam";
 
 import { auth } from "./auth/resource";
@@ -87,6 +90,22 @@ backend.sendOtp.resources.lambda.addToRolePolicy(
   new iam.PolicyStatement({
     actions: ["sns:Publish"],
     resources: ["*"],
+  })
+);
+
+backend.streamPublisher.resources.lambda.addEventSource(
+  new DynamoEventSource(table, {
+    startingPosition: StartingPosition.LATEST,
+    batchSize: 50,
+    retryAttempts: 3,
+  })
+);
+
+backend.streamPublisher.addEnvironment("APPSYNC_ENDPOINT", backend.data.graphqlUrl);
+backend.streamPublisher.resources.lambda.addToRolePolicy(
+  new iam.PolicyStatement({
+    actions: ["appsync:GraphQL"],
+    resources: [`${backend.data.resources.graphqlApi.arn}/*`],
   })
 );
 
