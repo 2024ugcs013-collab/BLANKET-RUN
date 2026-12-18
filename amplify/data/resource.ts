@@ -16,6 +16,7 @@ import { updateShelterRequest } from "../functions/update-shelter-request/resour
 import { listNearby } from "../functions/list-nearby/resource";
 import { getAdminLogsRange } from "../functions/get-admin-logs-range/resource";
 import { adjustStock } from "../functions/adjust-stock/resource";
+import { publishEvent } from "../functions/publish-event/resource";
 
 const schema = a.schema({
   RealtimeEvent: a.customType({
@@ -263,8 +264,8 @@ const schema = a.schema({
     .mutation()
     .arguments({ channel: a.string().required(), payload: a.json().required() })
     .returns(a.ref("RealtimeEvent"))
-    .authorization((allow) => [allow.authenticated("iam")])
-    .handler(a.handler.custom({ entry: "./resolvers/publishEvent.js" })),
+    .authorization((allow) => [allow.authenticated("identityPool")])
+    .handler(a.handler.function(publishEvent)),
 
   onEvent: a
     .subscription()

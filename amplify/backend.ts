@@ -1,6 +1,7 @@
 import { defineBackend } from "@aws-amplify/backend";
 import * as ddb from "aws-cdk-lib/aws-dynamodb";
-import { RemovalPolicy } from "aws-cdk-lib";
+import { RemovalPolicy, Stack } from "aws-cdk-lib";
+import { CfnFunctionConfiguration } from "aws-cdk-lib/aws-appsync";
 
 import { DynamoEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
 import { StartingPosition } from "aws-cdk-lib/aws-lambda";
@@ -27,6 +28,7 @@ import { listNearby } from "./functions/list-nearby/resource";
 import { getAdminLogsRange } from "./functions/get-admin-logs-range/resource";
 import { adjustStock } from "./functions/adjust-stock/resource";
 import { streamPublisher } from "./functions/stream-publisher/resource";
+import { publishEvent } from "./functions/publish-event/resource";
 
 const backend = defineBackend({
   auth,
@@ -50,6 +52,7 @@ const backend = defineBackend({
   getAdminLogsRange,
   adjustStock,
   streamPublisher,
+  publishEvent,
 });
 
 const stack = backend.createStack("BlanketRunStack");
@@ -63,6 +66,30 @@ const table = new ddb.Table(stack, "BlanketRunTable", {
   stream: ddb.StreamViewType.NEW_AND_OLD_IMAGES,
   removalPolicy: RemovalPolicy.RETAIN,
 });
+
+const tableGsis = [
+  { indexName: "GSI1_Volunteer", pk: "GSI1PK", sk: "GSI1SK" },
+  { indexName: "GSI2_Owner", pk: "GSI2PK", sk: "GSI2SK" },
+  { indexName: "GSI3_Ref", pk: "GSI3PK", sk: "GSI3SK" },
+  { indexName: "GSI4_Geo", pk: "GSI4PK", sk: "GSI4SK" },
+] as const;
+
+for (const gsi of tableGsis) {
+  table.addGlobalSecondaryIndex({
+    indexName: gsi.indexName,
+    partitionKey: { name: gsi.pk, type: ddb.AttributeType.STRING },
+    sortKey: { name: gsi.sk, type: ddb.AttributeType.STRING },
+    projectionType: ddb.ProjectionType.ALL,
+  });
+}
+
+const blanketRunDs = backend.data.addDynamoDbDataSource("BlanketRunDS", table);
+// Ensure JS AppSync functions referencing "BlanketRunDS" wait for the CfnDataSource.
+for (const child of Stack.of(backend.data).node.findAll()) {
+  if (child instanceof CfnFunctionConfiguration && child.dataSourceName === "BlanketRunDS") {
+    child.addResourceDependency(blanketRunDs.ds);
+  }
+}
 
 const allFunctions = [
   backend.upsertProfile,

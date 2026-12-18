@@ -5,4 +5,5 @@ export const streamPublisher = defineFunction({
   entry: "./handler.ts",
   runtime: 20,
   timeoutSeconds: 30,
+  resourceGroupName: "stream",
 });
