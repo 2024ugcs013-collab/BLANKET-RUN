@@ -1,6 +1,6 @@
 import { assertGroup } from "../../shared/auth";
 import { keys } from "../../shared/keys";
-import { getRequest } from "../../shared/queries";
+import { getClaim, getRequest } from "../../shared/queries";
 import {
   TABLE,
   readIdem,
@@ -10,8 +10,8 @@ import {
   dispatchStock,
   recalc,
   transactWithRetry,
+  DomainError,
 } from "../../shared/lib";
-import { checkInlineOtp } from "../../shared/otp";
 import { AppSyncEvent } from "../../shared/types";
 
 const OP = "VERIFY_DELIVERY";
@@ -21,12 +21,16 @@ export const handler = async (ev: AppSyncEvent<{ claimId: string; otp: string; i
   const { claimId, otp, idempotencyKey } = ev.arguments;
   if (await readIdem(OP, idempotencyKey)) return { claimId, status: "DELIVERED", replayed: true };
 
+  const claim = await getClaim(claimId);
+  if (claim.volunteerId !== sub || claim.status !== "PICKED_UP") throw new DomainError("INVALID_CLAIM_STATE");
+
   const nowMs = Date.now();
   const nowIso = new Date(nowMs).toISOString();
-  const claim = await checkInlineOtp(keys.claim(claimId), "DELIVERY", claimId, otp, sub, "PICKED_UP", nowMs);
 
   return transactWithRetry(async () => {
     const req = await getRequest(claim.shelterId, claim.requestId);
+    if (!req.otp || req.otp !== otp) throw new DomainError("OTP_MISMATCH");
+
     const lines = structuredClone(req.lines);
     for (const [k, q] of Object.entries(claim.items as Record<string, number>)) {
       lines[k].claimed -= q;

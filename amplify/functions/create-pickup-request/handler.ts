@@ -1,6 +1,6 @@
 import { ulid } from "ulid";
 import { PutCommand } from "@aws-sdk/lib-dynamodb";
-import { ddb, TABLE } from "../../shared/lib";
+import { ddb, TABLE, generateOtp } from "../../shared/lib";
 import { keys } from "../../shared/keys";
 import { encodeGeo } from "../../shared/geo";
 import { assertGroup } from "../../shared/auth";
@@ -15,6 +15,7 @@ export const handler = async (ev: AppSyncEvent<any>) => {
   const pickupId = `pck_${ulid()}`;
   const now = new Date().toISOString();
   const geohash5 = encodeGeo(lat, lng);
+  const otp = generateOtp();
 
   const item = {
     ...keys.pickup(donorId, pickupId),
@@ -30,7 +31,7 @@ export const handler = async (ev: AppSyncEvent<any>) => {
     collectionPointId,
     volunteerId: null,
     items: null,
-    otp: null,
+    otp,
     GSI3PK: `PICKUP#${pickupId}`,
     GSI3SK: "METADATA",
     GSI4PK: `GEO#${geohash5}`,
@@ -41,5 +42,5 @@ export const handler = async (ev: AppSyncEvent<any>) => {
   };
 
   await ddb.send(new PutCommand({ TableName: TABLE, Item: item, ConditionExpression: "attribute_not_exists(PK)" }));
-  return item;
+  return item; // includes `otp` for immediate popup
 };

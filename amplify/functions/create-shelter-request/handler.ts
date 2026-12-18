@@ -1,6 +1,6 @@
 import { ulid } from "ulid";
 import { PutCommand } from "@aws-sdk/lib-dynamodb";
-import { ddb, TABLE, sum } from "../../shared/lib";
+import { ddb, TABLE, sum, generateOtp } from "../../shared/lib";
 import { keys } from "../../shared/keys";
 import { encodeGeo } from "../../shared/geo";
 import { assertGroup } from "../../shared/auth";
@@ -15,12 +15,12 @@ export const handler = async (ev: AppSyncEvent<any>) => {
   const requestId = `req_${ulid()}`;
   const now = new Date().toISOString();
   const geohash5 = encodeGeo(lat, lng);
+  const otp = generateOtp();
 
   const lines: Lines = {};
   for (const [k, q] of Object.entries(requestedItems as Record<string, number>)) {
     lines[k] = { requested: q, claimed: 0, delivered: 0, remaining: q };
   }
-  const remainingTotal = sum(requestedItems);
 
   const item = {
     ...keys.request(shelterId, requestId),
@@ -30,8 +30,9 @@ export const handler = async (ev: AppSyncEvent<any>) => {
     shelterName,
     urgency,
     lines,
-    remainingTotal,
+    remainingTotal: sum(requestedItems),
     status: "OPEN",
+    otp,
     geohash5,
     lat,
     lng,
@@ -47,5 +48,5 @@ export const handler = async (ev: AppSyncEvent<any>) => {
   };
 
   await ddb.send(new PutCommand({ TableName: TABLE, Item: item, ConditionExpression: "attribute_not_exists(PK)" }));
-  return item;
+  return item; // includes `otp` for immediate popup
 };

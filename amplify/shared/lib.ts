@@ -8,6 +8,9 @@ import {
 import { keys } from "./keys";
 import { Line, Lines } from "./types";
 
+import crypto from "crypto";
+export const generateOtp = () => crypto.randomInt(100000, 999999).toString();
+
 export const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}), {
   marshallOptions: { removeUndefinedValues: true },
 });
