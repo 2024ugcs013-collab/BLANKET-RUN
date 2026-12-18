@@ -5,7 +5,6 @@ import { createShelterRequest } from "../functions/create-shelter-request/resour
 import { acceptPickupRequest } from "../functions/accept-pickup-request/resource";
 import { releasePickup } from "../functions/release-pickup/resource";
 import { cancelPickupRequest } from "../functions/cancel-pickup-request/resource";
-import { sendOtp } from "../functions/send-otp/resource";
 import { verifyPickupOtp } from "../functions/verify-pickup-otp/resource";
 import { confirmDropOff } from "../functions/confirm-drop-off/resource";
 import { acceptDeliveryRequest } from "../functions/accept-delivery-request/resource";
@@ -18,12 +17,7 @@ import { getAdminLogsRange } from "../functions/get-admin-logs-range/resource";
 import { adjustStock } from "../functions/adjust-stock/resource";
 
 const schema = a.schema({
-  RealtimeEvent: a.customType({
-    channel: a.string().required(),
-    payload: a.json().required(),
-  }),
-
-  // --- Read-Only DynamoDB Queries (BlanketRunDS) ---
+  // Read-Only DynamoDB Queries (BlanketRunDS)
   getCollectionPointStock: a
     .query()
     .arguments({ collectionPointId: a.string().required() })
@@ -58,14 +52,14 @@ const schema = a.schema({
 
   listVolunteerTasks: a
     .query()
-    .arguments({ prefix: a.string().required() }) // e.g. "CLAIM#CLAIMED#", "PICKUP#ACCEPTED#", "LOG#"
+    .arguments({ prefix: a.string().required() })
     .returns(a.json())
     .authorization((allow) => [allow.group("Volunteer")])
     .handler(a.handler.custom({ dataSource: "BlanketRunDS", entry: "./resolvers/listVolunteerTasks.js" })),
 
   listShelterItems: a
     .query()
-    .arguments({ prefix: a.string().required() }) // e.g. "REQ#", "CLAIM#", "LOG#"
+    .arguments({ prefix: a.string().required() })
     .returns(a.json())
     .authorization((allow) => [allow.group("Shelter")])
     .handler(a.handler.custom({ dataSource: "BlanketRunDS", entry: "./resolvers/listShelterItems.js" })),
@@ -86,29 +80,27 @@ const schema = a.schema({
 
   getAdminQueue: a
     .query()
-    .arguments({ collectionPointId: a.string().required(), prefix: a.string() }) // "CLAIM#" | "PICKUP#"
+    .arguments({ collectionPointId: a.string().required(), prefix: a.string() })
     .returns(a.json())
     .authorization((allow) => [allow.group("Admin")])
     .handler(a.handler.custom({ dataSource: "BlanketRunDS", entry: "./resolvers/getAdminQueue.js" })),
 
   getAdminLogsByDay: a
     .query()
-    .arguments({ date: a.string().required() }) // YYYY-MM-DD
+    .arguments({ date: a.string().required() })
     .returns(a.json())
     .authorization((allow) => [allow.group("Admin")])
     .handler(a.handler.custom({ dataSource: "BlanketRunDS", entry: "./resolvers/getAdminLogsByDay.js" })),
 
-  getMyDemoOtp: a
-    .query()
-    .arguments({ refId: a.string().required() })
-    .returns(a.json())
-    .authorization((allow) => [allow.groups(["Donor", "Shelter"])])
-    .handler(a.handler.custom({ dataSource: "BlanketRunDS", entry: "./resolvers/getMyDemoOtp.js" })),
-
-  // --- Lambda Queries ---
+  // Lambda Queries
   listNearby: a
     .query()
-    .arguments({ lat: a.float().required(), lng: a.float().required(), prefix: a.string().required(), radiusKm: a.float() })
+    .arguments({
+      lat: a.float().required(),
+      lng: a.float().required(),
+      prefix: a.string().required(),
+      radiusKm: a.float(),
+    })
     .returns(a.json())
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(listNearby)),
@@ -120,7 +112,7 @@ const schema = a.schema({
     .authorization((allow) => [allow.group("Admin")])
     .handler(a.handler.function(getAdminLogsRange)),
 
-  // --- Lambda Mutations ---
+  // Lambda Mutations
   upsertProfile: a
     .mutation()
     .arguments({
@@ -166,7 +158,11 @@ const schema = a.schema({
 
   acceptPickupRequest: a
     .mutation()
-    .arguments({ donorId: a.string().required(), pickupId: a.string().required(), idempotencyKey: a.string().required() })
+    .arguments({
+      donorId: a.string().required(),
+      pickupId: a.string().required(),
+      idempotencyKey: a.string().required(),
+    })
     .returns(a.json())
     .authorization((allow) => [allow.group("Volunteer")])
     .handler(a.handler.function(acceptPickupRequest)),
@@ -185,18 +181,12 @@ const schema = a.schema({
     .authorization((allow) => [allow.group("Donor")])
     .handler(a.handler.function(cancelPickupRequest)),
 
-  sendOtp: a
-    .mutation()
-    .arguments({ purpose: a.string().required(), refId: a.string().required(), donorId: a.string(), items: a.json() })
-    .returns(a.json())
-    .authorization((allow) => [allow.group("Volunteer")])
-    .handler(a.handler.function(sendOtp)),
-
   verifyPickupOtp: a
     .mutation()
     .arguments({
       donorId: a.string().required(),
       pickupId: a.string().required(),
+      items: a.json().required(),
       otp: a.string().required(),
       idempotencyKey: a.string().required(),
     })
@@ -233,7 +223,11 @@ const schema = a.schema({
 
   verifyDeliveryOtp: a
     .mutation()
-    .arguments({ claimId: a.string().required(), otp: a.string().required(), idempotencyKey: a.string().required() })
+    .arguments({
+      claimId: a.string().required(),
+      otp: a.string().required(),
+      idempotencyKey: a.string().required(),
+    })
     .returns(a.json())
     .authorization((allow) => [allow.group("Volunteer")])
     .handler(a.handler.function(verifyDeliveryOtp)),
@@ -254,24 +248,14 @@ const schema = a.schema({
 
   adjustStock: a
     .mutation()
-    .arguments({ collectionPointId: a.string().required(), itemType: a.string().required(), delta: a.integer().required() })
+    .arguments({
+      collectionPointId: a.string().required(),
+      itemType: a.string().required(),
+      delta: a.integer().required(),
+    })
     .returns(a.json())
     .authorization((allow) => [allow.group("Admin")])
     .handler(a.handler.function(adjustStock)),
-
-  publishEvent: a
-    .mutation()
-    .arguments({ channel: a.string().required(), payload: a.json().required() })
-    .returns(a.ref("RealtimeEvent"))
-    .authorization((allow) => [allow.authenticated("iam")])
-    .handler(a.handler.custom({ entry: "./resolvers/publishEvent.js" })),
-
-  onEvent: a
-    .subscription()
-    .for(a.ref("publishEvent"))
-    .arguments({ channel: a.string().required() })
-    .authorization((allow) => [allow.authenticated()])
-    .handler(a.handler.custom({ entry: "./resolvers/publishEvent.js" })),
 });
 
 export type Schema = ClientSchema<typeof schema>;
