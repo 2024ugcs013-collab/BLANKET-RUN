@@ -11,8 +11,7 @@ export interface Line {
 export type Lines = Record<string, Line>;
 
 export interface InlineOtp {
-  hash: string;
-  payloadHash: string;
+  code: string;
   expiresAt: number;
   attempts: number;
   maxAttempts: number;
