@@ -10,5 +10,29 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "seed": "tsx tests/seed/seed-delhi.ts"
+  },
+  "dependencies": {
+    "@aws-crypto/sha256-js": "^6.0.1",
+    "@aws-sdk/client-dynamodb": "^3.1193.0",
+    "@aws-sdk/client-scheduler": "^3.1193.0",
+    "@aws-sdk/client-ses": "^3.1193.0",
+    "@aws-sdk/credential-provider-node": "^3.973.2",
+    "@aws-sdk/lib-dynamodb": "^3.1193.0",
+    "@aws-sdk/util-dynamodb": "^3.996.11",
+    "@smithy/signature-v4": "^5.7.6",
+    "next": "^16.5.3",
+    "ngeohash": "^0.6.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "ulid": "^3.0.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
   }
 }
