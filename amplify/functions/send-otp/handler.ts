@@ -43,7 +43,7 @@ export const handler = async (
     );
 
     const donor = (await ddb.send(new GetCommand({ TableName: TABLE, Key: keys.donor(donorId) }))).Item;
-    await sendViaSesOrDemo(donorId, refId, donor?.email, otp, nowMs);
+    await sendViaSesOrDemo(donorId, refId, donor?.email, otp, nowMs, donor?.phone);
   } else {
     const claim = await getClaim(refId);
     const payloadHash = sha256(canonicalJson(claim.items));
@@ -61,7 +61,7 @@ export const handler = async (
     );
 
     const shelter = (await ddb.send(new GetCommand({ TableName: TABLE, Key: keys.shelter(claim.shelterId) }))).Item;
-    await sendViaSesOrDemo(claim.shelterId, refId, shelter?.contactEmail, otp, nowMs);
+    await sendViaSesOrDemo(claim.shelterId, refId, shelter?.contactEmail, otp, nowMs, shelter?.contactPhone);
   }
 
   return { sent: true, purpose, refId, expiresAt: nowMs + 600_000 };

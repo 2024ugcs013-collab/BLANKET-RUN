@@ -1,6 +1,7 @@
 import { defineBackend } from "@aws-amplify/backend";
 import * as ddb from "aws-cdk-lib/aws-dynamodb";
 import { RemovalPolicy } from "aws-cdk-lib";
+import * as iam from "aws-cdk-lib/aws-iam";
 
 import { auth } from "./auth/resource";
 import { data } from "./data/resource";
@@ -81,6 +82,13 @@ const allFunctions = [
   backend.adjustStock,
   backend.streamPublisher,
 ];
+
+backend.sendOtp.resources.lambda.addToRolePolicy(
+  new iam.PolicyStatement({
+    actions: ["sns:Publish"],
+    resources: ["*"],
+  })
+);
 
 for (const fn of allFunctions) {
   fn.addEnvironment("TABLE_NAME", table.tableName);

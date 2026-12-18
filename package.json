@@ -16,6 +16,7 @@
     "@aws-sdk/client-dynamodb": "^3.1193.0",
     "@aws-sdk/client-scheduler": "^3.1193.0",
     "@aws-sdk/client-ses": "^3.1193.0",
+    "@aws-sdk/client-sns": "^3.1193.0",
     "@aws-sdk/credential-provider-node": "^3.973.2",
     "@aws-sdk/lib-dynamodb": "^3.1193.0",
     "@aws-sdk/util-dynamodb": "^3.996.11",
@@ -38,5 +39,15 @@
     "esbuild": "^0.28.2",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"
+  },
+  "overrides": {
+    "@aws-amplify/data-construct": {
+      "zod": "3.25.17",
+      "@opentelemetry/core": "2.0.0"
+    },
+    "@aws-amplify/graphql-api-construct": {
+      "zod": "3.25.17",
+      "@opentelemetry/core": "2.0.0"
+    }
   }
 }

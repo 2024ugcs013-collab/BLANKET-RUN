@@ -1,11 +1,9 @@
 import crypto from "crypto";
 import { PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
-import { SESClient, SendEmailCommand } from "@aws-sdk/client-ses";
 import { ddb, TABLE, DomainError } from "./lib";
 import { keys } from "./keys";
 import { InlineOtp } from "./types";
 
-const ses = new SESClient({});
 const SECRET = () => process.env.OTP_HMAC_KEY || "dev-secret";
 
 export const generateOtp = () => crypto.randomInt(100000, 999999).toString();
@@ -23,6 +21,7 @@ export function buildInlineOtp(
 ): InlineOtp {
   if (prevResends >= 3) throw new DomainError("OTP_RESEND_LIMIT");
   return {
+    code: otp,
     hash: hmacOtp(purpose, refId, otp, payloadHash),
     payloadHash,
     expiresAt: nowMs + 600_000,
@@ -70,29 +69,19 @@ export async function checkInlineOtp(
   return rec;
 }
 
-export async function sendViaSesOrDemo(recipientSub: string, refId: string, email: string | undefined, otp: string, nowMs: number) {
+export async function saveOtpNotification(recipientSub: string, refId: string, otp: string, nowMs: number) {
   await ddb.send(
     new PutCommand({
       TableName: TABLE,
       Item: {
         ...keys.notif(recipientSub, refId),
-        entityType: "DemoOtpNotif",
+        entityType: "OtpNotif",
+        refId,
         otp,
+        expiresAt: nowMs + 600_000,
         ttl: Math.floor(nowMs / 1000) + 600,
         createdAt: new Date(nowMs).toISOString(),
       },
     })
   );
-  if (process.env.SES_FROM_EMAIL && email) {
-    await ses.send(
-      new SendEmailCommand({
-        Source: process.env.SES_FROM_EMAIL,
-        Destination: { ToAddresses: [email] },
-        Message: {
-          Subject: { Data: "Blanket Run Verification OTP" },
-          Body: { Text: { Data: `Your Blanket Run verification OTP is ${otp}. Valid for 10 minutes.` } },
-        },
-      })
-    );
-  }
 }
