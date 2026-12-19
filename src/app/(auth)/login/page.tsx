@@ -9,6 +9,7 @@ import {
   fetchAuthSession,
   resendSignUpCode,
   signIn,
+  signOut,
 } from "aws-amplify/auth";
 import { APP_NAME, ROLE_LABELS, USE_MOCKS } from "@/lib/constants";
 import {
@@ -54,6 +55,28 @@ function LoginForm() {
     router.push(role ? getRoleHomeRoute(role) : "/onboarding");
   };
 
+  const signInFresh = async (normalizedEmail: string, userPassword: string) => {
+    try {
+      return await signIn({
+        username: normalizedEmail,
+        password: userPassword,
+      });
+    } catch (err) {
+      const isAlreadySignedIn =
+        err instanceof Error &&
+        (err.name === "UserAlreadyAuthenticatedException" ||
+          err.message.toLowerCase().includes("already a signed in user"));
+      if (!isAlreadySignedIn) {
+        throw err;
+      }
+      await signOut();
+      return await signIn({
+        username: normalizedEmail,
+        password: userPassword,
+      });
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -73,10 +96,7 @@ function LoginForm() {
     setLoading(true);
     try {
       configureAmplifyClient();
-      const result = await signIn({
-        username: normalizedEmail,
-        password,
-      });
+      const result = await signInFresh(normalizedEmail, password);
 
       if (!result.isSignedIn) {
         if (result.nextStep.signInStep === "CONFIRM_SIGN_IN_WITH_NEW_PASSWORD_REQUIRED") {
@@ -134,10 +154,7 @@ function LoginForm() {
       });
 
       if (password) {
-        const result = await signIn({
-          username: normalizedEmail,
-          password,
-        });
+        const result = await signInFresh(normalizedEmail, password);
         if (result.isSignedIn) {
           await completeSignedInNavigation();
           return;
