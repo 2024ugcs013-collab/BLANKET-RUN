@@ -2,13 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import crypto from "crypto";
 import { PutCommand } from "@aws-sdk/lib-dynamodb";
-import { ddb, TABLE } from "../../amplify/shared/lib";
-import { keys } from "../../amplify/shared/keys";
-import { getStock, getRequest } from "../../amplify/shared/queries";
-import { handler as createReq } from "../../amplify/functions/create-shelter-request/handler";
-import { handler as acceptDelivery } from "../../amplify/functions/accept-delivery-request/handler";
-import { handler as cancelClaim } from "../../amplify/functions/cancel-claim/handler";
-import { handler as updateReq } from "../../amplify/functions/update-shelter-request/handler";
+import { ddb, TABLE } from "../amplify/shared/lib";
+import { keys } from "../amplify/shared/keys";
+import { getStock, getRequest } from "../amplify/shared/queries";
+import { handler as createReq } from "../amplify/functions/create-shelter-request/handler";
+import { handler as acceptDelivery } from "../amplify/functions/accept-delivery-request/handler";
+import { handler as cancelClaim } from "../amplify/functions/cancel-claim/handler";
+import { handler as updateReq } from "../amplify/functions/update-shelter-request/handler";
 
 test("claim cancel racing with shelter mid-route reduce preserves stock invariant", async () => {
   const cpId = `cp_test_${crypto.randomUUID().slice(0, 6)}`;

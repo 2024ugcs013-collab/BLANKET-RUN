@@ -2,10 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import crypto from "crypto";
 import { UpdateCommand } from "@aws-sdk/lib-dynamodb";
-import { ddb, TABLE } from "../../amplify/shared/lib";
-import { keys } from "../../amplify/shared/keys";
-import { handler as createReq } from "../../amplify/functions/create-shelter-request/handler";
-import { handler as acceptDelivery } from "../../amplify/functions/accept-delivery-request/handler";
+import { ddb, TABLE } from "../amplify/shared/lib";
+import { keys } from "../amplify/shared/keys";
+import { handler as createReq } from "../amplify/functions/create-shelter-request/handler";
+import { handler as acceptDelivery } from "../amplify/functions/accept-delivery-request/handler";
 
 test("idempotency replay before and after 24h TTL expiry", async () => {
   const req = await createReq({

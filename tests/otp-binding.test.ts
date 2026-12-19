@@ -2,12 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import crypto from "crypto";
 import { GetCommand } from "@aws-sdk/lib-dynamodb";
-import { ddb, TABLE } from "../../amplify/shared/lib";
-import { keys } from "../../amplify/shared/keys";
-import { handler as createPickup } from "../../amplify/functions/create-pickup-request/handler";
-import { handler as acceptPickup } from "../../amplify/functions/accept-pickup-request/handler";
-import { handler as sendOtp } from "../../amplify/functions/send-otp/handler";
-import { handler as verifyPickupOtp } from "../../amplify/functions/verify-pickup-otp/handler";
+import { ddb, TABLE } from "../amplify/shared/lib";
+import { keys } from "../amplify/shared/keys";
+import { handler as createPickup } from "../amplify/functions/create-pickup-request/handler";
+import { handler as acceptPickup } from "../amplify/functions/accept-pickup-request/handler";
+import { handler as sendOtp } from "../amplify/functions/send-otp/handler";
+import { handler as verifyPickupOtp } from "../amplify/functions/verify-pickup-otp/handler";
 
 test("editing items invalidates old OTP and 5 wrong guesses lock it out", async () => {
   const pickup = await createPickup({

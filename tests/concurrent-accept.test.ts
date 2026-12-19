@@ -2,11 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import crypto from "crypto";
 import { PutCommand } from "@aws-sdk/lib-dynamodb";
-import { ddb, TABLE } from "../../amplify/shared/lib";
-import { keys } from "../../amplify/shared/keys";
-import { getStock } from "../../amplify/shared/queries";
-import { handler as createReq } from "../../amplify/functions/create-shelter-request/handler";
-import { handler as acceptDelivery } from "../../amplify/functions/accept-delivery-request/handler";
+import { ddb, TABLE } from "../amplify/shared/lib";
+import { keys } from "../amplify/shared/keys";
+import { getStock } from "../amplify/shared/queries";
+import { handler as createReq } from "../amplify/functions/create-shelter-request/handler";
+import { handler as acceptDelivery } from "../amplify/functions/accept-delivery-request/handler";
 
 test("2 volunteers racing on 1 request: only one wins, stock never oversold", async () => {
   const cpId = `cp_test_${crypto.randomUUID().slice(0, 6)}`;
