@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   DEFAULT_VEHICLE_CAPACITY,
@@ -10,7 +10,7 @@ import {
 } from "@/lib/constants";
 import { apiClient } from "@/lib/amplify-client";
 import { getRoleHomeRoute, parseDomainError } from "@/lib/auth-helpers";
-import { useAuthRole } from "@/hooks/useAuthRole";
+import { notifyAuthChanged, useAuthRole } from "@/hooks/useAuthRole";
 import {
   LocationPicker,
   type LocationValue,
@@ -19,14 +19,23 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
 import type { UserRole } from "@/types/api";
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { role: existingRole, user, switchMockRole, refresh } = useAuthRole();
+  const {
+    role: existingRole,
+    user,
+    loading: authLoading,
+    switchMockRole,
+    refresh,
+  } = useAuthRole();
 
-  const [role, setRole] = useState<UserRole>(existingRole || "Donor");
+  // Only Donor self-registration is open; existing Volunteer/Shelter/Admin users
+  // stay locked to their provisioned role when updating profile details.
+  const role: UserRole = existingRole ?? "Donor";
+  const isDonorRegistration = !existingRole || existingRole === "Donor";
+
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("+91-98100-");
   const [email, setEmail] = useState(user?.email || "");
@@ -42,6 +51,21 @@ export default function OnboardingPage() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const hasSyncedAuthRef = useRef(false);
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!USE_MOCKS && !user) {
+      router.replace("/login");
+      return;
+    }
+    if (!hasSyncedAuthRef.current && user) {
+      hasSyncedAuthRef.current = true;
+      if (user.email) {
+        setEmail((prev) => prev || user.email || "");
+      }
+    }
+  }, [authLoading, user, router]);
 
   const needsLocation = role === "Donor" || role === "Shelter" || role === "Admin";
 
@@ -74,7 +98,8 @@ export default function OnboardingPage() {
           role === "Admin" ? collectionPointId.trim() : undefined,
       });
 
-      await refresh();
+      await refresh({ forceRefresh: true });
+      notifyAuthChanged();
       router.push(getRoleHomeRoute(role));
     } catch (err) {
       setError(parseDomainError(err).message);
@@ -83,13 +108,32 @@ export default function OnboardingPage() {
     }
   };
 
+  if (!USE_MOCKS && (authLoading || !user)) {
+    return (
+      <Card elevated>
+        <CardHeader>
+          <div>
+            <CardTitle>Complete Your Profile</CardTitle>
+            <CardDescription>
+              {authLoading ? "Checking your session..." : "Redirecting to sign in..."}
+            </CardDescription>
+          </div>
+        </CardHeader>
+      </Card>
+    );
+  }
+
   return (
     <Card elevated>
       <CardHeader>
         <div>
-          <CardTitle>Complete Your Profile</CardTitle>
+          <CardTitle>
+            {existingRole ? "Update Your Profile" : "Complete Donor Registration"}
+          </CardTitle>
           <CardDescription>
-            Tell ShelterSync how you participate in Delhi NCR winter relief.
+            {isDonorRegistration
+              ? "Set up your Donor profile to schedule winter relief pickups in Delhi NCR."
+              : `Update your ${ROLE_LABELS[role].label} profile details.`}
           </CardDescription>
         </div>
       </CardHeader>
@@ -97,17 +141,22 @@ export default function OnboardingPage() {
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && <Alert tone="error">{error}</Alert>}
 
-        <Select
-          label="Your Role"
-          value={role}
-          onChange={(e) => setRole(e.target.value as UserRole)}
-          options={(["Donor", "Volunteer", "Shelter", "Admin"] as UserRole[]).map(
-            (r) => ({
-              value: r,
-              label: `${ROLE_LABELS[r].label} — ${ROLE_LABELS[r].description}`,
-            })
+        <div className="rounded-xl border border-[#E6DED3] bg-[#FAF7F2] px-3.5 py-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+              Account Role
+            </span>
+            <span className="rounded-full bg-[#0F3D3E] px-2.5 py-0.5 text-xs font-bold text-white">
+              {ROLE_LABELS[role].label}
+            </span>
+          </div>
+          {isDonorRegistration && (
+            <p className="mt-1.5 text-xs text-[#64748B]">
+              Only Donors can self-register. Volunteer and Night Shelter Home
+              accounts are registered by an Admin.
+            </p>
           )}
-        />
+        </div>
 
         <Input
           label={

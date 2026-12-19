@@ -29,6 +29,8 @@ import { getAdminLogsRange } from "./functions/get-admin-logs-range/resource";
 import { adjustStock } from "./functions/adjust-stock/resource";
 import { streamPublisher } from "./functions/stream-publisher/resource";
 import { publishEvent } from "./functions/publish-event/resource";
+import { adminRegisterUser } from "./functions/admin-register-user/resource";
+import { listManagedUsers } from "./functions/list-managed-users/resource";
 
 const backend = defineBackend({
   auth,
@@ -53,6 +55,8 @@ const backend = defineBackend({
   adjustStock,
   streamPublisher,
   publishEvent,
+  adminRegisterUser,
+  listManagedUsers,
 });
 
 const stack = backend.createStack("BlanketRunStack");
@@ -111,6 +115,8 @@ const allFunctions = [
   backend.getAdminLogsRange,
   backend.adjustStock,
   backend.streamPublisher,
+  backend.adminRegisterUser,
+  backend.listManagedUsers,
 ];
 
 backend.sendOtp.resources.lambda.addToRolePolicy(
@@ -133,6 +139,47 @@ backend.streamPublisher.resources.lambda.addToRolePolicy(
   new iam.PolicyStatement({
     actions: ["appsync:GraphQL"],
     resources: [`${backend.data.resources.graphqlApi.arn}/*`],
+  })
+);
+
+backend.upsertProfile.addEnvironment(
+  "USER_POOL_ID",
+  backend.auth.resources.userPool.userPoolId
+);
+backend.upsertProfile.resources.lambda.addToRolePolicy(
+  new iam.PolicyStatement({
+    actions: [
+      "cognito-idp:AdminListGroupsForUser",
+      "cognito-idp:AdminAddUserToGroup",
+    ],
+    resources: [backend.auth.resources.userPool.userPoolArn],
+  })
+);
+
+backend.adminRegisterUser.addEnvironment(
+  "USER_POOL_ID",
+  backend.auth.resources.userPool.userPoolId
+);
+backend.adminRegisterUser.resources.lambda.addToRolePolicy(
+  new iam.PolicyStatement({
+    actions: [
+      "cognito-idp:AdminCreateUser",
+      "cognito-idp:AdminSetUserPassword",
+      "cognito-idp:AdminAddUserToGroup",
+      "cognito-idp:AdminDeleteUser",
+    ],
+    resources: [backend.auth.resources.userPool.userPoolArn],
+  })
+);
+
+backend.listManagedUsers.addEnvironment(
+  "USER_POOL_ID",
+  backend.auth.resources.userPool.userPoolId
+);
+backend.listManagedUsers.resources.lambda.addToRolePolicy(
+  new iam.PolicyStatement({
+    actions: ["cognito-idp:ListUsersInGroup"],
+    resources: [backend.auth.resources.userPool.userPoolArn],
   })
 );
 

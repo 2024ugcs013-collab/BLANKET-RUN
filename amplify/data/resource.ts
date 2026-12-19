@@ -17,6 +17,8 @@ import { listNearby } from "../functions/list-nearby/resource";
 import { getAdminLogsRange } from "../functions/get-admin-logs-range/resource";
 import { adjustStock } from "../functions/adjust-stock/resource";
 import { publishEvent } from "../functions/publish-event/resource";
+import { adminRegisterUser } from "../functions/admin-register-user/resource";
+import { listManagedUsers } from "../functions/list-managed-users/resource";
 
 const schema = a.schema({
   RealtimeEvent: a.customType({
@@ -121,6 +123,13 @@ const schema = a.schema({
     .authorization((allow) => [allow.group("Admin")])
     .handler(a.handler.function(getAdminLogsRange)),
 
+  listManagedUsers: a
+    .query()
+    .arguments({ role: a.string() })
+    .returns(a.json())
+    .authorization((allow) => [allow.group("Admin")])
+    .handler(a.handler.function(listManagedUsers)),
+
   // --- Lambda Mutations ---
   upsertProfile: a
     .mutation()
@@ -138,6 +147,25 @@ const schema = a.schema({
     .returns(a.json())
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(upsertProfile)),
+
+  adminRegisterUser: a
+    .mutation()
+    .arguments({
+      role: a.string().required(),
+      email: a.string().required(),
+      password: a.string().required(),
+      name: a.string().required(),
+      phone: a.string(),
+      address: a.string(),
+      lat: a.float(),
+      lng: a.float(),
+      vehicleCapacityUnits: a.integer(),
+      requirePasswordChange: a.boolean(),
+      sendInviteEmail: a.boolean(),
+    })
+    .returns(a.json())
+    .authorization((allow) => [allow.group("Admin")])
+    .handler(a.handler.function(adminRegisterUser)),
 
   createPickupRequest: a
     .mutation()

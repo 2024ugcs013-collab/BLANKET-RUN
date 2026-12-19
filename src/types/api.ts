@@ -48,7 +48,11 @@ export type KnownDomainErrorCode =
   | "INCONSISTENT_REQUEST"
   | "NOT_EXPIRED"
   | "FORBIDDEN"
-  | "CONFLICT";
+  | "CONFLICT"
+  | "ADMIN_REGISTRATION_REQUIRED"
+  | "INVALID_PROFILE_INPUT"
+  | "USER_ALREADY_EXISTS"
+  | "INVALID_PASSWORD";
 
 export type DomainErrorCode = KnownDomainErrorCode | (string & {});
 
@@ -121,6 +125,7 @@ export interface Volunteer {
   volunteerId: string;
   name: string;
   phone: string;
+  email?: string;
   vehicleCapacityUnits: number;
   remainingCapacity: number;
   activeClaims: number;
@@ -339,6 +344,49 @@ export interface UpsertProfileInput {
   lng?: number;
   vehicleCapacityUnits?: number;
   collectionPointId?: string;
+}
+
+export type ManagedUserRole = "Volunteer" | "Shelter";
+
+export interface ManagedUserRecord {
+  sub: string;
+  email: string;
+  role: ManagedUserRole;
+  name: string;
+  phone?: string;
+  address?: string;
+  vehicleCapacityUnits?: number;
+  remainingCapacity?: number;
+  userStatus: string;
+  enabled: boolean;
+  createdAt: string;
+}
+
+export interface ListManagedUsersInput {
+  role?: ManagedUserRole;
+}
+
+export interface ListManagedUsersResult {
+  users: ManagedUserRecord[];
+}
+
+export interface AdminRegisterUserInput {
+  role: ManagedUserRole;
+  email: string;
+  password: string;
+  name: string;
+  phone?: string;
+  address?: string;
+  lat?: number;
+  lng?: number;
+  vehicleCapacityUnits?: number;
+  requirePasswordChange?: boolean;
+  sendInviteEmail?: boolean;
+}
+
+export interface AdminRegisterUserResult {
+  user: ManagedUserRecord;
+  profile: Volunteer | Shelter;
 }
 
 export interface CreatePickupRequestInput {

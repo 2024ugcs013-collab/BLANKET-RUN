@@ -2,18 +2,19 @@ import type { PostConfirmationTriggerHandler } from "aws-lambda";
 import { CognitoIdentityProviderClient, AdminAddUserToGroupCommand } from "@aws-sdk/client-cognito-identity-provider";
 
 const cognito = new CognitoIdentityProviderClient({});
-const ALLOWED_GROUPS = new Set(["Donor", "Volunteer", "Shelter"]);
+// Only Donor self-registration is permitted; Volunteer, Shelter, and Admin must be provisioned by an Admin.
+const ALLOWED_SELF_REGISTER_GROUPS = new Set(["Donor"]);
 
 export const handler: PostConfirmationTriggerHandler = async (event) => {
-  const requested = event.request.userAttributes["custom:role"] || "Donor";
-  const groupName = ALLOWED_GROUPS.has(requested) ? requested : "Donor";
-
-  await cognito.send(
-    new AdminAddUserToGroupCommand({
-      GroupName: groupName,
-      Username: event.userName,
-      UserPoolId: event.userPoolId,
-    })
-  );
+  const requested = event.request.userAttributes["custom:role"];
+  if (requested && ALLOWED_SELF_REGISTER_GROUPS.has(requested)) {
+    await cognito.send(
+      new AdminAddUserToGroupCommand({
+        GroupName: requested,
+        Username: event.userName,
+        UserPoolId: event.userPoolId,
+      })
+    );
+  }
   return event;
 };

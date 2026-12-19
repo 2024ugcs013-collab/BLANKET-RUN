@@ -10,6 +10,8 @@ import type {
   AdjustStockInput,
   AdminLog,
   AdminQueueData,
+  AdminRegisterUserInput,
+  AdminRegisterUserResult,
   CancelClaimInput,
   CancelPickupRequestInput,
   Claim,
@@ -29,9 +31,12 @@ import type {
   GetRequestWithClaimsInput,
   GetShelterProfileInput,
   GetVolunteerProfileInput,
+  ListManagedUsersInput,
+  ListManagedUsersResult,
   ListNearbyInput,
   ListShelterItemsInput,
   ListVolunteerTasksInput,
+  ManagedUserRecord,
   MarkPickedUpInput,
   NearbyItem,
   PickupRequest,
@@ -132,6 +137,13 @@ async function callOperation<T>(
   }
 }
 
+function unwrapAwsJson<T>(value: unknown): T {
+  if (typeof value === "string") {
+    return JSON.parse(value) as T;
+  }
+  return value as T;
+}
+
 export const apiClient = {
   // Queries
   getCollectionPointStock(input: GetCollectionPointStockInput): Promise<Stock[]> {
@@ -214,10 +226,28 @@ export const apiClient = {
     });
   },
 
+  async listManagedUsers(input?: ListManagedUsersInput): Promise<ManagedUserRecord[]> {
+    if (USE_MOCKS) return mockApi.listManagedUsers(input);
+    const raw = await callOperation<unknown>("queries", "listManagedUsers", {
+      ...(input ?? {}),
+    });
+    const parsed = unwrapAwsJson<ListManagedUsersResult | ManagedUserRecord[] | null>(raw);
+    if (Array.isArray(parsed)) return parsed;
+    return parsed?.users ?? [];
+  },
+
   // Mutations
   upsertProfile(input: UpsertProfileInput) {
     if (USE_MOCKS) return mockApi.upsertProfile(input);
     return callOperation("mutations", "upsertProfile", { ...input });
+  },
+
+  async adminRegisterUser(input: AdminRegisterUserInput): Promise<AdminRegisterUserResult> {
+    if (USE_MOCKS) return mockApi.adminRegisterUser(input);
+    const raw = await callOperation<unknown>("mutations", "adminRegisterUser", {
+      ...input,
+    });
+    return unwrapAwsJson<AdminRegisterUserResult>(raw);
   },
 
   createPickupRequest(input: CreatePickupRequestInput): Promise<PickupRequest> {
