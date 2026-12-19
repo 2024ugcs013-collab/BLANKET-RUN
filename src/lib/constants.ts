@@ -285,6 +285,8 @@ export const DOMAIN_ERROR_MESSAGES: Record<DomainErrorCode, string> = {
     "An account with this email address already exists.",
   INVALID_PASSWORD:
     "Password must be at least 8 characters and include uppercase, lowercase, number, and symbol.",
+  INVALID_JSON:
+    "Invalid item payload format. Please check your quantities and try again.",
 };
 
 export const OTP_CONFIG = {

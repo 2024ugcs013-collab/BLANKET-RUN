@@ -19,3 +19,24 @@ export function validateItems(items: Record<string, number>) {
     if (!Number.isInteger(v) || v <= 0) throw new DomainError("INVALID_QUANTITY", k);
   }
 }
+
+/**
+ * Parses an AppSync AWSJSON item map argument (accepts either a JSON string or an already-parsed object)
+ * and validates its item types and integer quantities.
+ */
+export function parseItemsJson(raw: unknown): Record<string, number> {
+  let value = raw;
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      throw new DomainError("INVALID_JSON");
+    }
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new DomainError("EMPTY_ITEMS");
+  }
+  const items = value as Record<string, number>;
+  validateItems(items);
+  return items;
+}

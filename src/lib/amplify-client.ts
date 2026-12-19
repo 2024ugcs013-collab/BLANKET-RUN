@@ -111,6 +111,43 @@ export function getAmplifyDataClient(): AnyAmplifyClient {
   return cachedClient;
 }
 
+const AWS_JSON_ARG_KEYS = new Set([
+  "estimatedItems",
+  "requestedItems",
+  "items",
+  "payload",
+]);
+
+function serializeAwsJsonArgs(
+  args?: Record<string, unknown>
+): Record<string, unknown> | undefined {
+  if (!args) return args;
+  const serialized: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(args)) {
+    if (value === undefined) continue;
+    if (AWS_JSON_ARG_KEYS.has(key) && value !== null && typeof value !== "string") {
+      serialized[key] = JSON.stringify(value);
+    } else {
+      serialized[key] = value;
+    }
+  }
+  return serialized;
+}
+
+function unwrapAwsJson<T>(value: unknown): T {
+  let current = value;
+  for (let i = 0; i < 2 && typeof current === "string"; i += 1) {
+    const trimmed = current.trim();
+    if (!trimmed) break;
+    try {
+      current = JSON.parse(current);
+    } catch {
+      break;
+    }
+  }
+  return current as T;
+}
+
 async function callOperation<T>(
   kind: "queries" | "mutations",
   name: string,
@@ -125,23 +162,16 @@ async function callOperation<T>(
         `Amplify operation "${name}" is not available yet. Enable NEXT_PUBLIC_USE_MOCKS=true or deploy amplify/data/resource.ts.`
       );
     }
-    const response = await fn(args);
+    const response = await fn(serializeAwsJsonArgs(args));
     if (response.errors && response.errors.length > 0) {
       const parsed = parseDomainError({ errors: response.errors });
       throw new DomainClientError(parsed.code, parsed.message);
     }
-    return response.data as T;
+    return unwrapAwsJson<T>(response.data);
   } catch (err) {
     const parsed = parseDomainError(err);
     throw new DomainClientError(parsed.code, parsed.message);
   }
-}
-
-function unwrapAwsJson<T>(value: unknown): T {
-  if (typeof value === "string") {
-    return JSON.parse(value) as T;
-  }
-  return value as T;
 }
 
 export const apiClient = {
@@ -228,10 +258,11 @@ export const apiClient = {
 
   async listManagedUsers(input?: ListManagedUsersInput): Promise<ManagedUserRecord[]> {
     if (USE_MOCKS) return mockApi.listManagedUsers(input);
-    const raw = await callOperation<unknown>("queries", "listManagedUsers", {
+    const parsed = await callOperation<
+      ListManagedUsersResult | ManagedUserRecord[] | null
+    >("queries", "listManagedUsers", {
       ...(input ?? {}),
     });
-    const parsed = unwrapAwsJson<ListManagedUsersResult | ManagedUserRecord[] | null>(raw);
     if (Array.isArray(parsed)) return parsed;
     return parsed?.users ?? [];
   },
@@ -242,12 +273,11 @@ export const apiClient = {
     return callOperation("mutations", "upsertProfile", { ...input });
   },
 
-  async adminRegisterUser(input: AdminRegisterUserInput): Promise<AdminRegisterUserResult> {
+  adminRegisterUser(input: AdminRegisterUserInput): Promise<AdminRegisterUserResult> {
     if (USE_MOCKS) return mockApi.adminRegisterUser(input);
-    const raw = await callOperation<unknown>("mutations", "adminRegisterUser", {
+    return callOperation<AdminRegisterUserResult>("mutations", "adminRegisterUser", {
       ...input,
     });
-    return unwrapAwsJson<AdminRegisterUserResult>(raw);
   },
 
   createPickupRequest(input: CreatePickupRequestInput): Promise<PickupRequest> {

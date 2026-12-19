@@ -14,7 +14,7 @@ import {
   transactWithRetry,
   DomainError,
 } from "../../shared/lib";
-import { validateItems } from "../../shared/validation";
+import { parseItemsJson } from "../../shared/validation";
 import { scheduleClaimTimeout } from "../../shared/scheduler";
 import { AppSyncEvent } from "../../shared/types";
 
@@ -25,13 +25,13 @@ export const handler = async (
     shelterId: string;
     requestId: string;
     collectionPointId: string;
-    items: Record<string, number>;
+    items: Record<string, number> | string;
     idempotencyKey: string;
   }>
 ) => {
   const volunteerId = assertGroup(ev, "Volunteer");
-  const { shelterId, requestId, collectionPointId, items, idempotencyKey } = ev.arguments;
-  validateItems(items);
+  const { shelterId, requestId, collectionPointId, items: rawItems, idempotencyKey } = ev.arguments;
+  const items = parseItemsJson(rawItems);
 
   const existing = await readIdem(OP, idempotencyKey);
   if (existing) return getClaim(existing.resourceId);

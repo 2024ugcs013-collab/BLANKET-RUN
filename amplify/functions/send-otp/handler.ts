@@ -3,22 +3,22 @@ import { assertGroup } from "../../shared/auth";
 import { keys } from "../../shared/keys";
 import { getPickup, getClaim } from "../../shared/queries";
 import { ddb, TABLE, DomainError } from "../../shared/lib";
-import { validateItems } from "../../shared/validation";
+import { parseItemsJson } from "../../shared/validation";
 import { buildInlineOtp, generateOtp, saveOtpNotification } from "../../shared/otp";
 import { AppSyncEvent } from "../../shared/types";
 
 export const handler = async (
-  ev: AppSyncEvent<{ purpose: "PICKUP" | "DELIVERY"; refId: string; donorId?: string; items?: Record<string, number> }>
+  ev: AppSyncEvent<{ purpose: "PICKUP" | "DELIVERY"; refId: string; donorId?: string; items?: Record<string, number> | string }>
 ) => {
   const vol = assertGroup(ev, "Volunteer");
-  const { purpose, refId, donorId, items } = ev.arguments;
+  const { purpose, refId, donorId, items: rawItems } = ev.arguments;
   const otp = generateOtp();
   const nowMs = Date.now();
   const now = new Date(nowMs).toISOString();
 
   if (purpose === "PICKUP") {
-    if (!donorId || !items) throw new DomainError("MISSING_PICKUP_FIELDS");
-    validateItems(items);
+    if (!donorId || rawItems == null) throw new DomainError("MISSING_PICKUP_FIELDS");
+    const items = parseItemsJson(rawItems);
     const pickup = await getPickup(donorId, refId);
     const otpObj = buildInlineOtp(otp, nowMs, pickup.otp?.resendCount || 0);
 

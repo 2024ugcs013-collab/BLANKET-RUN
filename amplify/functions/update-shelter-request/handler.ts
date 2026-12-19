@@ -2,18 +2,17 @@ import { assertGroup } from "../../shared/auth";
 import { getRequest, queryClaimIds } from "../../shared/queries";
 import { recalc, requestUpdate, transactWithRetry } from "../../shared/lib";
 import { releaseClaim } from "../../shared/releaseClaim";
-import { validateItems } from "../../shared/validation";
+import { parseItemsJson } from "../../shared/validation";
 import { AppSyncEvent } from "../../shared/types";
 
 export const handler = async (
-  ev: AppSyncEvent<{ requestId: string; requestedItems?: Record<string, number>; cancel?: boolean }>
+  ev: AppSyncEvent<{ requestId: string; requestedItems?: Record<string, number> | string; cancel?: boolean }>
 ) => {
   const shelterId = assertGroup(ev, "Shelter");
-  const { requestId, requestedItems, cancel = false } = ev.arguments;
-  if (!cancel && requestedItems) validateItems(requestedItems);
+  const { requestId, requestedItems: rawRequestedItems, cancel = false } = ev.arguments;
+  const targets = cancel ? {} : parseItemsJson(rawRequestedItems);
 
   const req = await getRequest(shelterId, requestId);
-  const targets = cancel ? {} : requestedItems!;
 
   const claimedIds = await queryClaimIds(requestId, "CLAIMED");
   for (const claimId of claimedIds) {

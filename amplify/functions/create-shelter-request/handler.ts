@@ -4,20 +4,20 @@ import { ddb, TABLE, sum } from "../../shared/lib";
 import { keys } from "../../shared/keys";
 import { encodeGeo } from "../../shared/geo";
 import { assertGroup } from "../../shared/auth";
-import { validateItems } from "../../shared/validation";
+import { parseItemsJson } from "../../shared/validation";
 import { AppSyncEvent, Lines } from "../../shared/types";
 
 export const handler = async (ev: AppSyncEvent<any>) => {
   const shelterId = assertGroup(ev, "Shelter");
-  const { shelterName, urgency, requestedItems, lat, lng } = ev.arguments;
-  validateItems(requestedItems);
+  const { shelterName, urgency, requestedItems: rawRequestedItems, lat, lng } = ev.arguments;
+  const requestedItems = parseItemsJson(rawRequestedItems);
 
   const requestId = `req_${ulid()}`;
   const now = new Date().toISOString();
   const geohash5 = encodeGeo(lat, lng);
 
   const lines: Lines = {};
-  for (const [k, q] of Object.entries(requestedItems as Record<string, number>)) {
+  for (const [k, q] of Object.entries(requestedItems)) {
     lines[k] = { requested: q, claimed: 0, delivered: 0, remaining: q };
   }
   const remainingTotal = sum(requestedItems);

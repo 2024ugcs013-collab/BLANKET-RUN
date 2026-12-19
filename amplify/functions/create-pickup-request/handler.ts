@@ -4,13 +4,13 @@ import { ddb, TABLE } from "../../shared/lib";
 import { keys } from "../../shared/keys";
 import { encodeGeo } from "../../shared/geo";
 import { assertGroup } from "../../shared/auth";
-import { validateItems } from "../../shared/validation";
+import { parseItemsJson } from "../../shared/validation";
 import { AppSyncEvent } from "../../shared/types";
 
 export const handler = async (ev: AppSyncEvent<any>) => {
   const donorId = assertGroup(ev, "Donor");
-  const { estimatedItems, pickupAddress, lat, lng, collectionPointId } = ev.arguments;
-  validateItems(estimatedItems);
+  const { estimatedItems: rawEstimatedItems, pickupAddress, lat, lng, collectionPointId } = ev.arguments;
+  const estimatedItems = parseItemsJson(rawEstimatedItems);
 
   const pickupId = `pck_${ulid()}`;
   const now = new Date().toISOString();
