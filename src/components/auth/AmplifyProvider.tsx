@@ -1,8 +1,11 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect } from "react";
 import type { ResourcesConfig } from "aws-amplify";
-import { configureAmplifyClient } from "@/lib/amplify-client";
+import {
+  configureAmplifyClient,
+  readClientAmplifyOutputs,
+} from "@/lib/amplify-client";
 
 interface AmplifyContextValue {
   hasConfig: boolean;
@@ -23,16 +26,16 @@ export function AmplifyProvider({
   initialConfig?: ResourcesConfig | null;
   children: React.ReactNode;
 }) {
-  const [hasConfig] = useState(() =>
-    Boolean(initialConfig || process.env.NEXT_PUBLIC_AMPLIFY_OUTPUTS)
-  );
+  const hasConfig =
+    Boolean(initialConfig && Object.keys(initialConfig).length > 0) ||
+    Boolean(readClientAmplifyOutputs());
 
-  if (initialConfig) {
+  if (typeof window !== "undefined" && initialConfig) {
     configureAmplifyClient(initialConfig);
   }
 
   useEffect(() => {
-    configureAmplifyClient(initialConfig ?? undefined);
+    configureAmplifyClient(initialConfig);
   }, [initialConfig]);
 
   return (

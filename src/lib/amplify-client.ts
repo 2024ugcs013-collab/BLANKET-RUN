@@ -51,24 +51,42 @@ import type {
 } from "@/types/api";
 
 let configured = false;
+let configuredSignature: string | null = null;
 
-function readClientAmplifyOutputs(): ResourcesConfig | null {
+export function readClientAmplifyOutputs(): ResourcesConfig | null {
   const raw = process.env.NEXT_PUBLIC_AMPLIFY_OUTPUTS;
   if (!raw) return null;
+  const trimmed = raw.trim();
+  if (trimmed.length <= 2) return null;
   try {
-    return JSON.parse(raw) as ResourcesConfig;
+    const parsed = JSON.parse(trimmed) as ResourcesConfig;
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && Object.keys(parsed).length > 0) {
+      return parsed;
+    }
+    return null;
   } catch {
     return null;
   }
 }
 
-export function configureAmplifyClient(overrideConfig?: ResourcesConfig): void {
-  if (configured) return;
-  const config = overrideConfig ?? readClientAmplifyOutputs();
+export function configureAmplifyClient(overrideConfig?: ResourcesConfig | null): void {
+  const config =
+    overrideConfig && typeof overrideConfig === "object" && Object.keys(overrideConfig).length > 0
+      ? overrideConfig
+      : readClientAmplifyOutputs();
+
   if (config) {
-    Amplify.configure(config, { ssr: true });
-    configured = true;
-  } else if (USE_MOCKS) {
+    const signature = JSON.stringify(config);
+    if (!configured || configuredSignature !== signature) {
+      Amplify.configure(config, { ssr: true });
+      configured = true;
+      configuredSignature = signature;
+      cachedClient = null;
+    }
+    return;
+  }
+
+  if (USE_MOCKS && !configured) {
     configured = true;
   }
 }

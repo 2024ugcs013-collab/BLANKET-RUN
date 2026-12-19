@@ -9,40 +9,74 @@ import { extractRolesFromGroups, getPrimaryRole } from "@/lib/auth-helpers";
 import { getMockSessionUser } from "@/lib/mock-data";
 import type { AuthSessionUser } from "@/types/api";
 
-export function getAmplifyOutputsConfig(): ResourcesConfig | null {
-  const raw = process.env.NEXT_PUBLIC_AMPLIFY_OUTPUTS;
-  if (raw) {
-    try {
-      const parsed = JSON.parse(raw) as ResourcesConfig;
-      if (parsed && Object.keys(parsed).length > 0) return parsed;
-    } catch {
-      // fall through
-    }
-  }
-
+function parseOutputsConfig(raw: string): ResourcesConfig | null {
+  const trimmed = raw.trim();
+  if (trimmed.length <= 2) return null;
   try {
-    const outputsPath = path.join(process.cwd(), "amplify_outputs.json");
-    if (fs.existsSync(outputsPath)) {
-      const content = fs.readFileSync(outputsPath, "utf8").trim();
-      if (content.length > 2) {
-        const parsed = JSON.parse(content) as ResourcesConfig;
-        if (parsed && Object.keys(parsed).length > 0) return parsed;
-      }
+    const parsed = JSON.parse(trimmed) as ResourcesConfig;
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && Object.keys(parsed).length > 0) {
+      return parsed;
     }
   } catch {
-    // ignore file read errors when amplify_outputs.json is empty or absent
+    // ignore invalid JSON
+  }
+  return null;
+}
+
+export function getAmplifyOutputsConfig(): ResourcesConfig | null {
+  const envOutputs = process.env.AMPLIFY_OUTPUTS || process.env.NEXT_PUBLIC_AMPLIFY_OUTPUTS;
+  if (envOutputs) {
+    const parsed = parseOutputsConfig(envOutputs);
+    if (parsed) return parsed;
+  }
+
+  const candidatePaths = [
+    path.join(process.cwd(), "amplify_outputs.json"),
+    path.join(process.cwd(), "..", "amplify_outputs.json"),
+    ...(process.platform === "win32" ? [] : ["/var/task/amplify_outputs.json"]),
+  ];
+
+  for (const outputsPath of candidatePaths) {
+    try {
+      if (fs.existsSync(outputsPath)) {
+        const parsed = parseOutputsConfig(fs.readFileSync(outputsPath, "utf8"));
+        if (parsed) return parsed;
+      }
+    } catch {
+      // ignore file read errors when amplify_outputs.json is empty or absent
+    }
   }
 
   return null;
 }
 
-export const { runWithAmplifyServerContext } = createServerRunner({
-  config: getAmplifyOutputsConfig() ?? {},
-});
+type ServerRunner = ReturnType<typeof createServerRunner>;
+
+let cachedRunnerState: { key: string; runner: ServerRunner } | null = null;
+
+function getServerRunner(): ServerRunner {
+  const config = getAmplifyOutputsConfig();
+  const key = config ? JSON.stringify(config) : "";
+  if (!cachedRunnerState || cachedRunnerState.key !== key) {
+    cachedRunnerState = {
+      key,
+      runner: createServerRunner({ config: config ?? {} }),
+    };
+  }
+  return cachedRunnerState.runner;
+}
+
+export const runWithAmplifyServerContext: ServerRunner["runWithAmplifyServerContext"] = (
+  input
+) => getServerRunner().runWithAmplifyServerContext(input);
 
 export async function getServerSessionUser(): Promise<AuthSessionUser | null> {
   if (USE_MOCKS) {
     return getMockSessionUser();
+  }
+
+  if (!getAmplifyOutputsConfig()) {
+    return null;
   }
 
   try {
