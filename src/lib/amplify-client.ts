@@ -112,7 +112,6 @@ export function getAmplifyDataClient(): AnyAmplifyClient {
 }
 
 const AWS_JSON_ARG_KEYS = new Set([
-  "estimatedItems",
   "requestedItems",
   "items",
   "payload",

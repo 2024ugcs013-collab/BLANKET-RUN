@@ -19,6 +19,7 @@ export const handler = async (
   if (purpose === "PICKUP") {
     if (!donorId || rawItems == null) throw new DomainError("MISSING_PICKUP_FIELDS");
     const items = parseItemsJson(rawItems);
+    const totalItems = Object.values(items).reduce((sum, q) => sum + q, 0);
     const pickup = await getPickup(donorId, refId);
     const otpObj = buildInlineOtp(otp, nowMs, pickup.otp?.resendCount || 0);
 
@@ -26,7 +27,7 @@ export const handler = async (
       new UpdateCommand({
         TableName: TABLE,
         Key: keys.pickup(donorId, refId),
-        UpdateExpression: "SET #status = :await, items = :items, otp = :otp, updatedAt = :now",
+        UpdateExpression: "SET #status = :await, items = :items, totalItems = :totalItems, otp = :otp, updatedAt = :now",
         ConditionExpression: "volunteerId = :vol AND (#status = :acc OR #status = :await)",
         ExpressionAttributeNames: { "#status": "status" },
         ExpressionAttributeValues: {
@@ -34,6 +35,7 @@ export const handler = async (
           ":acc": "ACCEPTED",
           ":vol": vol,
           ":items": items,
+          ":totalItems": totalItems,
           ":otp": otpObj,
           ":now": now,
         },

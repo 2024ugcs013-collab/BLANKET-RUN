@@ -58,7 +58,8 @@ export async function saveOtpNotification(
   refId: string,
   otp: string,
   nowMs: number,
-  purpose?: "PICKUP" | "DELIVERY"
+  purpose?: "PICKUP" | "DELIVERY",
+  ttlMs = 600_000
 ) {
   await ddb.send(
     new PutCommand({
@@ -69,8 +70,8 @@ export async function saveOtpNotification(
         ...(purpose ? { purpose } : {}),
         refId,
         otp,
-        expiresAt: nowMs + 600_000,
-        ttl: Math.floor(nowMs / 1000) + 600,
+        expiresAt: nowMs + ttlMs,
+        ttl: Math.floor((nowMs + ttlMs) / 1000),
         createdAt: new Date(nowMs).toISOString(),
       },
     })

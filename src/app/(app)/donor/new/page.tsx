@@ -1,12 +1,11 @@
-﻿"use client";
+"use client";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiClient } from "@/lib/amplify-client";
-import { DELHI_CENTER } from "@/lib/constants";
 import { parseDomainError } from "@/lib/auth-helpers";
-import { formatDistanceKm, sumItems } from "@/lib/format";
+import { sumItems } from "@/lib/format";
 import { useAuthRole } from "@/hooks/useAuthRole";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { ItemLineEditor } from "@/components/forms/ItemLineEditor";
@@ -17,14 +16,12 @@ import {
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Select } from "@/components/ui/Select";
-import type { NearbyCollectionPoint } from "@/types/api";
 
 function DonorNewPickupContent() {
   const router = useRouter();
   const { user } = useAuthRole();
 
-  const [estimatedItems, setEstimatedItems] = useState<Record<string, number>>({
+  const [items, setItems] = useState<Record<string, number>>({
     BLANKET: 4,
   });
   const [location, setLocation] = useState<LocationValue>({
@@ -32,8 +29,6 @@ function DonorNewPickupContent() {
     lat: 28.5245,
     lng: 77.2066,
   });
-  const [hubs, setHubs] = useState<NearbyCollectionPoint[]>([]);
-  const [collectionPointId, setCollectionPointId] = useState("cp_01J9A");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -59,39 +54,11 @@ function DonorNewPickupContent() {
     };
   }, [user?.sub]);
 
-  useEffect(() => {
-    let active = true;
-    async function loadHubs() {
-      try {
-        const nearby = await apiClient.listNearby({
-          lat: location.lat || DELHI_CENTER.lat,
-          lng: location.lng || DELHI_CENTER.lng,
-          prefix: "CP#",
-          radiusKm: 35,
-        });
-        if (!active) return;
-        const cps = nearby.filter(
-          (i): i is NearbyCollectionPoint => i.entityType === "CollectionPoint"
-        );
-        setHubs(cps);
-        if (cps.length > 0 && !cps.some((c) => c.collectionPointId === collectionPointId)) {
-          setCollectionPointId(cps[0].collectionPointId);
-        }
-      } catch {
-        // keep default cp_01J9A
-      }
-    }
-    void loadHubs();
-    return () => {
-      active = false;
-    };
-  }, [location.lat, location.lng]);
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    if (sumItems(estimatedItems) <= 0) {
+    if (sumItems(items) <= 0) {
       setError("Please add at least 1 winter item to schedule a pickup.");
       return;
     }
@@ -103,11 +70,10 @@ function DonorNewPickupContent() {
     setSubmitting(true);
     try {
       const created = await apiClient.createPickupRequest({
-        estimatedItems,
+        items,
         pickupAddress: location.address.trim(),
         lat: location.lat,
         lng: location.lng,
-        collectionPointId,
       });
       router.push(`/donor/pickups/${created.pickupId}`);
     } catch (err) {
@@ -136,10 +102,10 @@ function DonorNewPickupContent() {
       <Card elevated>
         <CardHeader>
           <div>
-            <CardTitle>Estimated Items & Pickup Point</CardTitle>
+            <CardTitle>Donation Items &amp; Pickup Point</CardTitle>
             <CardDescription>
-              Volunteers verify final item counts on arrival before generating
-              your handover OTP.
+              We automatically assign the nearest collection hub and generate a
+              6-digit handover OTP for your pickup.
             </CardDescription>
           </div>
         </CardHeader>
@@ -148,9 +114,9 @@ function DonorNewPickupContent() {
           {error && <Alert tone="error">{error}</Alert>}
 
           <ItemLineEditor
-            value={estimatedItems}
-            onChange={setEstimatedItems}
-            helperLabel="Estimated Donation Quantities"
+            value={items}
+            onChange={setItems}
+            helperLabel="Donation Quantities"
           />
 
           <LocationPicker
@@ -159,20 +125,10 @@ function DonorNewPickupContent() {
             addressLabel="Pickup Address (Delhi NCR)"
           />
 
-          <Select
-            label="Destination Collection Hub"
-            value={collectionPointId}
-            onChange={(e) => setCollectionPointId(e.target.value)}
-            hint="Nearest active ShelterSync hub where your volunteer will check in items."
-            options={
-              hubs.length > 0
-                ? hubs.map((h) => ({
-                    value: h.collectionPointId,
-                    label: `${h.name} (${formatDistanceKm(h.distanceKm)})`,
-                  }))
-                : [{ value: "cp_01J9A", label: "Connaught Place Collection Hub" }]
-            }
-          />
+          <Alert tone="info">
+            The nearest active collection hub is assigned automatically using
+            your pickup coordinates.
+          </Alert>
 
           <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
             <Button type="submit" loading={submitting} fullWidth>

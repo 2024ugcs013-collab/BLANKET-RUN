@@ -152,8 +152,8 @@ export interface PickupRequest {
   pickupId: string;
   donorId: string;
   status: PickupStatus;
-  estimatedItems: Record<string, number>;
-  items?: Record<string, number> | null;
+  items: Record<string, number>;
+  totalItems?: number;
   itemsHash?: string;
   pickupAddress: string;
   lat: number;
@@ -390,11 +390,10 @@ export interface AdminRegisterUserResult {
 }
 
 export interface CreatePickupRequestInput {
-  estimatedItems: Record<string, number>;
+  items: Record<string, number>;
   pickupAddress: string;
   lat: number;
   lng: number;
-  collectionPointId: string;
 }
 
 export interface CreateShelterRequestInput {

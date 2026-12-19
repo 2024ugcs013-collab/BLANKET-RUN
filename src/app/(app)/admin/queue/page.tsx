@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -172,7 +172,7 @@ function AdminQueueContent() {
                         <StatusBadge kind="pickup" value={p.status} />
                       </div>
                       <p className="text-sm font-bold text-[#0F3D3E] mt-1">
-                        {formatItemsSummary(p.items || p.estimatedItems)}
+                        {formatItemsSummary(p.items)}
                       </p>
                       <p className="text-xs text-[#64748B] mt-0.5">
                         Volunteer {p.volunteerId} · Confirmed{" "}

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useCallback } from "react";
 import Link from "next/link";
@@ -40,7 +40,7 @@ function DonorDashboardContent() {
   const totalUnits = pickups
     .filter((p) => p.status !== "CANCELLED")
     .reduce(
-      (acc, p) => acc + sumItems(p.items || p.estimatedItems),
+      (acc, p) => acc + sumItems(p.items),
       0
     );
 
@@ -130,7 +130,7 @@ function DonorDashboardContent() {
                   <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-extrabold text-[#0F2C2E]">
-                        {formatItemsSummary(pickup.items || pickup.estimatedItems)}
+                        {formatItemsSummary(pickup.items)}
                       </span>
                       <StatusBadge kind="pickup" value={pickup.status} />
                     </div>
@@ -146,7 +146,7 @@ function DonorDashboardContent() {
                   </div>
 
                   <span className="text-xs font-bold text-[#0F3D3E]">
-                    {pickup.status === "AWAITING_OTP"
+                    {["OPEN", "ACCEPTED", "AWAITING_OTP"].includes(pickup.status)
                       ? "View OTP →"
                       : "Track →"}
                   </span>

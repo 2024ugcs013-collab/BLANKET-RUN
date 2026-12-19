@@ -10,6 +10,17 @@ export function trimOptional(value: unknown): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
+const PHONE_10_RE = /^\d{10}$/;
+
+export function normalizePhone10(value: unknown): string | undefined {
+  const trimmed = trimOptional(value);
+  if (!trimmed) return undefined;
+  if (!PHONE_10_RE.test(trimmed)) {
+    throw new DomainError("INVALID_PROFILE_INPUT");
+  }
+  return trimmed;
+}
+
 export function parseLatLng(lat: unknown, lng: unknown): {
   hasLatLng: boolean;
   lat?: number;

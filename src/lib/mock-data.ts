@@ -298,8 +298,8 @@ function createSeedDb(): MockDb {
     pickupId: "pck_01J9P1",
     donorId: "don_01J9G",
     status: "AWAITING_OTP",
-    estimatedItems: { BLANKET: 6, JACKET: 4 },
     items: { BLANKET: 6, JACKET: 4 },
+    totalItems: 10,
     itemsHash: stablePayloadHash({ BLANKET: 6, JACKET: 4 }),
     pickupAddress: "B-14, Saket, New Delhi 110017",
     lat: 28.5245,
@@ -316,8 +316,8 @@ function createSeedDb(): MockDb {
     pickupId: "pck_01J9P2",
     donorId: "don_01J9G",
     status: "OPEN",
-    estimatedItems: { SWEATER: 8, SOCKS: 12 },
-    items: null,
+    items: { SWEATER: 8, SOCKS: 12 },
+    totalItems: 20,
     pickupAddress: "C-22, Hauz Khas Enclave, New Delhi 110016",
     lat: 28.5494,
     lng: 77.2001,
@@ -332,8 +332,8 @@ function createSeedDb(): MockDb {
     pickupId: "pck_01J9P3",
     donorId: "don_01J9H",
     status: "CONFIRMED",
-    estimatedItems: { BLANKET: 10 },
     items: { BLANKET: 10 },
+    totalItems: 10,
     itemsHash: stablePayloadHash({ BLANKET: 10 }),
     pickupAddress: "Block A, Lajpat Nagar II, New Delhi 110024",
     lat: 28.5677,
@@ -351,8 +351,8 @@ function createSeedDb(): MockDb {
     pickupId: "pck_01J9P4",
     donorId: "don_01J9G",
     status: "DROPPED_OFF",
-    estimatedItems: { BLANKET: 5, SWEATER: 5 },
     items: { BLANKET: 5, SWEATER: 5 },
+    totalItems: 10,
     pickupAddress: "B-14, Saket, New Delhi 110017",
     lat: 28.5245,
     lng: 77.2066,
@@ -916,28 +916,59 @@ export const mockApi = {
   ): Promise<PickupRequest> {
     const db = loadDb();
     const donorId = activeActor().sub;
-    const cleaned = sanitizeItemMap(input.estimatedItems);
+    const cleaned = sanitizeItemMap(input.items);
     if (sumItems(cleaned) <= 0) {
       throw new DomainClientError("NOTHING_TO_CLAIM", "Add at least 1 item to donate.");
     }
-    const now = new Date().toISOString();
+    const activeCps = Object.values(db.collectionPoints).filter(
+      (cp) => cp.isActive !== false
+    );
+    if (activeCps.length === 0) {
+      throw new DomainClientError("INVALID_STATE", "No active collection point found.");
+    }
+    activeCps.sort(
+      (a, b) =>
+        haversineKm(input.lat, input.lng, a.lat, a.lng) -
+        haversineKm(input.lat, input.lng, b.lat, b.lng)
+    );
+    const nearestCpId = activeCps[0].collectionPointId;
+    const nowMs = Date.now();
+    const now = new Date(nowMs).toISOString();
     const pickupId = `pck_${ulid()}`;
+    const totalItems = sumItems(cleaned);
+    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    const expiresAt = nowMs + 24 * 60 * 60 * 1000;
+    const payloadHash = stablePayloadHash(cleaned);
     const item: PickupRequest = {
       pickupId,
       donorId,
       status: "OPEN",
-      estimatedItems: cleaned,
-      items: null,
+      items: cleaned,
+      totalItems,
       pickupAddress: input.pickupAddress,
       lat: input.lat,
       lng: input.lng,
       geohash5: encodeGeohash(input.lat, input.lng, 5),
-      collectionPointId: input.collectionPointId,
+      collectionPointId: nearestCpId,
       volunteerId: null,
       createdAt: now,
       updatedAt: now,
     };
     db.pickups[pickupId] = item;
+    db.internalOtps[`PICKUP#${pickupId}`] = {
+      otp,
+      payloadHash,
+      expiresAt,
+      attempts: 0,
+      maxAttempts: OTP_CONFIG.maxAttempts,
+      resendCount: 0,
+    };
+    db.demoOtps[`PICKUP#${pickupId}`] = {
+      purpose: "PICKUP",
+      refId: pickupId,
+      otp,
+      expiresAt,
+    };
     saveDb(db);
     return item;
   },
@@ -1091,12 +1122,13 @@ export const mockApi = {
       ) {
         throw new DomainClientError("INVALID_STATE");
       }
-      const cleaned = sanitizeItemMap(input.items || pickup.estimatedItems);
+      const cleaned = sanitizeItemMap(input.items || pickup.items);
       if (sumItems(cleaned) <= 0) {
         throw new DomainClientError("NOTHING_TO_CLAIM", "Enter at least 1 verified item.");
       }
       const payloadHash = stablePayloadHash(cleaned);
       pickup.items = cleaned;
+      pickup.totalItems = sumItems(cleaned);
       pickup.itemsHash = payloadHash;
       pickup.status = "AWAITING_OTP";
       pickup.updatedAt = now;
@@ -1179,7 +1211,7 @@ export const mockApi = {
     pickup.confirmedAt = now;
     pickup.updatedAt = now;
 
-    const items = pickup.items || pickup.estimatedItems;
+    const items = pickup.items;
     for (const [itemType, qty] of Object.entries(items)) {
       const stockKey = `${pickup.collectionPointId}#${itemType}`;
       const existing = db.stocks[stockKey] || {

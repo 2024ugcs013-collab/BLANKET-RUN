@@ -1,20 +1,90 @@
 import { ulid } from "ulid";
-import { PutCommand } from "@aws-sdk/lib-dynamodb";
-import { ddb, TABLE } from "../../shared/lib";
+import { PutCommand, QueryCommand, ScanCommand } from "@aws-sdk/lib-dynamodb";
+import { ddb, DomainError, TABLE } from "../../shared/lib";
 import { keys } from "../../shared/keys";
-import { encodeGeo } from "../../shared/geo";
+import { encodeGeo, geoCells, haversineKm } from "../../shared/geo";
 import { assertGroup } from "../../shared/auth";
+import { generateOtp, saveOtpNotification } from "../../shared/otp";
 import { parseItemsJson } from "../../shared/validation";
 import { AppSyncEvent } from "../../shared/types";
 
+const INITIAL_PICKUP_OTP_TTL_MS = 24 * 60 * 60 * 1000;
+
+async function findNearestCollectionPointId(lat: number, lng: number): Promise<string> {
+  const cells = geoCells(lat, lng, 35);
+  const candidates: Record<string, any>[] = [];
+
+  for (let i = 0; i < cells.length; i += 30) {
+    const chunk = cells.slice(i, i + 30);
+    const results = await Promise.all(
+      chunk.map((c) =>
+        ddb.send(
+          new QueryCommand({
+            TableName: TABLE,
+            IndexName: "GSI4_Geo",
+            KeyConditionExpression: "GSI4PK = :pk AND begins_with(GSI4SK, :sk)",
+            ExpressionAttributeValues: { ":pk": `GEO#${c}`, ":sk": "CP#" },
+          })
+        )
+      )
+    );
+    for (const r of results) {
+      if (r.Items) candidates.push(...r.Items);
+    }
+  }
+
+  let pool = candidates;
+  if (pool.length === 0) {
+    const scanRes = await ddb.send(
+      new ScanCommand({
+        TableName: TABLE,
+        FilterExpression: "entityType = :cp",
+        ExpressionAttributeValues: { ":cp": "CollectionPoint" },
+      })
+    );
+    pool = scanRes.Items ?? [];
+  }
+
+  const seen = new Set<string>();
+  let bestId: string | null = null;
+  let bestDist = Infinity;
+
+  for (const cp of pool) {
+    const id = typeof cp.collectionPointId === "string" ? cp.collectionPointId : null;
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    if (cp.isActive === false) continue;
+
+    const dist =
+      typeof cp.lat === "number" && typeof cp.lng === "number"
+        ? haversineKm(lat, lng, cp.lat, cp.lng)
+        : Infinity;
+
+    if (bestId === null || dist < bestDist) {
+      bestId = id;
+      bestDist = dist;
+    }
+  }
+
+  if (!bestId) {
+    throw new DomainError("INVALID_STATE", "No active collection point found.");
+  }
+
+  return bestId;
+}
+
 export const handler = async (ev: AppSyncEvent<any>) => {
   const donorId = assertGroup(ev, "Donor");
-  const { estimatedItems: rawEstimatedItems, pickupAddress, lat, lng, collectionPointId } = ev.arguments;
-  const estimatedItems = parseItemsJson(rawEstimatedItems);
+  const { items: rawItems, pickupAddress, lat, lng } = ev.arguments;
+  const items = parseItemsJson(rawItems);
+  const totalItems = Object.values(items).reduce((sum, q) => sum + q, 0);
+  const collectionPointId = await findNearestCollectionPointId(lat, lng);
 
   const pickupId = `pck_${ulid()}`;
-  const now = new Date().toISOString();
+  const nowMs = Date.now();
+  const now = new Date(nowMs).toISOString();
   const geohash5 = encodeGeo(lat, lng);
+  const otpCode = generateOtp();
 
   const item = {
     ...keys.pickup(donorId, pickupId),
@@ -22,15 +92,21 @@ export const handler = async (ev: AppSyncEvent<any>) => {
     pickupId,
     donorId,
     status: "OPEN",
-    estimatedItems,
+    items,
+    totalItems,
     pickupAddress,
     lat,
     lng,
     geohash5,
     collectionPointId,
     volunteerId: null,
-    items: null,
-    otp: null,
+    otp: {
+      code: otpCode,
+      expiresAt: nowMs + INITIAL_PICKUP_OTP_TTL_MS,
+      attempts: 0,
+      maxAttempts: 5,
+      resendCount: 0,
+    },
     GSI3PK: `PICKUP#${pickupId}`,
     GSI3SK: "METADATA",
     GSI4PK: `GEO#${geohash5}`,
@@ -41,5 +117,8 @@ export const handler = async (ev: AppSyncEvent<any>) => {
   };
 
   await ddb.send(new PutCommand({ TableName: TABLE, Item: item, ConditionExpression: "attribute_not_exists(PK)" }));
-  return item;
+  await saveOtpNotification(donorId, pickupId, otpCode, nowMs, "PICKUP", INITIAL_PICKUP_OTP_TTL_MS);
+
+  const { otp: _removedOtp, ...safe } = item;
+  return safe;
 };

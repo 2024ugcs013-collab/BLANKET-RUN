@@ -55,8 +55,12 @@ function DonorPickupDetailContent() {
     let active = true;
     const pickupStatus = pickup?.status;
     const currentPickupId = pickup?.pickupId;
+    const shouldShowOtp =
+      pickupStatus === "OPEN" ||
+      pickupStatus === "ACCEPTED" ||
+      pickupStatus === "AWAITING_OTP";
     async function loadOtp() {
-      if (!currentPickupId || pickupStatus !== "AWAITING_OTP") {
+      if (!currentPickupId || !shouldShowOtp) {
         setDemoOtp(null);
         return;
       }
@@ -117,6 +121,14 @@ function DonorPickupDetailContent() {
     );
   }
 
+  const showOtpCard =
+    pickup.status === "OPEN" ||
+    pickup.status === "ACCEPTED" ||
+    pickup.status === "AWAITING_OTP";
+  const hasVerifiedHandover =
+    pickup.status === "AWAITING_OTP" ||
+    pickup.status === "CONFIRMED" ||
+    pickup.status === "DROPPED_OFF";
   const canCancel = CANCELLABLE_PICKUP_STATUSES.includes(pickup.status);
   const otpCountdown = demoOtp
     ? formatCountdown(demoOtp.expiresAt, nowMs)
@@ -141,17 +153,20 @@ function DonorPickupDetailContent() {
 
       {actionError && <Alert tone="error">{actionError}</Alert>}
 
-      {/* Recipient Demo OTP Card (ONLY on Donor screen when AWAITING_OTP) */}
-      {pickup.status === "AWAITING_OTP" && (
+      {/* Recipient OTP Card (shown to Donor while pickup is active before confirmation) */}
+      {showOtpCard && (
         <Card className="border-2 border-[#D9531E] bg-[#FFF7ED]">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-1">
               <p className="text-xs font-extrabold uppercase tracking-wider text-[#C2410C]">
-                Recipient Handover Code (Demo OTP)
+                {pickup.status === "AWAITING_OTP"
+                  ? "Recipient Handover Code (Demo OTP)"
+                  : "Pickup Verification OTP"}
               </p>
               <p className="text-sm text-[#7C2D12]">
-                Read this 6-digit code to your volunteer only after confirming
-                the verified item counts below.
+                {pickup.status === "AWAITING_OTP"
+                  ? "Read this 6-digit code to your volunteer only after confirming the verified item counts below."
+                  : "Share this 6-digit code with your assigned volunteer when handing over your items."}
               </p>
             </div>
             {otpCountdown && (
@@ -166,7 +181,9 @@ function DonorPickupDetailContent() {
               {demoOtp?.otp || "------"}
             </span>
             <span className="text-xs font-semibold text-[#64748B]">
-              Bound to verified items
+              {pickup.status === "AWAITING_OTP"
+                ? "Bound to verified items"
+                : "Refreshed on handover"}
             </span>
           </div>
         </Card>
@@ -185,10 +202,10 @@ function DonorPickupDetailContent() {
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 text-sm">
           <div>
             <dt className="text-xs font-semibold text-[#64748B]">
-              Estimated Items
+              Donation Items
             </dt>
             <dd className="mt-0.5 font-bold text-[#0F2C2E]">
-              {formatItemsSummary(pickup.estimatedItems)}
+              {formatItemsSummary(pickup.items)}
             </dd>
           </div>
           <div>
@@ -196,7 +213,7 @@ function DonorPickupDetailContent() {
               Verified Handover Items
             </dt>
             <dd className="mt-0.5 font-bold text-[#0F2C2E]">
-              {pickup.items
+              {hasVerifiedHandover && pickup.items
                 ? formatItemsSummary(pickup.items)
                 : "Pending volunteer arrival"}
             </dd>
@@ -272,7 +289,7 @@ function DonorPickupDetailContent() {
         }
       >
         <p className="text-sm text-[#475569]">
-          Pickup <strong>{pickup.pickupId}</strong> ({formatItemsSummary(pickup.estimatedItems)}) can only be cancelled before OTP confirmation.
+          Pickup <strong>{pickup.pickupId}</strong> ({formatItemsSummary(pickup.items)}) can only be cancelled before OTP confirmation.
         </p>
       </Modal>
     </div>

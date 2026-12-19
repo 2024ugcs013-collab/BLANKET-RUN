@@ -13,11 +13,10 @@ test("editing items invalidates old OTP and 5 wrong guesses lock it out", async 
   const pickup = await createPickup({
     identity: { sub: "don_01J9G", groups: ["Donor"] },
     arguments: {
-      estimatedItems: { BLANKET: 4 },
+      items: { BLANKET: 4 },
       pickupAddress: "Saket, New Delhi",
       lat: 28.5245,
       lng: 77.2066,
-      collectionPointId: "cp_01J9A",
     },
   });
 

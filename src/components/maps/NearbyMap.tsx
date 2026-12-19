@@ -208,7 +208,7 @@ export function NearbyMap({
                       <p className="text-xs text-[#5B6472]">
                         {item.entityType === "CollectionPoint" && item.address}
                         {item.entityType === "PickupRequest" &&
-                          `Est: ${formatItemsSummary(item.estimatedItems)}`}
+                          `Items: ${formatItemsSummary(item.items)}`}
                         {item.entityType === "ShelterRequest" &&
                           `${item.remainingTotal} units still needed`}
                       </p>

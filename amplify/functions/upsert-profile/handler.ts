@@ -12,6 +12,7 @@ import {
   buildDonorItem,
   buildShelterItem,
   buildVolunteerItem,
+  normalizePhone10,
   parseLatLng,
   trimOptional,
   validateVehicleCapacity,
@@ -101,7 +102,7 @@ export const handler = async (ev: AppSyncEvent<any>) => {
   const { Item: existing } = await ddb.send(new GetCommand({ TableName: TABLE, Key: key }));
   const now = new Date().toISOString();
 
-  const trimmedPhone = trimOptional(phone);
+  const trimmedPhone = normalizePhone10(phone);
   const trimmedEmail = trimOptional(email);
   const trimmedAddress = trimOptional(address);
 

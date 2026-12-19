@@ -85,7 +85,7 @@ function VolunteerPickupDetailContent() {
 
   useEffect(() => {
     if (pickup && !initializedItems) {
-      setVerifiedItems(pickup.items || pickup.estimatedItems || {});
+      setVerifiedItems(pickup.items || {});
       setInitializedItems(true);
     }
   }, [pickup, initializedItems]);
@@ -282,10 +282,10 @@ function VolunteerPickupDetailContent() {
           </div>
           <div>
             <dt className="text-xs font-semibold text-[#64748B]">
-              Donor Estimated Items
+              Donation Items
             </dt>
             <dd className="mt-0.5 font-bold text-[#0F2C2E]">
-              {formatItemsSummary(pickup.estimatedItems)}
+              {formatItemsSummary(pickup.items)}
             </dd>
           </div>
         </dl>

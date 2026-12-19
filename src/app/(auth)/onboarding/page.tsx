@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -37,7 +37,7 @@ export default function OnboardingPage() {
   const isDonorRegistration = !existingRole || existingRole === "Donor";
 
   const [name, setName] = useState("");
-  const [phone, setPhone] = useState("+91-98100-");
+  const [phone, setPhone] = useState("");
   const [email, setEmail] = useState(user?.email || "");
   const [vehicleCapacityUnits, setVehicleCapacityUnits] = useState(
     DEFAULT_VEHICLE_CAPACITY
@@ -75,6 +75,11 @@ export default function OnboardingPage() {
 
     if (!name.trim()) {
       setError("Please enter your full name or shelter/hub name.");
+      return;
+    }
+
+    if (!/^\d{10}$/.test(phone)) {
+      setError("Please enter a valid 10-digit phone number (no country code).");
       return;
     }
 
@@ -140,7 +145,6 @@ export default function OnboardingPage() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && <Alert tone="error">{error}</Alert>}
-
         <div className="rounded-xl border border-[#E6DED3] bg-[#FAF7F2] px-3.5 py-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
@@ -150,12 +154,6 @@ export default function OnboardingPage() {
               {ROLE_LABELS[role].label}
             </span>
           </div>
-          {isDonorRegistration && (
-            <p className="mt-1.5 text-xs text-[#64748B]">
-              Only Donors can self-register. Volunteer and Night Shelter Home
-              accounts are registered by an Admin.
-            </p>
-          )}
         </div>
 
         <Input
@@ -180,11 +178,17 @@ export default function OnboardingPage() {
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Input
-            label="Phone (+91)"
+            label="Phone Number"
             type="tel"
-            placeholder="+91-98100-00199"
+            inputMode="numeric"
+            pattern="[0-9]{10}"
+            maxLength={10}
+            placeholder="9810099999"
+            hint="10 digits only, no country code"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) =>
+              setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
+            }
             required
           />
           <Input

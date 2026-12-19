@@ -11,6 +11,7 @@ import { ddb, DomainError, TABLE } from "../../shared/lib";
 import {
   buildShelterItem,
   buildVolunteerItem,
+  normalizePhone10,
   parseLatLng,
   trimOptional,
   validateVehicleCapacity,
@@ -53,7 +54,7 @@ export const handler = async (ev: AppSyncEvent<any>) => {
 
   const trimmedEmail = trimOptional(email)?.toLowerCase();
   const trimmedName = trimOptional(name);
-  const trimmedPhone = trimOptional(phone);
+  const trimmedPhone = normalizePhone10(phone);
   const trimmedAddress = trimOptional(address);
   const rawPassword = typeof password === "string" ? password : "";
 

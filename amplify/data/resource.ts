@@ -176,11 +176,10 @@ const schema = a.schema({
   createPickupRequest: a
     .mutation()
     .arguments({
-      estimatedItems: a.json().required(),
+      items: a.json().required(),
       pickupAddress: a.string().required(),
       lat: a.float().required(),
       lng: a.float().required(),
-      collectionPointId: a.string().required(),
     })
     .returns(a.json())
     .authorization((allow) => [allow.group("Donor")])

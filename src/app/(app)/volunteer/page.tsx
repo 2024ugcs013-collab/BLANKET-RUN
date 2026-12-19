@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -170,9 +170,7 @@ function VolunteerDashboardContent() {
                       <div className="space-y-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-bold text-[#0F2C2E]">
-                            {formatItemsSummary(
-                              pickup.items || pickup.estimatedItems
-                            )}
+                            {formatItemsSummary(pickup.items)}
                           </span>
                           <StatusBadge kind="pickup" value={pickup.status} />
                         </div>

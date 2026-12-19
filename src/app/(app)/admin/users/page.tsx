@@ -30,7 +30,7 @@ function AdminUsersContent() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
-  const [phone, setPhone] = useState("+91-98100-");
+  const [phone, setPhone] = useState("");
   const [vehicleCapacityUnits, setVehicleCapacityUnits] = useState(
     DEFAULT_VEHICLE_CAPACITY
   );
@@ -99,6 +99,12 @@ function AdminUsersContent() {
       setFormError("Please provide the Night Shelter address and coordinates.");
       return;
     }
+    if (phone && !/^\d{10}$/.test(phone)) {
+      setFormError(
+        "Please enter a valid 10-digit phone number (no country code)."
+      );
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -128,7 +134,7 @@ function AdminUsersContent() {
       setEmail("");
       setPassword("");
       setName("");
-      setPhone("+91-98100-");
+      setPhone("");
       setVehicleCapacityUnits(DEFAULT_VEHICLE_CAPACITY);
       await loadUsers();
     } catch (err) {
@@ -232,11 +238,17 @@ function AdminUsersContent() {
             />
 
             <Input
-              label="Contact Phone (+91)"
+              label="Contact Phone"
               type="tel"
-              placeholder="+91-98100-00199"
+              inputMode="numeric"
+              pattern="[0-9]{10}"
+              maxLength={10}
+              placeholder="9810099999"
+              hint="10 digits only, no country code"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) =>
+                setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
+              }
             />
 
             {role === "Volunteer" ? (
