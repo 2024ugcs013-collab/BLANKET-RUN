@@ -16,6 +16,7 @@ export function response(ctx) {
   if (!groups.includes("Admin") && item.volunteerId !== sub && item.shelterId !== sub) {
     util.unauthorized();
   }
-  const { otp, ...safe } = item;
+  const safe = Object.assign({}, item);
+  delete safe.otp;
   return safe;
 }
