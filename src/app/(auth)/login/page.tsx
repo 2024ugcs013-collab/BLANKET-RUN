@@ -1,9 +1,15 @@
-﻿"use client";
+"use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { confirmSignIn, fetchAuthSession, signIn } from "aws-amplify/auth";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  confirmSignIn,
+  confirmSignUp,
+  fetchAuthSession,
+  resendSignUpCode,
+  signIn,
+} from "aws-amplify/auth";
 import { APP_NAME, ROLE_LABELS, USE_MOCKS } from "@/lib/constants";
 import {
   getPrimaryRole,
@@ -19,20 +25,29 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/Ca
 import { Input } from "@/components/ui/Input";
 import type { UserRole } from "@/types/api";
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const justVerified = searchParams.get("verified") === "1";
+
   const { switchMockRole } = useAuthRole();
   const { hasConfig } = useAmplifyConfigStatus();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [needsNewPassword, setNeedsNewPassword] = useState(false);
+  const [needsConfirmEmail, setNeedsConfirmEmail] = useState(false);
+  const [verificationCode, setVerificationCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [notice, setNotice] = useState<string | null>(
+    justVerified ? "Email verified! Sign in below to continue." : null
+  );
   const [error, setError] = useState<string | null>(null);
 
   const completeSignedInNavigation = async () => {
-    const session = await fetchAuthSession();
+    const session = await fetchAuthSession({ forceRefresh: true });
     const groups = session.tokens?.idToken?.payload["cognito:groups"];
     const role = getPrimaryRole(groups);
     notifyAuthChanged();
@@ -42,6 +57,7 @@ export default function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setNotice(null);
 
     if (USE_MOCKS) {
       setError("In mock mode, pick one of the Delhi demo roles below.");
@@ -67,6 +83,14 @@ export default function LoginPage() {
           setNeedsNewPassword(true);
           return;
         }
+        if (result.nextStep.signInStep === "CONFIRM_SIGN_UP") {
+          setEmail(normalizedEmail);
+          setNeedsConfirmEmail(true);
+          setNotice(
+            `Please verify ${normalizedEmail} with the code from your email (check Spam/Junk or resend below).`
+          );
+          return;
+        }
         setError(
           `Additional sign-in step required (${result.nextStep.signInStep}).`
         );
@@ -75,9 +99,82 @@ export default function LoginPage() {
 
       await completeSignedInNavigation();
     } catch (err) {
+      const errName = err instanceof Error ? err.name : "";
+      if (errName === "UserNotConfirmedException") {
+        setEmail(normalizedEmail);
+        setNeedsConfirmEmail(true);
+        setNotice(
+          `Your email ${normalizedEmail} is not verified yet. Enter your verification code or resend a new one.`
+        );
+      } else {
+        setError(parseDomainError(err).message);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleConfirmEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setNotice(null);
+
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!verificationCode.trim()) {
+      setError("Enter the 6-digit verification code from your email.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      configureAmplifyClient();
+      await confirmSignUp({
+        username: normalizedEmail,
+        confirmationCode: verificationCode.trim(),
+      });
+
+      if (password) {
+        const result = await signIn({
+          username: normalizedEmail,
+          password,
+        });
+        if (result.isSignedIn) {
+          await completeSignedInNavigation();
+          return;
+        }
+      }
+
+      setNeedsConfirmEmail(false);
+      setVerificationCode("");
+      setNotice("Email verified! Sign in below to continue.");
+    } catch (err) {
       setError(parseDomainError(err).message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    setError(null);
+    setNotice(null);
+
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail) {
+      setError("Enter your email address before requesting a new code.");
+      return;
+    }
+
+    setResending(true);
+    try {
+      configureAmplifyClient();
+      const res = await resendSignUpCode({ username: normalizedEmail });
+      setNotice(
+        `A new verification code was sent to ${res.destination || normalizedEmail}. Check your Inbox and Spam/Junk folder.`
+      );
+    } catch (err) {
+      setError(parseDomainError(err).message);
+    } finally {
+      setResending(false);
     }
   };
 
@@ -126,17 +223,70 @@ export default function LoginPage() {
             <CardTitle>
               {needsNewPassword
                 ? "Set Your New Password"
-                : `Sign in to ${APP_NAME}`}
+                : needsConfirmEmail
+                  ? "Verify Your Email"
+                  : `Sign in to ${APP_NAME}`}
             </CardTitle>
             <CardDescription>
               {needsNewPassword
                 ? `Create a permanent password for ${email.trim().toLowerCase()} before continuing.`
-                : "Sign in with your Donor, Volunteer, Night Shelter, or Hub Admin credentials."}
+                : needsConfirmEmail
+                  ? `Enter the verification code sent to ${email.trim().toLowerCase()}.`
+                  : "Sign in with your Donor, Volunteer, Night Shelter, or Hub Admin credentials."}
             </CardDescription>
           </div>
         </CardHeader>
 
-        {needsNewPassword ? (
+        {needsConfirmEmail ? (
+          <form onSubmit={handleConfirmEmail} className="space-y-4">
+            {notice && <Alert tone="success">{notice}</Alert>}
+            {error && <Alert tone="error">{error}</Alert>}
+
+            <Input
+              label="Email Address"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+
+            <Input
+              label="Verification Code"
+              inputMode="numeric"
+              placeholder="6-digit code"
+              value={verificationCode}
+              onChange={(e) => setVerificationCode(e.target.value)}
+              required
+            />
+
+            <Button type="submit" fullWidth loading={loading} variant="primary">
+              Verify Email & Sign In
+            </Button>
+
+            <Button
+              type="button"
+              fullWidth
+              variant="outline"
+              loading={resending}
+              onClick={() => void handleResendCode()}
+            >
+              Resend Verification Code
+            </Button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setNeedsConfirmEmail(false);
+                setError(null);
+                setNotice(null);
+              }}
+              className="block w-full text-center text-xs font-semibold text-[#64748B] underline"
+            >
+              Back to sign in
+            </button>
+          </form>
+        ) : needsNewPassword ? (
           <form onSubmit={handleCompleteNewPassword} className="space-y-4">
             {error && <Alert tone="error">{error}</Alert>}
 
@@ -174,6 +324,7 @@ export default function LoginPage() {
                 <code>amplify_outputs.json</code>.
               </Alert>
             )}
+            {notice && <Alert tone="success">{notice}</Alert>}
             {error && <Alert tone="error">{error}</Alert>}
 
             <Input
@@ -239,5 +390,24 @@ export default function LoginPage() {
         </Card>
       )}
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <Card elevated>
+          <CardHeader>
+            <div>
+              <CardTitle>Sign in to {APP_NAME}</CardTitle>
+              <CardDescription>Loading sign-in form...</CardDescription>
+            </div>
+          </CardHeader>
+        </Card>
+      }
+    >
+      <LoginForm />
+    </Suspense>
   );
 }
