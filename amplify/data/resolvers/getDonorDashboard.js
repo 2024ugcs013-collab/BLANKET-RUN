@@ -13,7 +13,8 @@ export function request(ctx) {
 export function response(ctx) {
   if (ctx.error) util.error(ctx.error.message, ctx.error.type);
   return ctx.result.items.map((item) => {
-    const { otp, ...safe } = item;
+    const safe = Object.assign({}, item);
+    delete safe.otp;
     return safe;
   });
 }

@@ -1,17 +1,19 @@
 import { util } from "@aws-appsync/utils";
 
 export function request(ctx) {
-  const hasPrefix = Boolean(ctx.args.prefix);
+  const hasPrefix = !!ctx.args.prefix;
+  const values = { ":pk": `CPQ#${ctx.args.collectionPointId}` };
+  let expression = "GSI4PK = :pk";
+  if (hasPrefix) {
+    expression = "GSI4PK = :pk AND begins_with(GSI4SK, :sk)";
+    values[":sk"] = ctx.args.prefix;
+  }
   return {
     operation: "Query",
     index: "GSI4_Geo",
     query: {
-      expression: hasPrefix ? "GSI4PK = :pk AND begins_with(GSI4SK, :sk)" : "GSI4PK = :pk",
-      expressionValues: util.dynamodb.toMapValues(
-        hasPrefix
-          ? { ":pk": `CPQ#${ctx.args.collectionPointId}`, ":sk": ctx.args.prefix }
-          : { ":pk": `CPQ#${ctx.args.collectionPointId}` }
-      ),
+      expression,
+      expressionValues: util.dynamodb.toMapValues(values),
     },
   };
 }
