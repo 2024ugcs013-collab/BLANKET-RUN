@@ -24,12 +24,6 @@ function parseOutputsConfig(raw: string): ResourcesConfig | null {
 }
 
 export function getAmplifyOutputsConfig(): ResourcesConfig | null {
-  const envOutputs = process.env.AMPLIFY_OUTPUTS || process.env.NEXT_PUBLIC_AMPLIFY_OUTPUTS;
-  if (envOutputs) {
-    const parsed = parseOutputsConfig(envOutputs);
-    if (parsed) return parsed;
-  }
-
   const candidatePaths = [
     path.join(process.cwd(), "amplify_outputs.json"),
     path.join(process.cwd(), "..", "amplify_outputs.json"),
@@ -45,6 +39,12 @@ export function getAmplifyOutputsConfig(): ResourcesConfig | null {
     } catch {
       // ignore file read errors when amplify_outputs.json is empty or absent
     }
+  }
+
+  const envOutputs = process.env.AMPLIFY_OUTPUTS || process.env.NEXT_PUBLIC_AMPLIFY_OUTPUTS;
+  if (envOutputs) {
+    const parsed = parseOutputsConfig(envOutputs);
+    if (parsed) return parsed;
   }
 
   return null;
