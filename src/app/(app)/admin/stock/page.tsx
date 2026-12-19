@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
@@ -18,15 +18,13 @@ import { Select } from "@/components/ui/Select";
 import { CardSkeleton } from "@/components/ui/Skeleton";
 import type { ItemType, NearbyCollectionPoint } from "@/types/api";
 
-const FALLBACK_HUBS = [
-  { value: "cp_01J9A", label: "Connaught Place Hub" },
-  { value: "cp_01J9B", label: "Kashmere Gate Hub" },
-];
-
 function AdminStockContent() {
   const searchParams = useSearchParams();
-  const [cpId, setCpId] = useState(searchParams.get("cp") || "cp_01J9A");
-  const [hubOptions, setHubOptions] = useState(FALLBACK_HUBS);
+  const [cpId, setCpId] = useState(searchParams.get("cp") || "");
+  const [hubOptions, setHubOptions] = useState<
+    Array<{ value: string; label: string }>
+  >([]);
+  const [hubsLoaded, setHubsLoaded] = useState(false);
   const { stockList, loading, refreshing, error, refresh } = useStock(cpId);
 
   const [adjustItem, setAdjustItem] = useState<ItemType | null>(null);
@@ -49,13 +47,20 @@ function AdminStockContent() {
         const cps = items.filter(
           (i): i is NearbyCollectionPoint => i.entityType === "CollectionPoint"
         );
-        if (cps.length > 0) {
-          setHubOptions(
-            cps.map((cp) => ({ value: cp.collectionPointId, label: cp.name }))
-          );
-        }
+        const options = cps.map((cp) => ({
+          value: cp.collectionPointId,
+          label: cp.name,
+        }));
+        setHubOptions(options);
+        setCpId((prev) =>
+          options.some((o) => o.value === prev)
+            ? prev
+            : (options[0]?.value ?? "")
+        );
       } catch {
-        // keep fallback
+        if (active) setHubOptions([]);
+      } finally {
+        if (active) setHubsLoaded(true);
       }
     }
     void loadHubs();
@@ -113,18 +118,21 @@ function AdminStockContent() {
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="w-56">
-            <Select
-              aria-label="Collection Point"
-              value={cpId}
-              onChange={(e) => setCpId(e.target.value)}
-              options={hubOptions}
-            />
-          </div>
+          {hubOptions.length > 0 && (
+            <div className="w-56">
+              <Select
+                aria-label="Collection Point"
+                value={cpId}
+                onChange={(e) => setCpId(e.target.value)}
+                options={hubOptions}
+              />
+            </div>
+          )}
           <Button
             size="sm"
             variant="outline"
             loading={refreshing}
+            disabled={!cpId}
             onClick={() => void refresh()}
           >
             Refresh
@@ -135,7 +143,19 @@ function AdminStockContent() {
       {notice && <Alert tone="success">{notice}</Alert>}
       {error && <Alert tone="error">{error}</Alert>}
 
-      {loading ? (
+      {hubsLoaded && hubOptions.length === 0 ? (
+        <Card className="border-dashed border-[#D6CFC4] text-center py-10 space-y-3">
+          <p className="text-base font-extrabold text-[#0F2C2E]">
+            No collection points added yet
+          </p>
+          <p className="text-sm text-[#5B6472]">
+            Add a collection point first to manage its inventory ledger.
+          </p>
+          <Link href="/admin/hubs" className="inline-block">
+            <Button variant="primary">+ Add Collection Point</Button>
+          </Link>
+        </Card>
+      ) : loading || !hubsLoaded ? (
         <CardSkeleton lines={5} />
       ) : (
         <Card>

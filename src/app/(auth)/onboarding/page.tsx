@@ -42,7 +42,7 @@ export default function OnboardingPage() {
   const [vehicleCapacityUnits, setVehicleCapacityUnits] = useState(
     DEFAULT_VEHICLE_CAPACITY
   );
-  const [collectionPointId, setCollectionPointId] = useState("cp_01J9A");
+  const [collectionPointId, setCollectionPointId] = useState("");
   const [location, setLocation] = useState<LocationValue>({
     address: DELHI_CENTER.address,
     lat: DELHI_CENTER.lat,
@@ -168,7 +168,7 @@ export default function OnboardingPage() {
             role === "Shelter"
               ? "e.g. Yamuna Pushta Night Shelter"
               : role === "Admin"
-                ? "e.g. Connaught Place Collection Hub"
+                ? "e.g. South Delhi Relief Hub"
                 : "e.g. Aarav Sharma"
           }
           value={name}
@@ -219,7 +219,7 @@ export default function OnboardingPage() {
         {role === "Admin" && (
           <Input
             label="Collection Point ID"
-            placeholder="cp_01J9A"
+            placeholder="e.g. cp_south_delhi"
             value={collectionPointId}
             hint="Hub identifier assigned to your admin account."
             onChange={(e) => setCollectionPointId(e.target.value)}

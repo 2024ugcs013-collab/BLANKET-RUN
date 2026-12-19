@@ -17,15 +17,13 @@ import { Select } from "@/components/ui/Select";
 import { CardSkeleton } from "@/components/ui/Skeleton";
 import type { AdminQueueData, NearbyCollectionPoint } from "@/types/api";
 
-const FALLBACK_HUBS = [
-  { value: "cp_01J9A", label: "Connaught Place Hub" },
-  { value: "cp_01J9B", label: "Kashmere Gate Hub" },
-];
-
 function AdminQueueContent() {
   const searchParams = useSearchParams();
-  const [cpId, setCpId] = useState(searchParams.get("cp") || "cp_01J9A");
-  const [hubOptions, setHubOptions] = useState(FALLBACK_HUBS);
+  const [cpId, setCpId] = useState(searchParams.get("cp") || "");
+  const [hubOptions, setHubOptions] = useState<
+    Array<{ value: string; label: string }>
+  >([]);
+  const [hubsLoaded, setHubsLoaded] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -44,13 +42,20 @@ function AdminQueueContent() {
         const cps = items.filter(
           (i): i is NearbyCollectionPoint => i.entityType === "CollectionPoint"
         );
-        if (cps.length > 0) {
-          setHubOptions(
-            cps.map((cp) => ({ value: cp.collectionPointId, label: cp.name }))
-          );
-        }
+        const options = cps.map((cp) => ({
+          value: cp.collectionPointId,
+          label: cp.name,
+        }));
+        setHubOptions(options);
+        setCpId((prev) =>
+          options.some((o) => o.value === prev)
+            ? prev
+            : (options[0]?.value ?? "")
+        );
       } catch {
-        // keep fallback
+        if (active) setHubOptions([]);
+      } finally {
+        if (active) setHubsLoaded(true);
       }
     }
     void loadHubs();
@@ -64,7 +69,11 @@ function AdminQueueContent() {
   }, [cpId]);
 
   const { data, loading, refreshing, error, refresh } =
-    useRealtimeChannel<AdminQueueData>(`admin:${cpId}:queue`, fetcher);
+    useRealtimeChannel<AdminQueueData>(
+      cpId ? `admin:${cpId}:queue` : null,
+      fetcher,
+      { enabled: Boolean(cpId) }
+    );
 
   const handleConfirmDropOff = async (donorId: string, pickupId: string) => {
     setBusyId(pickupId);
@@ -119,18 +128,21 @@ function AdminQueueContent() {
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="w-56">
-            <Select
-              aria-label="Collection Point"
-              value={cpId}
-              onChange={(e) => setCpId(e.target.value)}
-              options={hubOptions}
-            />
-          </div>
+          {hubOptions.length > 0 && (
+            <div className="w-56">
+              <Select
+                aria-label="Collection Point"
+                value={cpId}
+                onChange={(e) => setCpId(e.target.value)}
+                options={hubOptions}
+              />
+            </div>
+          )}
           <Button
             size="sm"
             variant="outline"
             loading={refreshing}
+            disabled={!cpId}
             onClick={() => void refresh()}
           >
             Refresh
@@ -143,7 +155,19 @@ function AdminQueueContent() {
         <Alert tone="error">{error || actionError}</Alert>
       )}
 
-      {loading ? (
+      {hubsLoaded && hubOptions.length === 0 ? (
+        <Card className="border-dashed border-[#D6CFC4] text-center py-10 space-y-3">
+          <p className="text-base font-extrabold text-[#0F2C2E]">
+            No collection points added yet
+          </p>
+          <p className="text-sm text-[#5B6472]">
+            Add a collection point first to view its drop-off and handover queue.
+          </p>
+          <Link href="/admin/hubs" className="inline-block">
+            <Button variant="primary">+ Add Collection Point</Button>
+          </Link>
+        </Card>
+      ) : loading || !hubsLoaded ? (
         <div className="space-y-3">
           <CardSkeleton lines={3} />
           <CardSkeleton lines={3} />

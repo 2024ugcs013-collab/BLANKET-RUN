@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -16,16 +16,14 @@ import { Select } from "@/components/ui/Select";
 import { CardSkeleton } from "@/components/ui/Skeleton";
 import type { AdminQueueData, NearbyCollectionPoint } from "@/types/api";
 
-const FALLBACK_HUBS = [
-  { value: "cp_01J9A", label: "Connaught Place Hub (cp_01J9A)" },
-  { value: "cp_01J9B", label: "Kashmere Gate Hub (cp_01J9B)" },
-];
-
 function AdminOverviewContent() {
   const searchParams = useSearchParams();
-  const initialCp = searchParams.get("cp") || "cp_01J9A";
+  const initialCp = searchParams.get("cp") || "";
   const [cpId, setCpId] = useState(initialCp);
-  const [hubOptions, setHubOptions] = useState(FALLBACK_HUBS);
+  const [hubOptions, setHubOptions] = useState<
+    Array<{ value: string; label: string }>
+  >([]);
+  const [hubsLoaded, setHubsLoaded] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -41,16 +39,20 @@ function AdminOverviewContent() {
         const cps = items.filter(
           (i): i is NearbyCollectionPoint => i.entityType === "CollectionPoint"
         );
-        if (cps.length > 0) {
-          setHubOptions(
-            cps.map((cp) => ({
-              value: cp.collectionPointId,
-              label: `${cp.name} (${cp.collectionPointId})`,
-            }))
-          );
-        }
+        const options = cps.map((cp) => ({
+          value: cp.collectionPointId,
+          label: `${cp.name} (${cp.collectionPointId})`,
+        }));
+        setHubOptions(options);
+        setCpId((prev) =>
+          options.some((o) => o.value === prev)
+            ? prev
+            : (options[0]?.value ?? "")
+        );
       } catch {
-        // keep fallback options
+        if (active) setHubOptions([]);
+      } finally {
+        if (active) setHubsLoaded(true);
       }
     }
     void loadHubs();
@@ -102,27 +104,56 @@ function AdminOverviewContent() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="w-64">
-            <Select
-              aria-label="Collection Point"
-              value={cpId}
-              onChange={(e) => setCpId(e.target.value)}
-              options={hubOptions}
-            />
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            loading={stockRefreshing}
-            onClick={() => {
-              void refreshStock();
-              void refreshQueue();
-            }}
-          >
-            Refresh
-          </Button>
+          {hubOptions.length > 0 && (
+            <div className="w-64">
+              <Select
+                aria-label="Collection Point"
+                value={cpId}
+                onChange={(e) => setCpId(e.target.value)}
+                options={hubOptions}
+              />
+            </div>
+          )}
+          <Link href="/admin/hubs">
+            <Button variant="primary" size="sm">
+              + Add Collection Point
+            </Button>
+          </Link>
+          {cpId && (
+            <Button
+              variant="outline"
+              size="sm"
+              loading={stockRefreshing}
+              onClick={() => {
+                void refreshStock();
+                void refreshQueue();
+              }}
+            >
+              Refresh
+            </Button>
+          )}
         </div>
       </div>
+
+      {hubsLoaded && hubOptions.length === 0 && (
+        <Card className="border-dashed border-[#D6CFC4] text-center py-10 space-y-3">
+          <p className="text-base font-extrabold text-[#0F2C2E]">
+            No collection points configured yet
+          </p>
+          <p className="text-sm text-[#5B6472] max-w-md mx-auto">
+            Add your first collection hub so Donor pickups can auto-assign to
+            the nearest hub and inventory can be tracked here.
+          </p>
+          <div className="flex justify-center gap-2 pt-1">
+            <Link href="/admin/hubs">
+              <Button variant="primary">+ Add Collection Point</Button>
+            </Link>
+            <Link href="/admin/users">
+              <Button variant="secondary">Register Volunteer / Shelter</Button>
+            </Link>
+          </div>
+        </Card>
+      )}
 
       {/* Summary Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

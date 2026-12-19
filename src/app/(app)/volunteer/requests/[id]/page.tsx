@@ -36,7 +36,7 @@ function VolunteerRequestDetailContent() {
   const [volunteer, setVolunteer] = useState<Volunteer | null>(null);
   const [volunteerLoaded, setVolunteerLoaded] = useState(false);
   const [hubs, setHubs] = useState<NearbyCollectionPoint[]>([]);
-  const [selectedCpId, setSelectedCpId] = useState("cp_01J9A");
+  const [selectedCpId, setSelectedCpId] = useState("");
   const [claimItems, setClaimItems] = useState<Record<string, number>>({});
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -133,6 +133,10 @@ function VolunteerRequestDetailContent() {
       setFormError("Volunteer profile not found. Complete onboarding first.");
       return;
     }
+    if (!selectedCpId) {
+      setFormError("No active collection hub is available yet. Ask an Admin to add a collection point.");
+      return;
+    }
     if (totalClaimUnits <= 0) {
       setFormError("Select at least 1 item to claim.");
       return;
@@ -223,7 +227,7 @@ function VolunteerRequestDetailContent() {
                       value: h.collectionPointId,
                       label: `${h.name} (${formatDistanceKm(h.distanceKm)})`,
                     }))
-                  : [{ value: "cp_01J9A", label: "Connaught Place Collection Hub" }]
+                  : [{ value: "", label: "No collection hubs available" }]
               }
             />
           </div>
