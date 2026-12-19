@@ -169,6 +169,11 @@ function AdminOverviewContent() {
             Live Per-Item Inventory
           </h2>
           <div className="flex gap-2">
+            <Link href="/admin/users">
+              <Button size="sm" variant="secondary">
+                Register Volunteer / Shelter
+              </Button>
+            </Link>
             <Link href={`/admin/stock?cp=${encodeURIComponent(cpId)}`}>
               <Button size="sm" variant="outline">
                 Full Stock Ledger

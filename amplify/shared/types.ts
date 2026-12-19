@@ -22,6 +22,7 @@ export interface AppSyncEvent<T = Record<string, any>> {
   arguments: T;
   identity: {
     sub: string;
+    username?: string;
     groups?: string[];
     claims?: Record<string, any>;
   };

@@ -34,6 +34,7 @@ const ROLE_NAV: Record<UserRole, NavItem[]> = {
     { href: "/admin/queue", label: "CPQ Queue" },
     { href: "/admin/stock", label: "Stock Ledger" },
     { href: "/admin/logs", label: "Dispatch Logs" },
+    { href: "/admin/users", label: "Users" },
   ],
 };
 
@@ -145,6 +146,13 @@ export default function AppShellLayout({
                 {user.email}
               </span>
             )}
+
+            <Link
+              href="/onboarding"
+              className="rounded-lg border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-white/20 transition-colors"
+            >
+              Profile
+            </Link>
 
             <Button
               size="sm"

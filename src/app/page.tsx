@@ -102,7 +102,7 @@ export default function LandingPage() {
                 </Link>
                 <Link href="/signup">
                   <Button size="sm" variant="primary">
-                    Join Relief
+                    Donor Sign Up
                   </Button>
                 </Link>
               </>
@@ -131,7 +131,7 @@ export default function LandingPage() {
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link href={user ? getRoleHomeRoute(role) : "/signup"}>
                 <Button size="lg" variant="primary">
-                  {user ? "Go to Dashboard" : "Get Started Today"}
+                  {user ? "Go to Dashboard" : "Register as Donor"}
                 </Button>
               </Link>
               <Link href="/login">
@@ -140,7 +140,7 @@ export default function LandingPage() {
                   variant="outline"
                   className="border-white/30 bg-white/10 text-white hover:bg-white/20"
                 >
-                  Volunteer / Shelter Sign In
+                  Admin / Volunteer / Shelter Sign In
                 </Button>
               </Link>
             </div>
@@ -274,10 +274,16 @@ export default function LandingPage() {
                     >
                       Launch {card.role} Demo
                     </Button>
+                  ) : card.role === "Donor" ? (
+                    <Link href="/signup">
+                      <Button variant="primary" fullWidth>
+                        Register as Donor
+                      </Button>
+                    </Link>
                   ) : (
                     <Link href="/login">
                       <Button variant="outline" fullWidth>
-                        Sign in as {card.role}
+                        Sign in as {card.role} (Sign-In Only)
                       </Button>
                     </Link>
                   )}

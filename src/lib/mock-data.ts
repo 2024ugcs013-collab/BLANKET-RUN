@@ -15,6 +15,8 @@ import type {
   AdjustStockInput,
   AdminLog,
   AdminQueueData,
+  AdminRegisterUserInput,
+  AdminRegisterUserResult,
   AuthSessionUser,
   CancelClaimInput,
   CancelPickupRequestInput,
@@ -38,9 +40,11 @@ import type {
   GetShelterProfileInput,
   GetVolunteerProfileInput,
   ItemType,
+  ListManagedUsersInput,
   ListNearbyInput,
   ListShelterItemsInput,
   ListVolunteerTasksInput,
+  ManagedUserRecord,
   MarkPickedUpInput,
   NearbyItem,
   PickupRequest,
@@ -1592,5 +1596,137 @@ export const mockApi = {
     db.stocks[key] = existing;
     saveDb(db);
     return existing;
+  },
+
+  async listManagedUsers(
+    input?: ListManagedUsersInput
+  ): Promise<ManagedUserRecord[]> {
+    const db = loadDb();
+    const roleFilter = input?.role;
+    const rows: ManagedUserRecord[] = [];
+
+    if (!roleFilter || roleFilter === "Volunteer") {
+      for (const vol of Object.values(db.volunteers)) {
+        rows.push({
+          sub: vol.volunteerId,
+          email: vol.email || `${vol.volunteerId}@mock.sheltersync.in`,
+          role: "Volunteer",
+          name: vol.name,
+          phone: vol.phone,
+          vehicleCapacityUnits: vol.vehicleCapacityUnits,
+          remainingCapacity: vol.remainingCapacity,
+          userStatus: "CONFIRMED",
+          enabled: true,
+          createdAt: vol.createdAt ?? new Date(0).toISOString(),
+        });
+      }
+    }
+
+    if (!roleFilter || roleFilter === "Shelter") {
+      for (const sh of Object.values(db.shelters)) {
+        rows.push({
+          sub: sh.shelterId,
+          email: sh.contactEmail,
+          role: "Shelter",
+          name: sh.name,
+          phone: sh.contactPhone,
+          address: sh.address,
+          userStatus: "CONFIRMED",
+          enabled: sh.isActive,
+          createdAt: sh.createdAt ?? new Date(0).toISOString(),
+        });
+      }
+    }
+
+    return rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  },
+
+  async adminRegisterUser(
+    input: AdminRegisterUserInput
+  ): Promise<AdminRegisterUserResult> {
+    const db = loadDb();
+    const normalizedEmail = input.email.trim().toLowerCase();
+    const dupVol = Object.values(db.volunteers).some(
+      (v) => v.email?.toLowerCase() === normalizedEmail
+    );
+    const dupSh = Object.values(db.shelters).some(
+      (s) => s.contactEmail.toLowerCase() === normalizedEmail
+    );
+    if (dupVol || dupSh) {
+      throw new DomainClientError("USER_ALREADY_EXISTS");
+    }
+
+    const now = new Date().toISOString();
+    if (input.role === "Volunteer") {
+      const sub = `vol_mock_${ulid()}`;
+      const cap = input.vehicleCapacityUnits ?? DEFAULT_VEHICLE_CAPACITY;
+      const item: Volunteer = {
+        volunteerId: sub,
+        name: input.name.trim(),
+        phone: input.phone?.trim() || "+91-98100-00199",
+        email: normalizedEmail,
+        vehicleCapacityUnits: cap,
+        remainingCapacity: cap,
+        activeClaims: 0,
+        activePickups: 0,
+        maxActivePickups: DEFAULT_MAX_ACTIVE_PICKUPS,
+        createdAt: now,
+        updatedAt: now,
+      };
+      db.volunteers[sub] = item;
+      saveDb(db);
+      return {
+        user: {
+          sub,
+          email: normalizedEmail,
+          role: "Volunteer",
+          name: item.name,
+          phone: item.phone,
+          vehicleCapacityUnits: cap,
+          remainingCapacity: cap,
+          userStatus: input.requirePasswordChange
+            ? "FORCE_CHANGE_PASSWORD"
+            : "CONFIRMED",
+          enabled: true,
+          createdAt: now,
+        },
+        profile: item,
+      };
+    }
+
+    const sub = `shl_mock_${ulid()}`;
+    const lat = input.lat ?? 28.6675;
+    const lng = input.lng ?? 77.2285;
+    const item: Shelter = {
+      shelterId: sub,
+      name: input.name.trim(),
+      address: input.address?.trim() || "New Delhi",
+      contactPhone: input.phone?.trim() || "+91-98100-00144",
+      contactEmail: normalizedEmail,
+      lat,
+      lng,
+      geohash5: encodeGeohash(lat, lng, 5),
+      isActive: true,
+      createdAt: now,
+      updatedAt: now,
+    };
+    db.shelters[sub] = item;
+    saveDb(db);
+    return {
+      user: {
+        sub,
+        email: normalizedEmail,
+        role: "Shelter",
+        name: item.name,
+        phone: item.contactPhone,
+        address: item.address,
+        userStatus: input.requirePasswordChange
+          ? "FORCE_CHANGE_PASSWORD"
+          : "CONFIRMED",
+        enabled: true,
+        createdAt: now,
+      },
+      profile: item,
+    };
   },
 };

@@ -20,7 +20,7 @@ export function useAuthRole() {
   const [user, setUser] = useState<AuthSessionUser | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (options?: { forceRefresh?: boolean }) => {
     setLoading(true);
     try {
       if (USE_MOCKS) {
@@ -29,7 +29,9 @@ export function useAuthRole() {
       }
 
       configureAmplifyClient();
-      const session = await fetchAuthSession();
+      const session = await fetchAuthSession(
+        options?.forceRefresh ? { forceRefresh: true } : undefined
+      );
       const idToken = session.tokens?.idToken;
       if (!idToken) {
         setUser(null);
@@ -93,6 +95,7 @@ export function useAuthRole() {
   return {
     user,
     role: user?.role ?? null,
+    groups: user?.groups ?? [],
     isAuthenticated: Boolean(user),
     loading,
     refresh,

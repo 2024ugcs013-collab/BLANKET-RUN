@@ -277,6 +277,14 @@ export const DOMAIN_ERROR_MESSAGES: Record<DomainErrorCode, string> = {
     "Volunteer profile not found. Complete onboarding first.",
   STOCK_NOT_FOUND:
     "Stock record not found for that collection hub and item.",
+  ADMIN_REGISTRATION_REQUIRED:
+    "Volunteer, Night Shelter, and Admin accounts cannot self-register. Contact an Admin or sign in with your issued credentials.",
+  INVALID_PROFILE_INPUT:
+    "Please provide valid profile details (and ensure vehicle capacity is not below active claims).",
+  USER_ALREADY_EXISTS:
+    "An account with this email address already exists.",
+  INVALID_PASSWORD:
+    "Password must be at least 8 characters and include uppercase, lowercase, number, and symbol.",
 };
 
 export const OTP_CONFIG = {

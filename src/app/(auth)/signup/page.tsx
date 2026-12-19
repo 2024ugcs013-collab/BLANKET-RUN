@@ -7,6 +7,7 @@ import { confirmSignUp, signUp } from "aws-amplify/auth";
 import { APP_NAME, USE_MOCKS } from "@/lib/constants";
 import { parseDomainError } from "@/lib/auth-helpers";
 import { configureAmplifyClient } from "@/lib/amplify-client";
+import { useAuthRole } from "@/hooks/useAuthRole";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -14,6 +15,7 @@ import { Input } from "@/components/ui/Input";
 
 export default function SignupPage() {
   const router = useRouter();
+  const { switchMockRole } = useAuthRole();
   const [step, setStep] = useState<"register" | "confirm">("register");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -26,7 +28,14 @@ export default function SignupPage() {
     setError(null);
 
     if (USE_MOCKS) {
+      switchMockRole("Donor");
       router.push("/onboarding");
+      return;
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail) {
+      setError("Please enter a valid email address.");
       return;
     }
 
@@ -39,10 +48,11 @@ export default function SignupPage() {
     try {
       configureAmplifyClient();
       const res = await signUp({
-        username: email.trim(),
+        username: normalizedEmail,
         password,
-        options: { userAttributes: { email: email.trim() } },
+        options: { userAttributes: { email: normalizedEmail } },
       });
+      setEmail(normalizedEmail);
 
       if (res.isSignUpComplete) {
         router.push("/login");
@@ -62,7 +72,7 @@ export default function SignupPage() {
     setLoading(true);
     try {
       await confirmSignUp({
-        username: email.trim(),
+        username: email.trim().toLowerCase(),
         confirmationCode: code.trim(),
       });
       router.push("/login");
@@ -79,23 +89,25 @@ export default function SignupPage() {
         <div>
           <CardTitle>
             {step === "register"
-              ? `Join ${APP_NAME}`
-              : "Verify Your Email"}
+              ? `Donor Registration · ${APP_NAME}`
+              : "Verify Your Donor Email"}
           </CardTitle>
           <CardDescription>
             {step === "register"
-              ? "Create your account to donate, run pickups, or coordinate shelter supplies."
+              ? "Create a Donor account to donate blankets and winter essentials from your doorstep."
               : `Enter the verification code sent to ${email}.`}
           </CardDescription>
         </div>
       </CardHeader>
 
-      {USE_MOCKS && (
-        <Alert tone="info" className="mb-4">
-          Mock mode is active. Continuing will take you directly to role
-          onboarding.
-        </Alert>
-      )}
+      <Alert tone="info" className="mb-4">
+        <span className="font-bold">Donor self-registration only.</span> Admin,
+        Volunteer, and Night Shelter Home accounts are issued by a Hub Admin—
+        <Link href="/login" className="ml-1 font-bold underline">
+          sign in here
+        </Link>{" "}
+        using your existing credentials.
+      </Alert>
 
       {error && (
         <Alert tone="error" className="mb-4">
@@ -124,7 +136,7 @@ export default function SignupPage() {
             required={!USE_MOCKS}
           />
           <Button type="submit" fullWidth loading={loading}>
-            {USE_MOCKS ? "Continue to Onboarding" : "Create Account"}
+            {USE_MOCKS ? "Continue to Donor Onboarding" : "Register as Donor"}
           </Button>
         </form>
       ) : (
