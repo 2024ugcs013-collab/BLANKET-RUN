@@ -120,6 +120,8 @@ export const handler = async (ev: AppSyncEvent<any>) => {
         name: profile?.name ?? u.email,
         phone: profile?.phone ?? profile?.contactPhone,
         address: profile?.address,
+        lat: profile?.lat,
+        lng: profile?.lng,
         vehicleCapacityUnits: profile?.vehicleCapacityUnits,
         remainingCapacity: profile?.remainingCapacity,
         userStatus: u.userStatus,

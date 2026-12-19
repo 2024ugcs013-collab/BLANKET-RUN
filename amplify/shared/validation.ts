@@ -1,7 +1,18 @@
 import crypto from "crypto";
 import { DomainError } from "./lib";
+import { ITEM_TYPES, Lines } from "./types";
 
-export const ALLOWED_ITEMS = new Set(["BLANKET", "JACKET", "SWEATER", "SOCKS"]);
+export { ITEM_TYPES };
+export const ALLOWED_ITEMS = new Set<string>(ITEM_TYPES);
+
+export function buildFullLines(requestedItems: Record<string, number> = {}): Lines {
+  const lines: Lines = {};
+  for (const itemType of ITEM_TYPES) {
+    const qty = requestedItems[itemType] ?? 0;
+    lines[itemType] = { requested: qty, claimed: 0, delivered: 0, remaining: qty };
+  }
+  return lines;
+}
 
 export function canonicalJson(obj: Record<string, number>): string {
   const sorted: Record<string, number> = {};

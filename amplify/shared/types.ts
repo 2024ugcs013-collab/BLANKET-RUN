@@ -1,4 +1,5 @@
-export type ItemType = "BLANKET" | "JACKET" | "SWEATER" | "SOCKS";
+export const ITEM_TYPES = ["BLANKET", "JACKET", "SWEATER", "SOCKS"] as const;
+export type ItemType = (typeof ITEM_TYPES)[number];
 export type Urgency = "1_CRITICAL" | "2_HIGH" | "3_NORMAL";
 export type Group = "Donor" | "Volunteer" | "Admin" | "Shelter";
 

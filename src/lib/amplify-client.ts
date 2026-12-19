@@ -48,6 +48,7 @@ import type {
   ShelterRequest,
   Stock,
   UpdateShelterRequestInput,
+  UpdateVolunteerLocationInput,
   UpsertProfileInput,
   VerifyDeliveryOtpInput,
   VerifyPickupOtpInput,
@@ -347,5 +348,10 @@ export const apiClient = {
   adjustStock(input: AdjustStockInput): Promise<Stock> {
     if (USE_MOCKS) return mockApi.adjustStock(input);
     return callOperation<Stock>("mutations", "adjustStock", { ...input });
+  },
+
+  updateVolunteerLocation(input: UpdateVolunteerLocationInput): Promise<Volunteer> {
+    if (USE_MOCKS) return mockApi.updateVolunteerLocation(input);
+    return callOperation<Volunteer>("mutations", "updateVolunteerLocation", { ...input });
   },
 };

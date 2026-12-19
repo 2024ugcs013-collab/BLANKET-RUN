@@ -2,7 +2,7 @@ import { assertGroup } from "../../shared/auth";
 import { getRequest, queryClaimIds } from "../../shared/queries";
 import { recalc, requestUpdate, transactWithRetry } from "../../shared/lib";
 import { releaseClaim } from "../../shared/releaseClaim";
-import { parseItemsJson } from "../../shared/validation";
+import { ITEM_TYPES, parseItemsJson } from "../../shared/validation";
 import { AppSyncEvent } from "../../shared/types";
 
 export const handler = async (
@@ -32,7 +32,7 @@ export const handler = async (
     const fresh = await getRequest(shelterId, requestId);
     const lines = structuredClone(fresh.lines);
     if (!cancel) {
-      for (const k of new Set([...Object.keys(lines), ...Object.keys(targets)])) {
+      for (const k of new Set([...ITEM_TYPES, ...Object.keys(lines), ...Object.keys(targets)])) {
         const cur = lines[k] || { requested: 0, claimed: 0, delivered: 0, remaining: 0 };
         cur.requested = targets[k] ?? 0;
         recalc(cur);

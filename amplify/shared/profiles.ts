@@ -57,10 +57,22 @@ export function buildVolunteerItem(params: {
   phone?: string;
   email?: string;
   vehicleCapacityUnits: number;
+  live_lat?: number | null;
+  live_long?: number | null;
   now: string;
   existing?: Record<string, any>;
 }): Record<string, any> {
-  const { sub, name, phone, email, vehicleCapacityUnits, now, existing } = params;
+  const {
+    sub,
+    name,
+    phone,
+    email,
+    vehicleCapacityUnits,
+    live_lat,
+    live_long,
+    now,
+    existing,
+  } = params;
   const oldCap =
     typeof existing?.vehicleCapacityUnits === "number"
       ? existing.vehicleCapacityUnits
@@ -84,6 +96,8 @@ export function buildVolunteerItem(params: {
     activeClaims: existing?.activeClaims ?? 0,
     activePickups: existing?.activePickups ?? 0,
     maxActivePickups: existing?.maxActivePickups ?? 3,
+    live_lat: live_lat ?? existing?.live_lat ?? null,
+    live_long: live_long ?? existing?.live_long ?? null,
     version: typeof existing?.version === "number" ? existing.version + 1 : 1,
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,

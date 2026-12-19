@@ -30,3 +30,24 @@ body {
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+.sheltersync-map-tooltip.leaflet-tooltip {
+  background-color: #0f2c2e;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 14px rgba(15, 44, 46, 0.25);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+}
+
+.sheltersync-map-tooltip.leaflet-tooltip-top::before {
+  border-top-color: #0f2c2e;
+}
+
+.sheltersync-pin-wrapper {
+  background: transparent;
+  border: none;
+}

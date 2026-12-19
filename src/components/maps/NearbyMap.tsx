@@ -2,6 +2,11 @@
 
 import React, { useMemo, useState } from "react";
 import { formatDistanceKm, formatItemsSummary } from "@/lib/format";
+import {
+  LocationMap,
+  type MapPinItem,
+  type MapPinKind,
+} from "@/components/maps/LocationMap";
 import { StatusBadge } from "@/components/status/StatusBadge";
 import { Button } from "@/components/ui/Button";
 import type { NearbyItem } from "@/types/api";
@@ -14,15 +19,27 @@ export interface NearbyMapProps {
 }
 
 function getItemKey(item: NearbyItem): string {
-  if (item.entityType === "CollectionPoint") return item.collectionPointId;
-  if (item.entityType === "PickupRequest") return item.pickupId;
-  return item.requestId;
+  if (item.entityType === "CollectionPoint") return `cp:${item.collectionPointId}`;
+  if (item.entityType === "PickupRequest") return `pickup:${item.pickupId}`;
+  return `req:${item.requestId}`;
 }
 
 function getItemTitle(item: NearbyItem): string {
   if (item.entityType === "CollectionPoint") return item.name;
   if (item.entityType === "PickupRequest") return item.pickupAddress;
   return item.shelterName;
+}
+
+function getPinKind(item: NearbyItem): MapPinKind {
+  if (item.entityType === "CollectionPoint") return "collectionPoint";
+  if (item.entityType === "PickupRequest") return "pickup";
+  return "shelter";
+}
+
+function getBadgeDotColor(item: NearbyItem): string {
+  if (item.entityType === "CollectionPoint") return "bg-[#DC2626]";
+  if (item.entityType === "PickupRequest") return "bg-[#0F766E]";
+  return "bg-[#7C3AED]";
 }
 
 export function NearbyMap({
@@ -33,31 +50,36 @@ export function NearbyMap({
 }: NearbyMapProps) {
   const [viewMode, setViewMode] = useState<"split" | "map" | "list">("split");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
 
-  const bounds = useMemo(() => {
-    const lats = [center.lat, ...items.map((i) => i.lat)];
-    const lngs = [center.lng, ...items.map((i) => i.lng)];
-    const minLat = Math.min(...lats) - 0.015;
-    const maxLat = Math.max(...lats) + 0.015;
-    const minLng = Math.min(...lngs) - 0.015;
-    const maxLng = Math.max(...lngs) + 0.015;
-    return {
-      minLat,
-      maxLat,
-      minLng,
-      maxLng,
-      latSpan: Math.max(0.02, maxLat - minLat),
-      lngSpan: Math.max(0.02, maxLng - minLng),
-    };
-  }, [center, items]);
+  const itemByKey = useMemo(() => {
+    const map = new Map<string, NearbyItem>();
+    for (const item of items) {
+      map.set(getItemKey(item), item);
+    }
+    return map;
+  }, [items]);
 
-  const toPercent = (lat: number, lng: number) => {
-    const x = ((lng - bounds.minLng) / bounds.lngSpan) * 86 + 7;
-    const y = (1 - (lat - bounds.minLat) / bounds.latSpan) * 82 + 9;
-    return { x: Math.max(6, Math.min(94, x)), y: Math.max(8, Math.min(92, y)) };
+  const pins = useMemo<MapPinItem[]>(
+    () =>
+      items.map((item) => ({
+        id: getItemKey(item),
+        kind: getPinKind(item),
+        name: getItemTitle(item),
+        lat: item.lat,
+        lng: item.lng,
+      })),
+    [items]
+  );
+
+  const activeId = hoveredId ?? selectedId;
+
+  const handleSelectKey = (key: string) => {
+    const item = itemByKey.get(key);
+    if (!item) return;
+    setSelectedId(key);
+    onSelectItem?.(item);
   };
-
-  const centerPos = toPercent(center.lat, center.lng);
 
   return (
     <div className="space-y-3">
@@ -96,95 +118,28 @@ export function NearbyMap({
           ].join(" ")}
         >
           {viewMode !== "list" && (
-            <div className="relative h-72 sm:h-80 overflow-hidden rounded-2xl border border-[#D6CCC0] bg-gradient-to-br from-[#EFE9DC] via-[#F7F3EA] to-[#E6EFEA]">
-              {/* Subtle Delhi grid lines */}
-              <svg
-                className="absolute inset-0 h-full w-full opacity-35"
-                aria-hidden="true"
-              >
-                <defs>
-                  <pattern
-                    id="delhi-grid"
-                    width="32"
-                    height="32"
-                    patternUnits="userSpaceOnUse"
-                  >
-                    <path
-                      d="M 32 0 L 0 0 0 32"
-                      fill="none"
-                      stroke="#B8C2BA"
-                      strokeWidth="0.7"
-                    />
-                  </pattern>
-                </defs>
-                <rect width="100%" height="100%" fill="url(#delhi-grid)" />
-              </svg>
-
-              {/* Center marker */}
-              <div
-                className="absolute -translate-x-1/2 -translate-y-1/2 z-10"
-                style={{ left: `${centerPos.x}%`, top: `${centerPos.y}%` }}
-                title="Your current reference location"
-              >
-                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#0F3D3E] ring-4 ring-[#0F3D3E]/25" />
-              </div>
-
-              {/* Nearby pins */}
-              {items.map((item) => {
-                const key = getItemKey(item);
-                const pos = toPercent(item.lat, item.lng);
-                const active = selectedId === key;
-                const pinBg =
-                  item.entityType === "CollectionPoint"
-                    ? "bg-[#0F3D3E]"
-                    : item.entityType === "PickupRequest"
-                      ? "bg-[#D9531E]"
-                      : item.urgency === "1_CRITICAL"
-                        ? "bg-[#DC2626]"
-                        : "bg-[#B45309]";
-
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => {
-                      setSelectedId(key);
-                      onSelectItem?.(item);
-                    }}
-                    style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
-                    className={[
-                      "absolute -translate-x-1/2 -translate-y-1/2 z-20 flex items-center gap-1 rounded-full border-2 border-white px-2.5 py-1 text-[11px] font-bold text-white shadow-md transition-transform cursor-pointer",
-                      pinBg,
-                      active ? "scale-110 ring-2 ring-[#0F2C2E]" : "hover:scale-105",
-                    ].join(" ")}
-                  >
-                    <span>
-                      {item.entityType === "CollectionPoint"
-                        ? "Hub"
-                        : item.entityType === "PickupRequest"
-                          ? "Pickup"
-                          : "Shelter"}
-                    </span>
-                    <span className="opacity-85">{formatDistanceKm(item.distanceKm)}</span>
-                  </button>
-                );
-              })}
-
-              <div className="absolute bottom-2.5 left-2.5 rounded-lg bg-white/90 px-2.5 py-1 text-[11px] font-medium text-[#334155] shadow-xs">
-                Delhi NCR Geo Grid · Tap any pin to open
-              </div>
-            </div>
+            <LocationMap
+              center={center}
+              pins={pins}
+              activeId={activeId}
+              showCenterMarker
+              heightClassName={viewMode === "map" ? "h-96 sm:h-[28rem]" : "h-72 sm:h-80"}
+              onSelectPin={(pin) => handleSelectKey(pin.id)}
+              onHoverPin={setHoveredId}
+            />
           )}
 
           {viewMode !== "map" && (
             <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
               {items.map((item) => {
                 const key = getItemKey(item);
-                const active = selectedId === key;
+                const active = activeId === key;
 
                 return (
                   <div
                     key={key}
+                    onMouseEnter={() => setHoveredId(key)}
+                    onMouseLeave={() => setHoveredId((prev) => (prev === key ? null : prev))}
                     className={[
                       "flex items-start justify-between gap-3 rounded-xl border p-3.5 transition-colors",
                       active
@@ -194,9 +149,18 @@ export function NearbyMap({
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`h-2.5 w-2.5 shrink-0 rounded-full ${getBadgeDotColor(item)}`}
+                          aria-hidden="true"
+                        />
                         <p className="text-sm font-bold text-[#0F2C2E] truncate">
                           {getItemTitle(item)}
                         </p>
+                        {item.entityType === "CollectionPoint" && (
+                          <span className="rounded-full border border-[#FECACA] bg-[#FEF2F2] px-2 py-0.5 text-[10px] font-bold text-[#B91C1C]">
+                            Hub
+                          </span>
+                        )}
                         {item.entityType === "PickupRequest" && (
                           <StatusBadge kind="pickup" value={item.status} />
                         )}
@@ -223,10 +187,7 @@ export function NearbyMap({
                         type="button"
                         size="sm"
                         variant={active ? "secondary" : "outline"}
-                        onClick={() => {
-                          setSelectedId(key);
-                          onSelectItem(item);
-                        }}
+                        onClick={() => handleSelectKey(key)}
                       >
                         Open
                       </Button>

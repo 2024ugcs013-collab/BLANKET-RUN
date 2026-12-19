@@ -298,6 +298,13 @@ const schema = a.schema({
     .authorization((allow) => [allow.group("Admin")])
     .handler(a.handler.function(adjustStock)),
 
+  updateVolunteerLocation: a
+    .mutation()
+    .arguments({ live_lat: a.float().required(), live_long: a.float().required() })
+    .returns(a.json())
+    .authorization((allow) => [allow.group("Volunteer")])
+    .handler(a.handler.custom({ dataSource: "BlanketRunDS", entry: "./resolvers/updateVolunteerLocation.js" })),
+
   publishEvent: a
     .mutation()
     .arguments({ channel: a.string().required(), payload: a.json().required() })

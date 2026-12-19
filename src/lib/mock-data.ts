@@ -5,6 +5,7 @@ import {
   DEFAULT_MAX_ACTIVE_PICKUPS,
   DEFAULT_RADIUS_KM,
   DEFAULT_VEHICLE_CAPACITY,
+  ITEM_TYPES,
   OTP_CONFIG,
 } from "@/lib/constants";
 import { DomainClientError } from "@/lib/auth-helpers";
@@ -58,6 +59,7 @@ import type {
   ShelterRequestStatus,
   Stock,
   UpdateShelterRequestInput,
+  UpdateVolunteerLocationInput,
   UpsertProfileInput,
   UserRole,
   VerifyDeliveryOtpInput,
@@ -373,6 +375,8 @@ function createSeedDb(): MockDb {
     lines: {
       BLANKET: { requested: 25, claimed: 12, delivered: 5, remaining: 8 },
       JACKET: { requested: 10, claimed: 4, delivered: 0, remaining: 6 },
+      SWEATER: { requested: 0, claimed: 0, delivered: 0, remaining: 0 },
+      SOCKS: { requested: 0, claimed: 0, delivered: 0, remaining: 0 },
     },
     remainingTotal: 14,
     status: "PARTIALLY_CLAIMED",
@@ -390,6 +394,8 @@ function createSeedDb(): MockDb {
     shelterName: "Nizamuddin Winter Camp",
     urgency: "2_HIGH",
     lines: {
+      BLANKET: { requested: 0, claimed: 0, delivered: 0, remaining: 0 },
+      JACKET: { requested: 0, claimed: 0, delivered: 0, remaining: 0 },
       SWEATER: { requested: 16, claimed: 0, delivered: 0, remaining: 16 },
       SOCKS: { requested: 30, claimed: 0, delivered: 0, remaining: 30 },
     },
@@ -409,6 +415,9 @@ function createSeedDb(): MockDb {
     shelterName: "Yamuna Pushta Night Shelter",
     urgency: "3_NORMAL",
     lines: {
+      BLANKET: { requested: 0, claimed: 0, delivered: 0, remaining: 0 },
+      JACKET: { requested: 0, claimed: 0, delivered: 0, remaining: 0 },
+      SWEATER: { requested: 0, claimed: 0, delivered: 0, remaining: 0 },
       SOCKS: { requested: 20, claimed: 0, delivered: 20, remaining: 0 },
     },
     remainingTotal: 0,
@@ -890,6 +899,20 @@ export const mockApi = {
         updatedAt: now,
       };
       db.collectionPoints[cpId] = item;
+      for (const itemType of ITEM_TYPES) {
+        const stockKey = `${cpId}#${itemType}`;
+        if (!db.stocks[stockKey]) {
+          db.stocks[stockKey] = {
+            collectionPointId: cpId,
+            itemType,
+            totalReceived: 0,
+            availableQuantity: 0,
+            reservedQuantity: 0,
+            dispatchedQuantity: 0,
+            updatedAt: now,
+          };
+        }
+      }
       saveDb(db);
       return item;
     }
@@ -985,8 +1008,9 @@ export const mockApi = {
     const now = new Date().toISOString();
     const requestId = `req_${ulid()}`;
     const lines: Record<string, RequestLine> = {};
-    for (const [k, q] of Object.entries(cleaned)) {
-      lines[k] = { requested: q, claimed: 0, delivered: 0, remaining: q };
+    for (const itemType of ITEM_TYPES) {
+      const q = cleaned[itemType] ?? 0;
+      lines[itemType] = { requested: q, claimed: 0, delivered: 0, remaining: q };
     }
     const item: ShelterRequest = {
       requestId,
@@ -1572,6 +1596,7 @@ export const mockApi = {
 
     if (!cancel) {
       const allKeys = new Set([
+        ...ITEM_TYPES,
         ...Object.keys(req.lines),
         ...Object.keys(targets),
       ]);
@@ -1663,6 +1688,8 @@ export const mockApi = {
           name: sh.name,
           phone: sh.contactPhone,
           address: sh.address,
+          lat: sh.lat,
+          lng: sh.lng,
           userStatus: "CONFIRMED",
           enabled: sh.isActive,
           createdAt: sh.createdAt ?? new Date(0).toISOString(),
@@ -1752,6 +1779,8 @@ export const mockApi = {
         name: item.name,
         phone: item.contactPhone,
         address: item.address,
+        lat: item.lat,
+        lng: item.lng,
         userStatus: input.requirePasswordChange
           ? "FORCE_CHANGE_PASSWORD"
           : "CONFIRMED",
@@ -1760,5 +1789,21 @@ export const mockApi = {
       },
       profile: item,
     };
+  },
+
+  async updateVolunteerLocation(
+    input: UpdateVolunteerLocationInput
+  ): Promise<Volunteer> {
+    const db = loadDb();
+    const volId = activeActor().sub;
+    const volunteer = db.volunteers[volId];
+    if (!volunteer) throw new DomainClientError("VOLUNTEER_NOT_FOUND");
+    const now = new Date().toISOString();
+    volunteer.live_lat = input.live_lat;
+    volunteer.live_long = input.live_long;
+    volunteer.locationUpdatedAt = now;
+    volunteer.updatedAt = now;
+    saveDb(db);
+    return volunteer;
   },
 };

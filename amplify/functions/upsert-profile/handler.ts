@@ -4,7 +4,7 @@ import {
   AdminListGroupsForUserCommand,
   CognitoIdentityProviderClient,
 } from "@aws-sdk/client-cognito-identity-provider";
-import { ddb, DomainError, TABLE } from "../../shared/lib";
+import { ddb, DomainError, ensureCollectionPointStockItems, TABLE } from "../../shared/lib";
 import { keys } from "../../shared/keys";
 import {
   ALL_USER_ROLES,
@@ -158,6 +158,10 @@ export const handler = async (ev: AppSyncEvent<any>) => {
   }
 
   await ddb.send(new PutCommand({ TableName: TABLE, Item: item }));
+
+  if (role === "Admin") {
+    await ensureCollectionPointStockItems(trimmedCpId, now);
+  }
 
   if (role === "Donor" && !currentGroups.has("Donor")) {
     await cognito.send(

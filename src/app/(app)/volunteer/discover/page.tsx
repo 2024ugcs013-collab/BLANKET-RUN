@@ -1,9 +1,10 @@
-﻿"use client";
+"use client";
 
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { apiClient } from "@/lib/amplify-client";
 import { DEFAULT_RADIUS_KM, DELHI_CENTER } from "@/lib/constants";
+import { formatCoordinates, formatDistanceKm } from "@/lib/format";
 import { useRealtimeChannel } from "@/hooks/useRealtimeChannel";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import {
@@ -14,14 +15,22 @@ import { NearbyMap } from "@/components/maps/NearbyMap";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { Modal } from "@/components/ui/Modal";
 import { Select } from "@/components/ui/Select";
 import { CardSkeleton } from "@/components/ui/Skeleton";
-import type { NearbyItem, NearbyPrefix } from "@/types/api";
+import type {
+  NearbyCollectionPoint,
+  NearbyItem,
+  NearbyPrefix,
+} from "@/types/api";
 
-function resolveTabPrefix(tabParam: string | null): NearbyPrefix {
+type DiscoverFilter = "ALL" | NearbyPrefix;
+
+function resolveTabFilter(tabParam: string | null): DiscoverFilter {
   if (tabParam === "PICKUP") return "PICKUP#";
   if (tabParam === "CP") return "CP#";
-  return "REQ#";
+  if (tabParam === "REQ") return "REQ#";
+  return "ALL";
 }
 
 function VolunteerDiscoverContent() {
@@ -29,8 +38,8 @@ function VolunteerDiscoverContent() {
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab");
 
-  const [prefix, setPrefix] = useState<NearbyPrefix>(() =>
-    resolveTabPrefix(tabParam)
+  const [filter, setFilter] = useState<DiscoverFilter>(() =>
+    resolveTabFilter(tabParam)
   );
   const [radiusKm, setRadiusKm] = useState<number>(DEFAULT_RADIUS_KM);
   const [location, setLocation] = useState<LocationValue>({
@@ -39,25 +48,47 @@ function VolunteerDiscoverContent() {
     lng: DELHI_CENTER.lng,
   });
   const [showLocationEditor, setShowLocationEditor] = useState(false);
+  const [selectedHub, setSelectedHub] = useState<NearbyCollectionPoint | null>(
+    null
+  );
 
   useEffect(() => {
     if (tabParam) {
-      setPrefix(resolveTabPrefix(tabParam));
+      setFilter(resolveTabFilter(tabParam));
     }
   }, [tabParam]);
 
   const fetcher = useCallback(async () => {
+    if (filter === "ALL") {
+      const [reqs, cps] = await Promise.all([
+        apiClient.listNearby({
+          lat: location.lat,
+          lng: location.lng,
+          prefix: "REQ#",
+          radiusKm,
+        }),
+        apiClient.listNearby({
+          lat: location.lat,
+          lng: location.lng,
+          prefix: "CP#",
+          radiusKm,
+        }),
+      ]);
+      return [...reqs, ...cps].sort((a, b) => a.distanceKm - b.distanceKm);
+    }
+
     return apiClient.listNearby({
       lat: location.lat,
       lng: location.lng,
-      prefix,
+      prefix: filter,
       radiusKm,
     });
-  }, [location.lat, location.lng, prefix, radiusKm]);
+  }, [location.lat, location.lng, filter, radiusKm]);
 
+  const channelPrefix = filter === "ALL" ? "ALL" : filter.replace("#", "");
   const { data: items = [], loading, refreshing, error, refresh } =
     useRealtimeChannel<NearbyItem[]>(
-      `geo:${prefix.replace("#", "")}-${radiusKm}:open`,
+      `geo:${channelPrefix}-${radiusKm}:open`,
       fetcher,
       { initialData: [] }
     );
@@ -71,6 +102,8 @@ function VolunteerDiscoverContent() {
       router.push(
         `/volunteer/requests/${item.requestId}?shelterId=${encodeURIComponent(item.shelterId)}`
       );
+    } else {
+      setSelectedHub(item);
     }
   };
 
@@ -85,7 +118,8 @@ function VolunteerDiscoverContent() {
             Discover Nearby Runs
           </h1>
           <p className="text-sm text-[#5B6472]">
-            Filter open shelter requests, donor pickups, and collection hubs.
+            View night shelters in purple and collection hubs in red. Hover any
+            pin for its name and click to open its profile.
           </p>
         </div>
 
@@ -121,16 +155,17 @@ function VolunteerDiscoverContent() {
           <div className="flex flex-wrap gap-2">
             {(
               [
-                { prefix: "REQ#", label: "Shelter Requests" },
-                { prefix: "PICKUP#", label: "Open Donor Pickups" },
-                { prefix: "CP#", label: "Collection Hubs" },
+                { value: "ALL", label: "Shelters & Hubs" },
+                { value: "REQ#", label: "Shelter Requests" },
+                { value: "PICKUP#", label: "Open Donor Pickups" },
+                { value: "CP#", label: "Collection Hubs" },
               ] as const
             ).map((tab) => (
               <Button
-                key={tab.prefix}
+                key={tab.value}
                 size="sm"
-                variant={prefix === tab.prefix ? "secondary" : "outline"}
-                onClick={() => setPrefix(tab.prefix)}
+                variant={filter === tab.value ? "secondary" : "outline"}
+                onClick={() => setFilter(tab.value)}
               >
                 {tab.label}
               </Button>
@@ -165,6 +200,42 @@ function VolunteerDiscoverContent() {
           emptyText="No open matches in this radius. Try expanding the search radius."
         />
       )}
+
+      <Modal
+        open={Boolean(selectedHub)}
+        onClose={() => setSelectedHub(null)}
+        title={selectedHub?.name || "Collection Point"}
+        description="Collection Hub Profile"
+        footer={
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setSelectedHub(null)}
+          >
+            Close
+          </Button>
+        }
+      >
+        {selectedHub && (
+          <div className="space-y-2.5 text-sm text-[#334155]">
+            <p>
+              <span className="font-semibold text-[#0F2C2E]">Hub ID:</span>{" "}
+              <span className="font-mono text-xs">{selectedHub.collectionPointId}</span>
+            </p>
+            <p>
+              <span className="font-semibold text-[#0F2C2E]">Address:</span>{" "}
+              {selectedHub.address}
+            </p>
+            <p className="tabular-nums">
+              <span className="font-semibold text-[#0F2C2E]">Distance:</span>{" "}
+              {formatDistanceKm(selectedHub.distanceKm)} away
+            </p>
+            <p className="tabular-nums text-xs text-[#64748B]">
+              Coordinates: {formatCoordinates(selectedHub.lat, selectedHub.lng)}
+            </p>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

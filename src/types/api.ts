@@ -131,6 +131,9 @@ export interface Volunteer {
   activeClaims: number;
   activePickups: number;
   maxActivePickups: number;
+  live_lat?: number | null;
+  live_long?: number | null;
+  locationUpdatedAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -355,6 +358,8 @@ export interface ManagedUserRecord {
   name: string;
   phone?: string;
   address?: string;
+  lat?: number;
+  lng?: number;
   vehicleCapacityUnits?: number;
   remainingCapacity?: number;
   userStatus: string;
@@ -479,6 +484,11 @@ export interface AdjustStockInput {
   collectionPointId: string;
   itemType: ItemType;
   delta: number;
+}
+
+export interface UpdateVolunteerLocationInput {
+  live_lat: number;
+  live_long: number;
 }
 
 export interface MutationAck {

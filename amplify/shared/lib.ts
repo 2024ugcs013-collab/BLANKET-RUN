@@ -4,9 +4,10 @@ import {
   GetCommand,
   TransactWriteCommand,
   TransactWriteCommandInput,
+  UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { keys } from "./keys";
-import { Line, Lines } from "./types";
+import { ITEM_TYPES, Line, Lines } from "./types";
 
 export const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}), {
   marshallOptions: { removeUndefinedValues: true },
@@ -122,6 +123,28 @@ export function requestUpdate(
       ReturnValuesOnConditionCheckFailure: "ALL_OLD",
     },
   };
+}
+
+export async function ensureCollectionPointStockItems(cpId: string, now: string): Promise<void> {
+  await Promise.all(
+    ITEM_TYPES.map((itemType) =>
+      ddb.send(
+        new UpdateCommand({
+          TableName: TABLE,
+          Key: keys.stock(cpId, itemType),
+          UpdateExpression:
+            "SET entityType = if_not_exists(entityType, :et), collectionPointId = if_not_exists(collectionPointId, :cp), itemType = if_not_exists(itemType, :it), totalReceived = if_not_exists(totalReceived, :zero), availableQuantity = if_not_exists(availableQuantity, :zero), reservedQuantity = if_not_exists(reservedQuantity, :zero), dispatchedQuantity = if_not_exists(dispatchedQuantity, :zero), updatedAt = if_not_exists(updatedAt, :now)",
+          ExpressionAttributeValues: {
+            ":et": "Stock",
+            ":cp": cpId,
+            ":it": itemType,
+            ":zero": 0,
+            ":now": now,
+          },
+        })
+      )
+    )
+  );
 }
 
 export const receiveStock = (cpId: string, item: string, qty: number, now: string): TxItem => ({

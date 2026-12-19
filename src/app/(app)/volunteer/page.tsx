@@ -10,6 +10,7 @@ import {
 } from "@/lib/format";
 import { useAuthRole } from "@/hooks/useAuthRole";
 import { useRealtimeChannel } from "@/hooks/useRealtimeChannel";
+import { useVolunteerLocationTracker } from "@/hooks/useVolunteerLocationTracker";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { StatusBadge } from "@/components/status/StatusBadge";
 import { Alert } from "@/components/ui/Alert";
@@ -21,6 +22,7 @@ import type { VolunteerTasksData } from "@/types/api";
 function VolunteerDashboardContent() {
   const { user } = useAuthRole();
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const locationTracker = useVolunteerLocationTracker();
 
   const fetcher = useCallback(async () => {
     return apiClient.listVolunteerTasks({ volunteerId: user?.sub });
@@ -130,6 +132,56 @@ function VolunteerDashboardContent() {
           </p>
         </Card>
       </div>
+
+      {/* Live Location Sharing */}
+      <Card className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-0.5 min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-[#0F3D3E]">
+              Live Location Sharing
+            </p>
+            <span
+              className={[
+                "rounded-full px-2 py-0.5 text-[11px] font-bold",
+                locationTracker.tracking
+                  ? "bg-[#DCFCE7] text-[#166534]"
+                  : "bg-[#F1F5F9] text-[#475569]",
+              ].join(" ")}
+            >
+              {locationTracker.tracking
+                ? locationTracker.syncing
+                  ? "Syncing…"
+                  : "Active"
+                : "Paused"}
+            </span>
+          </div>
+          <p className="text-xs text-[#5B6472] tabular-nums">
+            {locationTracker.lastCoords
+              ? `Synced ${locationTracker.lastCoords.live_lat.toFixed(5)}, ${locationTracker.lastCoords.live_long.toFixed(5)}${locationTracker.lastSentAt ? ` · ${formatIstDateTime(locationTracker.lastSentAt)}` : ""}`
+              : volunteer?.live_lat != null && volunteer?.live_long != null
+                ? `Last saved ${volunteer.live_lat.toFixed(5)}, ${volunteer.live_long.toFixed(5)}${volunteer.locationUpdatedAt ? ` · ${formatIstDateTime(volunteer.locationUpdatedAt)}` : ""}`
+                : "Updates every 20s or after moving 50m while active."}
+          </p>
+          {locationTracker.error && (
+            <p className="text-xs font-medium text-[#DC2626]">
+              {locationTracker.error}
+            </p>
+          )}
+        </div>
+
+        <Button
+          type="button"
+          size="sm"
+          variant={locationTracker.tracking ? "outline" : "secondary"}
+          onClick={
+            locationTracker.tracking
+              ? locationTracker.stop
+              : locationTracker.start
+          }
+        >
+          {locationTracker.tracking ? "Stop Sharing" : "Share Live Location"}
+        </Button>
+      </Card>
 
       {error && <Alert tone="error">{error}</Alert>}
 

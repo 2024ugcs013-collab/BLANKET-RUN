@@ -1,24 +1,32 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ulid } from "ulid";
 import { apiClient } from "@/lib/amplify-client";
 import { DELHI_CENTER } from "@/lib/constants";
 import { parseDomainError } from "@/lib/auth-helpers";
+import { formatCoordinates, formatIstDateTime } from "@/lib/format";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import {
   LocationPicker,
   type LocationValue,
 } from "@/components/forms/LocationPicker";
+import {
+  LocationMap,
+  type MapPinItem,
+} from "@/components/maps/LocationMap";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
+import { Modal } from "@/components/ui/Modal";
 import { CardSkeleton } from "@/components/ui/Skeleton";
-import type { NearbyCollectionPoint } from "@/types/api";
+import type { ManagedUserRecord, NearbyCollectionPoint } from "@/types/api";
 
 function AdminHubsContent() {
+  const router = useRouter();
   const [collectionPointId, setCollectionPointId] = useState("");
   const [name, setName] = useState("");
   const [location, setLocation] = useState<LocationValue>({
@@ -32,33 +40,88 @@ function AdminHubsContent() {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const [hubs, setHubs] = useState<NearbyCollectionPoint[]>([]);
+  const [shelters, setShelters] = useState<ManagedUserRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
+  const [selectedShelter, setSelectedShelter] =
+    useState<ManagedUserRecord | null>(null);
+  const [hoveredPinId, setHoveredPinId] = useState<string | null>(null);
 
-  const loadHubs = useCallback(async () => {
+  const loadLocations = useCallback(async () => {
     setLoading(true);
     setListError(null);
-    try {
-      const items = await apiClient.listNearby({
+    const [hubsResult, sheltersResult] = await Promise.allSettled([
+      apiClient.listNearby({
         lat: DELHI_CENTER.lat,
         lng: DELHI_CENTER.lng,
         prefix: "CP#",
         radiusKm: 50,
-      });
-      const cps = items.filter(
+      }),
+      apiClient.listManagedUsers({ role: "Shelter" }),
+    ]);
+
+    if (hubsResult.status === "fulfilled") {
+      const cps = hubsResult.value.filter(
         (i): i is NearbyCollectionPoint => i.entityType === "CollectionPoint"
       );
       setHubs(cps);
-    } catch (err) {
-      setListError(parseDomainError(err).message);
-    } finally {
-      setLoading(false);
+    } else {
+      setListError(parseDomainError(hubsResult.reason).message);
     }
+
+    if (sheltersResult.status === "fulfilled") {
+      setShelters(sheltersResult.value);
+    } else {
+      setShelters([]);
+    }
+
+    setLoading(false);
   }, []);
 
   useEffect(() => {
-    void loadHubs();
-  }, [loadHubs]);
+    void loadLocations();
+  }, [loadLocations]);
+
+  const mapPins = useMemo<MapPinItem[]>(() => {
+    const cpPins: MapPinItem[] = hubs
+      .filter((h) => Number.isFinite(h.lat) && Number.isFinite(h.lng))
+      .map((h) => ({
+        id: `cp:${h.collectionPointId}`,
+        kind: "collectionPoint",
+        name: h.name,
+        lat: h.lat,
+        lng: h.lng,
+      }));
+
+    const shelterPins: MapPinItem[] = shelters
+      .filter(
+        (s): s is ManagedUserRecord & { lat: number; lng: number } =>
+          typeof s.lat === "number" &&
+          Number.isFinite(s.lat) &&
+          typeof s.lng === "number" &&
+          Number.isFinite(s.lng)
+      )
+      .map((s) => ({
+        id: `shelter:${s.sub}`,
+        kind: "shelter",
+        name: s.name,
+        lat: s.lat,
+        lng: s.lng,
+      }));
+
+    return [...shelterPins, ...cpPins];
+  }, [hubs, shelters]);
+
+  const handleSelectPin = (pin: MapPinItem) => {
+    if (pin.kind === "collectionPoint") {
+      const cpId = pin.id.replace(/^cp:/, "");
+      router.push(`/admin?cp=${encodeURIComponent(cpId)}`);
+      return;
+    }
+    const sub = pin.id.replace(/^shelter:/, "");
+    const match = shelters.find((s) => s.sub === sub) ?? null;
+    setSelectedShelter(match);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -107,13 +170,21 @@ function AdminHubsContent() {
         lat: DELHI_CENTER.lat,
         lng: DELHI_CENTER.lng,
       });
-      await loadHubs();
+      await loadLocations();
     } catch (err) {
       setFormError(parseDomainError(err).message);
     } finally {
       setSubmitting(false);
     }
   };
+
+  const sheltersWithCoordsCount = shelters.filter(
+    (s) =>
+      typeof s.lat === "number" &&
+      Number.isFinite(s.lat) &&
+      typeof s.lng === "number" &&
+      Number.isFinite(s.lng)
+  ).length;
 
   return (
     <div className="space-y-6">
@@ -123,7 +194,7 @@ function AdminHubsContent() {
             Hub Management
           </p>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F2C2E]">
-            Collection Points
+            Collection Points &amp; Shelter Map
           </h1>
           <p className="text-sm text-[#5B6472]">
             Add and manage active collection hubs. Donor pickups automatically
@@ -137,6 +208,38 @@ function AdminHubsContent() {
           </Button>
         </Link>
       </div>
+
+      <Card>
+        <CardHeader className="flex-wrap gap-3">
+          <div>
+            <CardTitle>Network Location Map</CardTitle>
+            <CardDescription>
+              {sheltersWithCoordsCount} shelter
+              {sheltersWithCoordsCount === 1 ? "" : "s"} in purple ·{" "}
+              {hubs.length} collection point{hubs.length === 1 ? "" : "s"} in
+              red. Hover a pin for its name; click to open its profile.
+            </CardDescription>
+          </div>
+          <Button
+            size="sm"
+            variant="outline"
+            loading={loading}
+            onClick={() => void loadLocations()}
+          >
+            Refresh Map
+          </Button>
+        </CardHeader>
+
+        <LocationMap
+          center={{ lat: DELHI_CENTER.lat, lng: DELHI_CENTER.lng }}
+          pins={mapPins}
+          activeId={hoveredPinId}
+          onHoverPin={setHoveredPinId}
+          onSelectPin={handleSelectPin}
+          heightClassName="h-80 sm:h-96"
+          emptyOverlayText="No collection points or shelters with coordinates yet."
+        />
+      </Card>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
         <Card elevated className="lg:col-span-5">
@@ -194,7 +297,7 @@ function AdminHubsContent() {
               size="sm"
               variant="outline"
               loading={loading}
-              onClick={() => void loadHubs()}
+              onClick={() => void loadLocations()}
             >
               Refresh
             </Button>
@@ -223,48 +326,125 @@ function AdminHubsContent() {
             </div>
           ) : (
             <div className="space-y-3">
-              {hubs.map((hub) => (
-                <div
-                  key={hub.collectionPointId}
-                  className="rounded-xl border border-[#E6DED3] bg-[#FAF7F2] p-4 space-y-2"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="text-sm font-extrabold text-[#0F2C2E]">
-                        {hub.name}
-                      </p>
-                      <p className="text-xs font-mono text-[#64748B]">
-                        {hub.collectionPointId}
-                      </p>
+              {hubs.map((hub) => {
+                const pinId = `cp:${hub.collectionPointId}`;
+                const active = hoveredPinId === pinId;
+                return (
+                  <div
+                    key={hub.collectionPointId}
+                    onMouseEnter={() => setHoveredPinId(pinId)}
+                    onMouseLeave={() =>
+                      setHoveredPinId((prev) => (prev === pinId ? null : prev))
+                    }
+                    className={[
+                      "rounded-xl border p-4 space-y-2 transition-colors",
+                      active
+                        ? "border-[#DC2626] bg-[#FEF2F2]/60"
+                        : "border-[#E6DED3] bg-[#FAF7F2]",
+                    ].join(" ")}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-start gap-2">
+                        <span
+                          className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-[#DC2626]"
+                          aria-hidden="true"
+                        />
+                        <div>
+                          <p className="text-sm font-extrabold text-[#0F2C2E]">
+                            {hub.name}
+                          </p>
+                          <p className="text-xs font-mono text-[#64748B]">
+                            {hub.collectionPointId}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        <Link href={`/admin?cp=${encodeURIComponent(hub.collectionPointId)}`}>
+                          <Button size="sm" variant="outline">
+                            Overview
+                          </Button>
+                        </Link>
+                        <Link href={`/admin/queue?cp=${encodeURIComponent(hub.collectionPointId)}`}>
+                          <Button size="sm" variant="outline">
+                            Queue
+                          </Button>
+                        </Link>
+                        <Link href={`/admin/stock?cp=${encodeURIComponent(hub.collectionPointId)}`}>
+                          <Button size="sm" variant="secondary">
+                            Stock
+                          </Button>
+                        </Link>
+                      </div>
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      <Link href={`/admin?cp=${encodeURIComponent(hub.collectionPointId)}`}>
-                        <Button size="sm" variant="outline">
-                          Overview
-                        </Button>
-                      </Link>
-                      <Link href={`/admin/queue?cp=${encodeURIComponent(hub.collectionPointId)}`}>
-                        <Button size="sm" variant="outline">
-                          Queue
-                        </Button>
-                      </Link>
-                      <Link href={`/admin/stock?cp=${encodeURIComponent(hub.collectionPointId)}`}>
-                        <Button size="sm" variant="secondary">
-                          Stock
-                        </Button>
-                      </Link>
-                    </div>
+                    <p className="text-xs text-[#475569]">{hub.address}</p>
+                    <p className="text-[11px] text-[#64748B] tabular-nums">
+                      Coordinates: {hub.lat.toFixed(4)}, {hub.lng.toFixed(4)}
+                    </p>
                   </div>
-                  <p className="text-xs text-[#475569]">{hub.address}</p>
-                  <p className="text-[11px] text-[#64748B] tabular-nums">
-                    Coordinates: {hub.lat.toFixed(4)}, {hub.lng.toFixed(4)}
-                  </p>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </Card>
       </div>
+
+      <Modal
+        open={Boolean(selectedShelter)}
+        onClose={() => setSelectedShelter(null)}
+        title={selectedShelter?.name || "Night Shelter"}
+        description="Night Shelter Profile"
+        footer={
+          <>
+            <Link href="/admin/users">
+              <Button size="sm" variant="secondary">
+                Open Users Directory
+              </Button>
+            </Link>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setSelectedShelter(null)}
+            >
+              Close
+            </Button>
+          </>
+        }
+      >
+        {selectedShelter && (
+          <div className="space-y-2.5 text-sm text-[#334155]">
+            <p>
+              <span className="font-semibold text-[#0F2C2E]">Email:</span>{" "}
+              {selectedShelter.email}
+            </p>
+            <p>
+              <span className="font-semibold text-[#0F2C2E]">Phone:</span>{" "}
+              {selectedShelter.phone || "—"}
+            </p>
+            <p>
+              <span className="font-semibold text-[#0F2C2E]">Address:</span>{" "}
+              {selectedShelter.address || "—"}
+            </p>
+            {typeof selectedShelter.lat === "number" &&
+              typeof selectedShelter.lng === "number" && (
+                <p className="tabular-nums text-xs text-[#64748B]">
+                  Coordinates:{" "}
+                  {formatCoordinates(selectedShelter.lat, selectedShelter.lng)}
+                </p>
+              )}
+            <p className="text-xs text-[#64748B]">
+              Status:{" "}
+              <span className="font-semibold text-[#0F2C2E]">
+                {selectedShelter.userStatus === "CONFIRMED"
+                  ? "Sign-In Ready"
+                  : selectedShelter.userStatus}
+              </span>
+              {selectedShelter.createdAt
+                ? ` · Provisioned ${formatIstDateTime(selectedShelter.createdAt)}`
+                : ""}
+            </p>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }
