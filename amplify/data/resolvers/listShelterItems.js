@@ -1,19 +1,29 @@
 import { util } from "@aws-appsync/utils";
 
 export function request(ctx) {
-  const hasPrefix = Boolean(ctx.args.prefix);
+  const prefix = ctx.args.prefix;
+  if (typeof prefix === "string" && prefix.length > 0) {
+    return {
+      operation: "Query",
+      index: "GSI2_Owner",
+      query: {
+        expression: "GSI2PK = :pk AND begins_with(GSI2SK, :sk)",
+        expressionValues: util.dynamodb.toMapValues({
+          ":pk": `SHELTER#${ctx.identity.sub}`,
+          ":sk": prefix,
+        }),
+      },
+      scanIndexForward: false,
+    };
+  }
   return {
     operation: "Query",
     index: "GSI2_Owner",
     query: {
-      expression: hasPrefix
-        ? "GSI2PK = :pk AND begins_with(GSI2SK, :sk)"
-        : "GSI2PK = :pk",
-      expressionValues: util.dynamodb.toMapValues(
-        hasPrefix
-          ? { ":pk": `SHELTER#${ctx.identity.sub}`, ":sk": ctx.args.prefix }
-          : { ":pk": `SHELTER#${ctx.identity.sub}` }
-      ),
+      expression: "GSI2PK = :pk",
+      expressionValues: util.dynamodb.toMapValues({
+        ":pk": `SHELTER#${ctx.identity.sub}`,
+      }),
     },
     scanIndexForward: false,
   };
