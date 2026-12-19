@@ -1,0 +1,656 @@
+{
+  "auth": {
+    "user_pool_id": "ap-south-1_iAgnK9dUo",
+    "aws_region": "ap-south-1",
+    "user_pool_client_id": "4k83o76gjqj1qm73n69te71aph",
+    "identity_pool_id": "ap-south-1:3854d434-0a78-4149-b692-e5141e1b1907",
+    "mfa_methods": [],
+    "standard_required_attributes": [
+      "email"
+    ],
+    "username_attributes": [
+      "email"
+    ],
+    "user_verification_types": [
+      "email"
+    ],
+    "groups": [
+      {
+        "Donor": {
+          "precedence": 0
+        }
+      },
+      {
+        "Volunteer": {
+          "precedence": 1
+        }
+      },
+      {
+        "Admin": {
+          "precedence": 2
+        }
+      },
+      {
+        "Shelter": {
+          "precedence": 3
+        }
+      }
+    ],
+    "mfa_configuration": "NONE",
+    "password_policy": {
+      "min_length": 8,
+      "require_lowercase": true,
+      "require_numbers": true,
+      "require_symbols": true,
+      "require_uppercase": true
+    },
+    "unauthenticated_identities_enabled": true
+  },
+  "data": {
+    "url": "https://ntkrjkgtw5fy7lnx3vgxjqjdui.appsync-api.ap-south-1.amazonaws.com/graphql",
+    "aws_region": "ap-south-1",
+    "default_authorization_type": "AMAZON_COGNITO_USER_POOLS",
+    "authorization_types": [
+      "AWS_IAM"
+    ],
+    "model_introspection": {
+      "version": 1,
+      "models": {},
+      "enums": {},
+      "nonModels": {},
+      "queries": {
+        "getCollectionPointStock": {
+          "name": "getCollectionPointStock",
+          "isArray": false,
+          "type": "AWSJSON",
+          "isRequired": false,
+          "arguments": {
+            "collectionPointId": {
+              "name": "collectionPointId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            }
+          }
+        },
+        "getDonorDashboard": {
+          "name": "getDonorDashboard",
+          "isArray": false,
+          "type": "AWSJSON",
+          "isRequired": false
+        },
+        "getVolunteerProfile": {
+          "name": "getVolunteerProfile",
+          "isArray": false,
+          "type": "AWSJSON",
+          "isRequired": false
+        },
+        "getShelterProfile": {
+          "name": "getShelterProfile",
+          "isArray": false,
+          "type": "AWSJSON",
+          "isRequired": false
+        },
+        "getClaimById": {
+          "name": "getClaimById",
+          "isArray": false,
+          "type": "AWSJSON",
+          "isRequired": false,
+          "arguments": {
+            "claimId": {
+              "name": "claimId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            }
+          }
+        },
+        "listVolunteerTasks": {
+          "name": "listVolunteerTasks",
+          "isArray": false,
+          "type": "AWSJSON",
+          "isRequired": false,
+          "arguments": {
+            "prefix": {
+              "name": "prefix",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            }
+          }
+        },
+        "listShelterItems": {
+          "name": "listShelterItems",
+          "isArray": false,
+          "type": "AWSJSON",
+          "isRequired": false,
+          "arguments": {
+            "prefix": {
+              "name": "prefix",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            }
+          }
+        },
+        "getRequestWithClaims": {
+          "name": "getRequestWithClaims",
+          "isArray": false,
+          "type": "AWSJSON",
+          "isRequired": false,
+          "arguments": {
+            "requestId": {
+              "name": "requestId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            }
+          }
+        },
+        "getPickupById": {
+          "name": "getPickupById",
+          "isArray": false,
+          "type": "AWSJSON",
+          "isRequired": false,
+          "arguments": {
+            "pickupId": {
+              "name": "pickupId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            }
+          }
+        },
+        "getAdminQueue": {
+          "name": "getAdminQueue",
+          "isArray": false,
+          "type": "AWSJSON",
+          "isRequired": false,
+          "arguments": {
+            "collectionPointId": {
+              "name": "collectionPointId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "prefix": {
+              "name": "prefix",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
+            }
+          }
+        },
+        "getAdminLogsByDay": {
+          "name": "getAdminLogsByDay",
+          "isArray": false,
+          "type": "AWSJSON",
+          "isRequired": false,
+          "arguments": {
+            "date": {
+              "name": "date",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            }
+          }
+        },
+        "listNearby": {
+          "name": "listNearby",
+          "isArray": false,
+          "type": "AWSJSON",
+          "isRequired": false,
+          "arguments": {
+            "lat": {
+              "name": "lat",
+              "isArray": false,
+              "type": "Float",
+              "isRequired": true
+            },
+            "lng": {
+              "name": "lng",
+              "isArray": false,
+              "type": "Float",
+              "isRequired": true
+            },
+            "prefix": {
+              "name": "prefix",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "radiusKm": {
+              "name": "radiusKm",
+              "isArray": false,
+              "type": "Float",
+              "isRequired": false
+            }
+          }
+        },
+        "getAdminLogsRange": {
+          "name": "getAdminLogsRange",
+          "isArray": false,
+          "type": "AWSJSON",
+          "isRequired": false,
+          "arguments": {
+            "startDate": {
+              "name": "startDate",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "endDate": {
+              "name": "endDate",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            }
+          }
+        }
+      },
+      "mutations": {
+        "upsertProfile": {
+          "name": "upsertProfile",
+          "isArray": false,
+          "type": "AWSJSON",
+          "isRequired": false,
+          "arguments": {
+            "role": {
+              "name": "role",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "name": {
+              "name": "name",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "phone": {
+              "name": "phone",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
+            },
+            "email": {
+              "name": "email",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
+            },
+            "address": {
+              "name": "address",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
+            },
+            "lat": {
+              "name": "lat",
+              "isArray": false,
+              "type": "Float",
+              "isRequired": false
+            },
+            "lng": {
+              "name": "lng",
+              "isArray": false,
+              "type": "Float",
+              "isRequired": false
+            },
+            "vehicleCapacityUnits": {
+              "name": "vehicleCapacityUnits",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false
+            },
+            "collectionPointId": {
+              "name": "collectionPointId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
+            }
+          }
+        },
+        "createPickupRequest": {
+          "name": "createPickupRequest",
+          "isArray": false,
+          "type": "AWSJSON",
+          "isRequired": false,
+          "arguments": {
+            "estimatedItems": {
+              "name": "estimatedItems",
+              "isArray": false,
+              "type": "AWSJSON",
+              "isRequired": true
+            },
+            "pickupAddress": {
+              "name": "pickupAddress",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "lat": {
+              "name": "lat",
+              "isArray": false,
+              "type": "Float",
+              "isRequired": true
+            },
+            "lng": {
+              "name": "lng",
+              "isArray": false,
+              "type": "Float",
+              "isRequired": true
+            },
+            "collectionPointId": {
+              "name": "collectionPointId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            }
+          }
+        },
+        "createShelterRequest": {
+          "name": "createShelterRequest",
+          "isArray": false,
+          "type": "AWSJSON",
+          "isRequired": false,
+          "arguments": {
+            "shelterName": {
+              "name": "shelterName",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "urgency": {
+              "name": "urgency",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "requestedItems": {
+              "name": "requestedItems",
+              "isArray": false,
+              "type": "AWSJSON",
+              "isRequired": true
+            },
+            "lat": {
+              "name": "lat",
+              "isArray": false,
+              "type": "Float",
+              "isRequired": true
+            },
+            "lng": {
+              "name": "lng",
+              "isArray": false,
+              "type": "Float",
+              "isRequired": true
+            }
+          }
+        },
+        "acceptPickupRequest": {
+          "name": "acceptPickupRequest",
+          "isArray": false,
+          "type": "AWSJSON",
+          "isRequired": false,
+          "arguments": {
+            "donorId": {
+              "name": "donorId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "pickupId": {
+              "name": "pickupId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "idempotencyKey": {
+              "name": "idempotencyKey",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            }
+          }
+        },
+        "releasePickup": {
+          "name": "releasePickup",
+          "isArray": false,
+          "type": "AWSJSON",
+          "isRequired": false,
+          "arguments": {
+            "donorId": {
+              "name": "donorId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "pickupId": {
+              "name": "pickupId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            }
+          }
+        },
+        "cancelPickupRequest": {
+          "name": "cancelPickupRequest",
+          "isArray": false,
+          "type": "AWSJSON",
+          "isRequired": false,
+          "arguments": {
+            "pickupId": {
+              "name": "pickupId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            }
+          }
+        },
+        "verifyPickupOtp": {
+          "name": "verifyPickupOtp",
+          "isArray": false,
+          "type": "AWSJSON",
+          "isRequired": false,
+          "arguments": {
+            "donorId": {
+              "name": "donorId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "pickupId": {
+              "name": "pickupId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "items": {
+              "name": "items",
+              "isArray": false,
+              "type": "AWSJSON",
+              "isRequired": true
+            },
+            "otp": {
+              "name": "otp",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "idempotencyKey": {
+              "name": "idempotencyKey",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            }
+          }
+        },
+        "confirmDropOff": {
+          "name": "confirmDropOff",
+          "isArray": false,
+          "type": "AWSJSON",
+          "isRequired": false,
+          "arguments": {
+            "donorId": {
+              "name": "donorId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "pickupId": {
+              "name": "pickupId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            }
+          }
+        },
+        "acceptDeliveryRequest": {
+          "name": "acceptDeliveryRequest",
+          "isArray": false,
+          "type": "AWSJSON",
+          "isRequired": false,
+          "arguments": {
+            "shelterId": {
+              "name": "shelterId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "requestId": {
+              "name": "requestId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "collectionPointId": {
+              "name": "collectionPointId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "items": {
+              "name": "items",
+              "isArray": false,
+              "type": "AWSJSON",
+              "isRequired": true
+            },
+            "idempotencyKey": {
+              "name": "idempotencyKey",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            }
+          }
+        },
+        "markPickedUp": {
+          "name": "markPickedUp",
+          "isArray": false,
+          "type": "AWSJSON",
+          "isRequired": false,
+          "arguments": {
+            "claimId": {
+              "name": "claimId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            }
+          }
+        },
+        "verifyDeliveryOtp": {
+          "name": "verifyDeliveryOtp",
+          "isArray": false,
+          "type": "AWSJSON",
+          "isRequired": false,
+          "arguments": {
+            "claimId": {
+              "name": "claimId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "otp": {
+              "name": "otp",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "idempotencyKey": {
+              "name": "idempotencyKey",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            }
+          }
+        },
+        "cancelClaim": {
+          "name": "cancelClaim",
+          "isArray": false,
+          "type": "AWSJSON",
+          "isRequired": false,
+          "arguments": {
+            "claimId": {
+              "name": "claimId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            }
+          }
+        },
+        "updateShelterRequest": {
+          "name": "updateShelterRequest",
+          "isArray": false,
+          "type": "AWSJSON",
+          "isRequired": false,
+          "arguments": {
+            "requestId": {
+              "name": "requestId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "requestedItems": {
+              "name": "requestedItems",
+              "isArray": false,
+              "type": "AWSJSON",
+              "isRequired": false
+            },
+            "cancel": {
+              "name": "cancel",
+              "isArray": false,
+              "type": "Boolean",
+              "isRequired": false
+            }
+          }
+        },
+        "adjustStock": {
+          "name": "adjustStock",
+          "isArray": false,
+          "type": "AWSJSON",
+          "isRequired": false,
+          "arguments": {
+            "collectionPointId": {
+              "name": "collectionPointId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "itemType": {
+              "name": "itemType",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "delta": {
+              "name": "delta",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": true
+            }
+          }
+        }
+      }
+    }
+  },
+  "version": "1.5"
+}
