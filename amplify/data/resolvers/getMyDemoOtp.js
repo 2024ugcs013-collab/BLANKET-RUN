@@ -12,5 +12,13 @@ export function request(ctx) {
 
 export function response(ctx) {
   if (ctx.error) util.error(ctx.error.message, ctx.error.type);
-  return ctx.result;
+  const item = ctx.result;
+  if (!item) return null;
+  if (ctx.args.purpose && item.purpose && item.purpose !== ctx.args.purpose) {
+    return null;
+  }
+  if (item.expiresAt && item.expiresAt <= util.time.nowEpochMilliSeconds()) {
+    return null;
+  }
+  return item;
 }

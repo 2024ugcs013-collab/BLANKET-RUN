@@ -40,7 +40,7 @@ export const handler = async (
       })
     );
 
-    await saveOtpNotification(donorId, refId, otp, nowMs);
+    await saveOtpNotification(donorId, refId, otp, nowMs, "PICKUP");
   } else {
     const claim = await getClaim(refId);
     const otpObj = buildInlineOtp(otp, nowMs, claim.otp?.resendCount || 0);
@@ -56,7 +56,7 @@ export const handler = async (
       })
     );
 
-    await saveOtpNotification(claim.shelterId, refId, otp, nowMs);
+    await saveOtpNotification(claim.shelterId, refId, otp, nowMs, "DELIVERY");
   }
 
   return { sent: true, purpose, refId, expiresAt: nowMs + 600_000 };

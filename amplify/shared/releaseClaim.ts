@@ -38,15 +38,24 @@ export async function releaseClaim(params: {
       ? { ":c": "CLAIMED", ":p": "PICKED_UP" }
       : { ":c": "CLAIMED" };
 
+    const cancelledSk = `CLAIM#CANCELLED#${claim.createdAt}#${claimId}`;
     return {
       items: [
         {
-          Delete: {
+          Update: {
             TableName: process.env.TABLE_NAME!,
             Key: keys.claim(claimId),
+            UpdateExpression:
+              "SET #status = :can, cancelReason = :reason, updatedAt = :now, GSI1SK = :s, GSI2SK = :s, GSI3SK = :s REMOVE GSI4PK, GSI4SK, otp",
             ConditionExpression: claimCond,
             ExpressionAttributeNames: { "#status": "status" },
-            ExpressionAttributeValues: claimVals,
+            ExpressionAttributeValues: {
+              ...claimVals,
+              ":can": "CANCELLED",
+              ":reason": reason,
+              ":now": nowIso,
+              ":s": cancelledSk,
+            },
           },
         },
         requestUpdate(req, lines, nowIso, guards, req.status === "CANCELLED"),

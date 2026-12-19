@@ -287,6 +287,30 @@ export const DOMAIN_ERROR_MESSAGES: Record<DomainErrorCode, string> = {
     "Password must be at least 8 characters and include uppercase, lowercase, number, and symbol.",
   INVALID_JSON:
     "Invalid item payload format. Please check your quantities and try again.",
+  PICKUP_ALREADY_CONFIRMED:
+    "This pickup has already been confirmed by OTP.",
+  CLAIM_ALREADY_COMPLETED:
+    "This delivery claim has already been completed.",
+  CANNOT_CANCEL_AFTER_CONFIRM:
+    "Pickups cannot be cancelled after OTP confirmation.",
+  PICKUP_NOT_CONFIRMED:
+    "Pickup must be OTP-confirmed before confirming hub drop-off.",
+  PICKUP_NOT_RELEASABLE:
+    "This pickup can no longer be released.",
+  MISSING_PICKUP_FIELDS:
+    "Pickup OTP verification requires verified item quantities.",
+  REQUEST_VERSION_CONFLICT:
+    "The shelter request changed concurrently. Refresh and try again.",
+  CLAIM_NOT_RELEASABLE:
+    "This claim is no longer in a cancellable state.",
+  EMPTY_ITEMS:
+    "Please include at least 1 valid winter item.",
+  INVALID_ITEM_TYPE:
+    "Unsupported item type provided. Choose Blankets, Jackets, Sweaters, or Socks.",
+  INVALID_QUANTITY:
+    "Item quantities must be positive whole numbers.",
+  CONCURRENCY_RETRY_EXHAUSTED:
+    "Too many concurrent updates occurred. Please retry in a moment.",
 };
 
 export const OTP_CONFIG = {

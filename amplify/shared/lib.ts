@@ -129,8 +129,15 @@ export const receiveStock = (cpId: string, item: string, qty: number, now: strin
     TableName: TABLE,
     Key: keys.stock(cpId, item),
     UpdateExpression:
-      "SET entityType = :et, collectionPointId = :cp, itemType = :it, updatedAt = :now ADD totalReceived :q, availableQuantity :q",
-    ExpressionAttributeValues: { ":et": "Stock", ":cp": cpId, ":it": item, ":q": qty, ":now": now },
+      "SET entityType = :et, collectionPointId = :cp, itemType = :it, updatedAt = :now, reservedQuantity = if_not_exists(reservedQuantity, :zero), dispatchedQuantity = if_not_exists(dispatchedQuantity, :zero) ADD totalReceived :q, availableQuantity :q",
+    ExpressionAttributeValues: {
+      ":et": "Stock",
+      ":cp": cpId,
+      ":it": item,
+      ":zero": 0,
+      ":q": qty,
+      ":now": now,
+    },
   },
 });
 

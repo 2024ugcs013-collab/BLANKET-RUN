@@ -46,7 +46,7 @@ function DonorPickupDetailContent() {
     error,
     refresh,
   } = useRealtimeChannel<PickupRequest | null>(
-    pickupId ? (`vol:pickup-${pickupId}:tasks` as const) : null,
+    pickupId ? (`pickup:${pickupId}` as const) : null,
     fetcher,
     { enabled: Boolean(pickupId && user?.sub) }
   );

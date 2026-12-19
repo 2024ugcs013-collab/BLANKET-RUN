@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { POLL_INTERVAL_MS } from "@/lib/constants";
+import { POLL_INTERVAL_MS, USE_MOCKS } from "@/lib/constants";
+import { getAmplifyDataClient } from "@/lib/amplify-client";
 import { parseDomainError } from "@/lib/auth-helpers";
 import type { RealtimeChannel } from "@/types/api";
 
@@ -82,9 +83,37 @@ export function useRealtimeChannel<T>(
     };
     document.addEventListener("visibilitychange", handleVisibility);
 
+    let subscription: { unsubscribe?: () => void } | null = null;
+    if (!USE_MOCKS) {
+      try {
+        const client = getAmplifyDataClient() as unknown as {
+          subscriptions?: {
+            onEvent?: (args: { channel: string }) => {
+              subscribe: (observer: {
+                next: () => void;
+                error?: (err: unknown) => void;
+              }) => { unsubscribe: () => void };
+            };
+          };
+        };
+        subscription =
+          client.subscriptions?.onEvent?.({ channel })?.subscribe({
+            next: () => {
+              if (mountedRef.current) void runFetch(false);
+            },
+            error: () => {
+              // Interval polling and visibility refresh continue as fallback
+            },
+          }) ?? null;
+      } catch {
+        // Ignore if AppSync subscriptions are unavailable
+      }
+    }
+
     return () => {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", handleVisibility);
+      subscription?.unsubscribe?.();
     };
   }, [channel, enabled, intervalMs, runFetch]);
 

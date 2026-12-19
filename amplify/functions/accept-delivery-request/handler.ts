@@ -1,7 +1,7 @@
 import { ulid } from "ulid";
 import { assertGroup } from "../../shared/auth";
 import { keys } from "../../shared/keys";
-import { getRequest, getClaim } from "../../shared/queries";
+import { getClaim, getCollectionPointOptional, getRequest, getVolunteer } from "../../shared/queries";
 import {
   TABLE,
   readIdem,
@@ -36,11 +36,14 @@ export const handler = async (
   const existing = await readIdem(OP, idempotencyKey);
   if (existing) return getClaim(existing.resourceId);
 
+  await getVolunteer(volunteerId);
+  const cp = await getCollectionPointOptional(collectionPointId);
+
   const claimId = `clm_${ulid()}`;
   const totalUnits = sum(items);
   const nowMs = Date.now();
   const now = new Date(nowMs).toISOString();
-  const claimExpiresAt = Math.floor(nowMs / 1000) + 3600;
+  const claimExpiresAt = Math.floor(nowMs / 1000) + 7200;
 
   const result = await transactWithRetry(async () => {
     const req = await getRequest(shelterId, requestId);
@@ -63,7 +66,11 @@ export const handler = async (
       requestId,
       items,
       totalUnits,
-      snapshot: { shelterName: req.shelterName, urgency: req.urgency },
+      snapshot: {
+        shelterName: req.shelterName,
+        urgency: req.urgency,
+        collectionPointName: cp?.name || collectionPointId,
+      },
       status: "CLAIMED",
       otp: null,
       claimExpiresAt,

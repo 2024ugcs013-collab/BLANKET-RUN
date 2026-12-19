@@ -53,13 +53,20 @@ export async function checkInlineOtp(
   return rec;
 }
 
-export async function saveOtpNotification(recipientSub: string, refId: string, otp: string, nowMs: number) {
+export async function saveOtpNotification(
+  recipientSub: string,
+  refId: string,
+  otp: string,
+  nowMs: number,
+  purpose?: "PICKUP" | "DELIVERY"
+) {
   await ddb.send(
     new PutCommand({
       TableName: TABLE,
       Item: {
         ...keys.notif(recipientSub, refId),
         entityType: "OtpNotif",
+        ...(purpose ? { purpose } : {}),
         refId,
         otp,
         expiresAt: nowMs + 600_000,

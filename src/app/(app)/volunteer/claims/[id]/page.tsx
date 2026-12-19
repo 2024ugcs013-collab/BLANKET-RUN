@@ -77,7 +77,7 @@ function VolunteerClaimDetailContent() {
     error,
     refresh,
   } = useRealtimeChannel<Claim | null>(
-    claimId ? (`vol:${user?.sub || "anon"}:tasks` as const) : null,
+    claimId ? (`claim:${claimId}` as const) : null,
     fetcher,
     { enabled: Boolean(claimId) }
   );

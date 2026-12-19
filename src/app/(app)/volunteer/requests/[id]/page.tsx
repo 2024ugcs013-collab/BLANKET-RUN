@@ -52,7 +52,7 @@ function VolunteerRequestDetailContent() {
     loading,
     error,
   } = useRealtimeChannel<RequestWithClaimsData>(
-    requestId ? (`shelter:${requestId}:requests` as const) : null,
+    requestId ? (`req:${requestId}` as const) : null,
     reqFetcher,
     { enabled: Boolean(requestId) }
   );

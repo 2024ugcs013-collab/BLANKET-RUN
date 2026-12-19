@@ -12,15 +12,41 @@ export const handler = async (ev: AppSyncEvent<{ collectionPointId: string; item
   if (!ALLOWED_ITEMS.has(itemType)) throw new DomainError("INVALID_ITEM_TYPE");
 
   const now = new Date().toISOString();
-  const res = await ddb.send(
-    new UpdateCommand({
-      TableName: TABLE,
-      Key: keys.stock(collectionPointId, itemType),
-      UpdateExpression: "ADD availableQuantity :d, totalReceived :d SET updatedAt = :now",
-      ConditionExpression: delta < 0 ? "availableQuantity >= :min" : undefined,
-      ExpressionAttributeValues: delta < 0 ? { ":d": delta, ":min": -delta, ":now": now } : { ":d": delta, ":now": now },
-      ReturnValues: "ALL_NEW",
-    })
-  );
-  return res.Attributes;
+  try {
+    const res = await ddb.send(
+      new UpdateCommand({
+        TableName: TABLE,
+        Key: keys.stock(collectionPointId, itemType),
+        UpdateExpression:
+          "SET entityType = :et, collectionPointId = :cp, itemType = :it, updatedAt = :now, reservedQuantity = if_not_exists(reservedQuantity, :zero), dispatchedQuantity = if_not_exists(dispatchedQuantity, :zero) ADD availableQuantity :d, totalReceived :d",
+        ConditionExpression: delta < 0 ? "availableQuantity >= :min" : undefined,
+        ExpressionAttributeValues:
+          delta < 0
+            ? {
+                ":et": "Stock",
+                ":cp": collectionPointId,
+                ":it": itemType,
+                ":zero": 0,
+                ":d": delta,
+                ":min": -delta,
+                ":now": now,
+              }
+            : {
+                ":et": "Stock",
+                ":cp": collectionPointId,
+                ":it": itemType,
+                ":zero": 0,
+                ":d": delta,
+                ":now": now,
+              },
+        ReturnValues: "ALL_NEW",
+      })
+    );
+    return res.Attributes;
+  } catch (err: any) {
+    if (err?.name === "ConditionalCheckFailedException") {
+      throw new DomainError("INSUFFICIENT_STOCK");
+    }
+    throw err;
+  }
 };

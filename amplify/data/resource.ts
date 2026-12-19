@@ -36,18 +36,21 @@ const schema = a.schema({
 
   getDonorDashboard: a
     .query()
+    .arguments({ donorId: a.string() })
     .returns(a.json())
     .authorization((allow) => [allow.group("Donor")])
     .handler(a.handler.custom({ dataSource: "BlanketRunDS", entry: "./resolvers/getDonorDashboard.js" })),
 
   getVolunteerProfile: a
     .query()
+    .arguments({ volunteerId: a.string() })
     .returns(a.json())
     .authorization((allow) => [allow.group("Volunteer")])
     .handler(a.handler.custom({ dataSource: "BlanketRunDS", entry: "./resolvers/getVolunteerProfile.js" })),
 
   getShelterProfile: a
     .query()
+    .arguments({ shelterId: a.string() })
     .returns(a.json())
     .authorization((allow) => [allow.group("Shelter")])
     .handler(a.handler.custom({ dataSource: "BlanketRunDS", entry: "./resolvers/getShelterProfile.js" })),
@@ -61,28 +64,31 @@ const schema = a.schema({
 
   listVolunteerTasks: a
     .query()
-    .arguments({ prefix: a.string().required() }) // e.g. "CLAIM#CLAIMED#", "PICKUP#ACCEPTED#", "LOG#"
+    .arguments({ volunteerId: a.string(), prefix: a.string() })
     .returns(a.json())
     .authorization((allow) => [allow.group("Volunteer")])
-    .handler(a.handler.custom({ dataSource: "BlanketRunDS", entry: "./resolvers/listVolunteerTasks.js" })),
+    .handler([
+      a.handler.custom({ dataSource: "BlanketRunDS", entry: "./resolvers/stashVolunteerProfile.js" }),
+      a.handler.custom({ dataSource: "BlanketRunDS", entry: "./resolvers/listVolunteerTasks.js" }),
+    ]),
 
   listShelterItems: a
     .query()
-    .arguments({ prefix: a.string().required() }) // e.g. "REQ#", "CLAIM#", "LOG#"
+    .arguments({ shelterId: a.string(), prefix: a.string() })
     .returns(a.json())
     .authorization((allow) => [allow.group("Shelter")])
     .handler(a.handler.custom({ dataSource: "BlanketRunDS", entry: "./resolvers/listShelterItems.js" })),
 
   getRequestWithClaims: a
     .query()
-    .arguments({ requestId: a.string().required() })
+    .arguments({ shelterId: a.string(), requestId: a.string().required() })
     .returns(a.json())
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.custom({ dataSource: "BlanketRunDS", entry: "./resolvers/getRequestWithClaims.js" })),
 
   getPickupById: a
     .query()
-    .arguments({ pickupId: a.string().required() })
+    .arguments({ donorId: a.string(), pickupId: a.string().required() })
     .returns(a.json())
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.custom({ dataSource: "BlanketRunDS", entry: "./resolvers/getPickupById.js" })),
@@ -96,14 +102,14 @@ const schema = a.schema({
 
   getAdminLogsByDay: a
     .query()
-    .arguments({ date: a.string().required() }) // YYYY-MM-DD
+    .arguments({ date: a.string().required() }) // YYYY-MM-DD (IST)
     .returns(a.json())
     .authorization((allow) => [allow.group("Admin")])
     .handler(a.handler.custom({ dataSource: "BlanketRunDS", entry: "./resolvers/getAdminLogsByDay.js" })),
 
   getMyDemoOtp: a
     .query()
-    .arguments({ refId: a.string().required() })
+    .arguments({ purpose: a.string(), refId: a.string().required() })
     .returns(a.json())
     .authorization((allow) => [allow.groups(["Donor", "Shelter"])])
     .handler(a.handler.custom({ dataSource: "BlanketRunDS", entry: "./resolvers/getMyDemoOtp.js" })),
@@ -276,7 +282,12 @@ const schema = a.schema({
 
   updateShelterRequest: a
     .mutation()
-    .arguments({ requestId: a.string().required(), requestedItems: a.json(), cancel: a.boolean() })
+    .arguments({
+      requestId: a.string().required(),
+      requestedItems: a.json(),
+      cancel: a.boolean(),
+      idempotencyKey: a.string(),
+    })
     .returns(a.json())
     .authorization((allow) => [allow.group("Shelter")])
     .handler(a.handler.function(updateShelterRequest)),

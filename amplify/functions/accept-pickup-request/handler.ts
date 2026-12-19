@@ -1,6 +1,6 @@
 import { assertGroup } from "../../shared/auth";
 import { keys } from "../../shared/keys";
-import { getPickup } from "../../shared/queries";
+import { getPickup, getVolunteer } from "../../shared/queries";
 import { TABLE, readIdem, idemPut, transactWithRetry, DomainError } from "../../shared/lib";
 import { AppSyncEvent } from "../../shared/types";
 
@@ -13,6 +13,7 @@ export const handler = async (ev: AppSyncEvent<{ donorId: string; pickupId: stri
 
   const nowMs = Date.now();
   const now = new Date(nowMs).toISOString();
+  await getVolunteer(vol);
   const p = await getPickup(donorId, pickupId);
   if (p.status !== "OPEN") throw new DomainError("ALREADY_ACCEPTED");
 

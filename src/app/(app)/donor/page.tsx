@@ -27,7 +27,7 @@ function DonorDashboardContent() {
 
   const { data, loading, error, refresh, refreshing } =
     useRealtimeChannel<DonorDashboardData>(
-      user?.sub ? (`geo:donor-${user.sub}:open` as const) : null,
+      user?.sub ? (`donor:${user.sub}:pickups` as const) : null,
       fetcher,
       { enabled: Boolean(user?.sub) }
     );

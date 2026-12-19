@@ -13,7 +13,7 @@ export async function publishAppSyncEvent(channel: string, payload: unknown) {
 
   const signer = new SignatureV4({
     credentials: defaultProvider(),
-    region: process.env.AWS_REGION || "ap-south-1",
+    region: process.env.AWS_REGION || "ap-southeast-2",
     service: "appsync",
     sha256: Sha256,
   });
@@ -27,5 +27,12 @@ export async function publishAppSyncEvent(channel: string, payload: unknown) {
     body,
   });
 
-  await fetch(endpoint, { method: "POST", headers: signed.headers as Record<string, string>, body });
+  const resp = await fetch(endpoint, {
+    method: "POST",
+    headers: signed.headers as Record<string, string>,
+    body,
+  });
+  if (!resp.ok) {
+    console.error("AppSync publishEvent HTTP error", resp.status, await resp.text().catch(() => ""));
+  }
 }

@@ -7,22 +7,38 @@ export const handler = async (ev: { Records: any[] }) => {
     if (!img) continue;
     const item = unmarshall(img);
     const oldItem = r.dynamodb?.OldImage ? unmarshall(r.dynamodb.OldImage) : null;
-    const payload = { eventName: r.eventName, entityType: item.entityType, item: { ...item, otp: undefined } };
+    const { otp: _removedOtp, ...safeItem } = item;
+    const payload = { eventName: r.eventName, entityType: item.entityType, item: safeItem };
 
-    const channels: string[] = [];
+    const channels = new Set<string>();
     const tasks: Promise<void>[] = [];
+    const otpChanged = Boolean(
+      item.otp?.code &&
+        (item.otp.code !== oldItem?.otp?.code ||
+          item.otp.resendCount !== oldItem?.otp?.resendCount)
+    );
 
-    if (item.entityType === "Stock") channels.push(`cp:${item.collectionPointId}:stock`);
-    if (item.entityType === "ShelterRequest") {
-      channels.push(`shelter:${item.shelterId}:requests`);
-      if (item.geohash5) channels.push(`geo:${item.geohash5}:open`);
+    if (item.entityType === "Stock") {
+      channels.add(`cp:${item.collectionPointId}:stock`);
     }
-    if (item.entityType === "PickupRequest") {
-      if (item.geohash5) channels.push(`geo:${item.geohash5}:open`);
-      if (item.volunteerId) channels.push(`vol:${item.volunteerId}:tasks`);
-      if (item.collectionPointId) channels.push(`admin:${item.collectionPointId}:queue`);
 
-      if (item.otp?.code && item.otp.hash !== oldItem?.otp?.hash) {
+    if (item.entityType === "ShelterRequest") {
+      channels.add(`shelter:${item.shelterId}:requests`);
+      channels.add(`req:${item.requestId}`);
+      if (item.geohash5) channels.add(`geo:${item.geohash5}:open`);
+    }
+
+    if (item.entityType === "PickupRequest") {
+      if (item.donorId) channels.add(`donor:${item.donorId}:pickups`);
+      if (item.pickupId) channels.add(`pickup:${item.pickupId}`);
+      if (item.geohash5) channels.add(`geo:${item.geohash5}:open`);
+      if (item.volunteerId) channels.add(`vol:${item.volunteerId}:tasks`);
+      if (oldItem?.volunteerId && oldItem.volunteerId !== item.volunteerId) {
+        channels.add(`vol:${oldItem.volunteerId}:tasks`);
+      }
+      if (item.collectionPointId) channels.add(`admin:${item.collectionPointId}:queue`);
+
+      if (otpChanged) {
         tasks.push(
           publishAppSyncEvent(`donor:${item.donorId}:otp`, {
             eventName: "OTP_NOTIFICATION",
@@ -34,15 +50,20 @@ export const handler = async (ev: { Records: any[] }) => {
         );
       }
     }
-    if (item.entityType === "Claim") {
-      channels.push(`vol:${item.volunteerId}:tasks`, `shelter:${item.shelterId}:requests`, `admin:${item.collectionPointId}:queue`);
 
-      if (item.otp?.code && item.otp.hash !== oldItem?.otp?.hash) {
+    if (item.entityType === "Claim") {
+      channels.add(`claim:${item.claimId}`);
+      channels.add(`vol:${item.volunteerId}:tasks`);
+      channels.add(`shelter:${item.shelterId}:requests`);
+      channels.add(`req:${item.requestId}`);
+      channels.add(`admin:${item.collectionPointId}:queue`);
+
+      if (otpChanged) {
         tasks.push(
-          publishAppSyncEvent(`donor:${item.donorId}:otp`, {
+          publishAppSyncEvent(`shelter:${item.shelterId}:otp`, {
             eventName: "OTP_NOTIFICATION",
-            purpose: "PICKUP",
-            refId: item.pickupId,
+            purpose: "DELIVERY",
+            refId: item.claimId,
             otp: item.otp.code,
             expiresAt: item.otp.expiresAt,
           })

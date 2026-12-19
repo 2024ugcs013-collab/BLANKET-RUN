@@ -57,16 +57,19 @@ export const handler = async (ev: AppSyncEvent<{ claimId: string; otp: string; i
       GSI2SK: `LOG#${nowIso}#${claimId}`,
     };
 
+    const deliveredSk = `CLAIM#DELIVERED#${claim.createdAt}#${claimId}`;
     return {
       items: [
         idemPut(OP, idempotencyKey, claimId, nowMs),
         {
-          Delete: {
+          Update: {
             TableName: TABLE,
             Key: keys.claim(claimId),
+            UpdateExpression:
+              "SET #status = :d, deliveredAt = :now, updatedAt = :now, GSI1SK = :s, GSI2SK = :s, GSI3SK = :s REMOVE GSI4PK, GSI4SK, otp",
             ConditionExpression: "#status = :p AND volunteerId = :vol",
             ExpressionAttributeNames: { "#status": "status" },
-            ExpressionAttributeValues: { ":p": "PICKED_UP", ":vol": sub },
+            ExpressionAttributeValues: { ":d": "DELIVERED", ":p": "PICKED_UP", ":vol": sub, ":now": nowIso, ":s": deliveredSk },
           },
         },
         requestUpdate(req, lines, nowIso, guards, req.status === "CANCELLED"),

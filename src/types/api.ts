@@ -494,7 +494,11 @@ export interface MutationAck {
 
 export type RealtimeChannel =
   | `cp:${string}:stock`
+  | `donor:${string}:pickups`
+  | `pickup:${string}`
   | `shelter:${string}:requests`
+  | `req:${string}`
+  | `claim:${string}`
   | `geo:${string}:open`
   | `vol:${string}:tasks`
   | `admin:${string}:queue`;

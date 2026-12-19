@@ -78,7 +78,7 @@ function VolunteerPickupDetailContent() {
     error,
     refresh,
   } = useRealtimeChannel<PickupRequest | null>(
-    pickupId ? (`vol:${user?.sub || "anon"}:tasks` as const) : null,
+    pickupId ? (`pickup:${pickupId}` as const) : null,
     fetcher,
     { enabled: Boolean(pickupId) }
   );

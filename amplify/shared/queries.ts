@@ -14,6 +14,11 @@ export const getRequest = (shelterId: string, reqId: string) => mustGet(keys.req
 export const getVolunteer = (volId: string) => mustGet(keys.volunteer(volId), "VOLUNTEER_NOT_FOUND");
 export const getStock = (cpId: string, item: string) => mustGet(keys.stock(cpId, item), "STOCK_NOT_FOUND");
 
+export async function getCollectionPointOptional(cpId: string) {
+  const { Item } = await ddb.send(new GetCommand({ TableName: TABLE, Key: keys.cp(cpId) }));
+  return Item ?? null;
+}
+
 export async function queryClaimIds(requestId: string, status = "CLAIMED"): Promise<string[]> {
   const { Items } = await ddb.send(
     new QueryCommand({

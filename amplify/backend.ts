@@ -187,3 +187,40 @@ for (const fn of allFunctions) {
   fn.addEnvironment("TABLE_NAME", table.tableName);
   table.grantReadWriteData(fn.resources.lambda);
 }
+
+// EventBridge Scheduler for automatic 2-hour reservation timeout release
+const schedulerStack = Stack.of(backend.releaseReservation.resources.lambda);
+const claimSchedulerRole = new iam.Role(schedulerStack, "ClaimSchedulerRole", {
+  assumedBy: new iam.ServicePrincipal("scheduler.amazonaws.com"),
+});
+backend.releaseReservation.resources.lambda.grantInvoke(claimSchedulerRole);
+
+backend.acceptDeliveryRequest.addEnvironment(
+  "RELEASE_RESERVATION_ARN",
+  backend.releaseReservation.resources.lambda.functionArn
+);
+backend.acceptDeliveryRequest.addEnvironment(
+  "SCHEDULER_ROLE_ARN",
+  claimSchedulerRole.roleArn
+);
+backend.acceptDeliveryRequest.resources.lambda.addToRolePolicy(
+  new iam.PolicyStatement({
+    actions: ["scheduler:CreateSchedule", "scheduler:DeleteSchedule"],
+    resources: ["arn:aws:scheduler:*:*:schedule/default/claim-timeout-*"],
+  })
+);
+backend.acceptDeliveryRequest.resources.lambda.addToRolePolicy(
+  new iam.PolicyStatement({
+    actions: ["iam:PassRole"],
+    resources: [claimSchedulerRole.roleArn],
+  })
+);
+
+for (const fn of [backend.markPickedUp, backend.cancelClaim, backend.updateShelterRequest]) {
+  fn.resources.lambda.addToRolePolicy(
+    new iam.PolicyStatement({
+      actions: ["scheduler:DeleteSchedule"],
+      resources: ["arn:aws:scheduler:*:*:schedule/default/claim-timeout-*"],
+    })
+  );
+}
