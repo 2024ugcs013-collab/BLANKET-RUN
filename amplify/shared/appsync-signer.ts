@@ -13,7 +13,7 @@ export async function publishAppSyncEvent(channel: string, payload: unknown) {
 
   const signer = new SignatureV4({
     credentials: defaultProvider(),
-    region: process.env.AWS_REGION || "ap-southeast-2",
+    region: process.env.AWS_REGION || "ap-south-1",
     service: "appsync",
     sha256: Sha256,
   });
