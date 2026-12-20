@@ -35,7 +35,7 @@ const ROLE_NAV: Record<UserRole, NavItem[]> = {
     { href: "/admin/hubs", label: "Hubs" },
     { href: "/admin/queue", label: "CPQ Queue" },
     { href: "/admin/stock", label: "Stock Ledger" },
-    { href: "/admin/logs", label: "Dispatch Logs" },
+    { href: "/admin/logs", label: "Activity Logs" },
     { href: "/admin/users", label: "Users" },
   ],
 };
@@ -192,7 +192,13 @@ export default function AppShellLayout({
       </header>
 
       {/* Main Content */}
-      <main className="relative z-20 mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      <main
+        className={
+          isAdminOverview
+            ? "page-surface w-full flex-1 p-0"
+            : "page-surface page-surface-glass mx-auto my-5 w-full max-w-6xl flex-1 rounded-3xl border border-white/20 bg-slate-900/50 px-4 py-5 shadow-xl backdrop-blur-2xl sm:my-7 sm:px-6 sm:py-7"
+        }
+      >
         {children}
       </main>
 

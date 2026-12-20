@@ -3,8 +3,10 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { apiClient } from "@/lib/amplify-client";
+import { DELHI_CENTER } from "@/lib/constants";
 import {
   formatCountdown,
+  formatDistanceKm,
   formatIstDateTime,
   formatItemsSummary,
 } from "@/lib/format";
@@ -17,7 +19,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { CardSkeleton } from "@/components/ui/Skeleton";
-import type { VolunteerTasksData } from "@/types/api";
+import type { NearbyItem, NearbyPickupRequest, VolunteerTasksData } from "@/types/api";
 
 function VolunteerDashboardContent() {
   const { user } = useAuthRole();
@@ -43,6 +45,41 @@ function VolunteerDashboardContent() {
   const volunteer = data?.volunteer;
   const pickups = data?.pickups ?? [];
   const claims = data?.claims ?? [];
+
+  const lookupLat =
+    locationTracker.lastCoords?.live_lat ??
+    volunteer?.live_lat ??
+    DELHI_CENTER.lat;
+  const lookupLng =
+    locationTracker.lastCoords?.live_long ??
+    volunteer?.live_long ??
+    DELHI_CENTER.lng;
+
+  const nearbyFetcher = useCallback(async () => {
+    return apiClient.listNearby({
+      lat: lookupLat,
+      lng: lookupLng,
+      prefix: "PICKUP#",
+      radiusKm: 35,
+    });
+  }, [lookupLat, lookupLng]);
+
+  const {
+    data: nearbyPickups = [],
+    refresh: refreshUrgent,
+  } = useRealtimeChannel<NearbyItem[]>(
+    user?.sub ? ("geo:urgent:open" as const) : null,
+    nearbyFetcher,
+    { enabled: Boolean(user?.sub), initialData: [] }
+  );
+
+  const urgentPickups = nearbyPickups.filter(
+    (item): item is NearbyPickupRequest =>
+      item.entityType === "PickupRequest" &&
+      item.status === "OPEN" &&
+      Boolean(item.isEscalated) &&
+      (!item.slotEndAt || Date.parse(item.slotEndAt) > nowMs)
+  );
 
   const activePickups = pickups.filter((p) =>
     ["ACCEPTED", "AWAITING_OTP", "CONFIRMED"].includes(p.status)
@@ -72,7 +109,10 @@ function VolunteerDashboardContent() {
             variant="outline"
             size="sm"
             loading={refreshing}
-            onClick={() => void refresh()}
+            onClick={() => {
+              void refresh();
+              void refreshUrgent();
+            }}
           >
             Refresh
           </Button>
@@ -185,6 +225,67 @@ function VolunteerDashboardContent() {
 
       {error && <Alert tone="error">{error}</Alert>}
 
+      {urgentPickups.length > 0 && (
+        <section className="space-y-3 rounded-2xl border border-[#FCA5A5] bg-[#FEF2F2]/70 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-extrabold uppercase tracking-wider text-[#B91C1C]">
+                Urgent Pickup Queue · Within 18 Hours
+              </p>
+              <h2 className="text-base sm:text-lg font-extrabold text-[#0F2C2E]">
+                Raised Donor Pickups ({urgentPickups.length})
+              </h2>
+            </div>
+            <Link
+              href="/volunteer/discover?tab=PICKUP"
+              className="text-xs font-bold text-[#B91C1C] hover:underline"
+            >
+              View all open pickups →
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {urgentPickups.map((pickup) => (
+              <Link
+                key={pickup.pickupId}
+                href={`/volunteer/pickups/${pickup.pickupId}?donorId=${encodeURIComponent(pickup.donorId)}`}
+                className="block"
+              >
+                <Card className="border-[#FCA5A5] hover:border-[#B91C1C] transition-colors">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-full border border-[#FCA5A5] bg-[#FEF2F2] px-2 py-0.5 text-[11px] font-extrabold text-[#B91C1C]">
+                          Urgent · Within 18h
+                        </span>
+                        <span className="text-sm font-bold text-[#0F2C2E]">
+                          {formatItemsSummary(pickup.items)}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#5B6472] truncate">
+                        {pickup.pickupAddress}
+                      </p>
+                      {pickup.availabilitySlot && (
+                        <p className="text-xs font-semibold text-[#C2410C]">
+                          Meetup: {pickup.availabilitySlot}
+                        </p>
+                      )}
+                      <p className="text-[11px] text-[#64748B]">
+                        {formatDistanceKm(pickup.distanceKm)} away · Hub{" "}
+                        {pickup.collectionPointId}
+                      </p>
+                    </div>
+                    <span className="text-xs font-bold text-[#B91C1C] shrink-0">
+                      Accept →
+                    </span>
+                  </div>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       {loading ? (
         <div className="space-y-3">
           <CardSkeleton lines={3} />
@@ -230,6 +331,12 @@ function VolunteerDashboardContent() {
                           {pickup.pickupAddress}
                         </p>
                         <p className="text-[11px] text-[#52677C]">
+                        {pickup.availabilitySlot && (
+                          <p className="text-xs font-semibold text-[#0F3D3E]">
+                            Donor available: {pickup.availabilitySlot}
+                          </p>
+                        )}
+                        <p className="text-[11px] text-[#64748B]">
                           Hub {pickup.collectionPointId} · Updated{" "}
                           {formatIstDateTime(pickup.updatedAt)}
                         </p>

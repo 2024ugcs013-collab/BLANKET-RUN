@@ -244,13 +244,13 @@ function LoginForm() {
                   ? "Verify Your Email"
                   : `Sign in to ${APP_NAME}`}
             </CardTitle>
-            <CardDescription>
-              {needsNewPassword
-                ? `Create a permanent password for ${email.trim().toLowerCase()} before continuing.`
-                : needsConfirmEmail
-                  ? `Enter the verification code sent to ${email.trim().toLowerCase()}.`
-                  : "Sign in with your Donor, Volunteer, Night Shelter, or Hub Admin credentials."}
-            </CardDescription>
+            {(needsNewPassword || needsConfirmEmail) && (
+              <CardDescription>
+                {needsNewPassword
+                  ? `Create a permanent password for ${email.trim().toLowerCase()} before continuing.`
+                  : `Enter the verification code sent to ${email.trim().toLowerCase()}.`}
+              </CardDescription>
+            )}
           </div>
         </CardHeader>
 

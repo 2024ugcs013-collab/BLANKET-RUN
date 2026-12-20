@@ -31,6 +31,7 @@ import { streamPublisher } from "./functions/stream-publisher/resource";
 import { publishEvent } from "./functions/publish-event/resource";
 import { adminRegisterUser } from "./functions/admin-register-user/resource";
 import { listManagedUsers } from "./functions/list-managed-users/resource";
+import { escalatePendingPickups } from "./functions/escalate-pending-pickups/resource";
 
 const backend = defineBackend({
   auth,
@@ -57,6 +58,7 @@ const backend = defineBackend({
   publishEvent,
   adminRegisterUser,
   listManagedUsers,
+  escalatePendingPickups,
 });
 
 const stack = backend.createStack("BlanketRunStack");
@@ -117,6 +119,7 @@ const allFunctions = [
   backend.streamPublisher,
   backend.adminRegisterUser,
   backend.listManagedUsers,
+  backend.escalatePendingPickups,
 ];
 
 backend.sendOtp.resources.lambda.addToRolePolicy(

@@ -96,7 +96,7 @@ function AdminOverviewContent() {
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/15 bg-slate-950/30 p-2 backdrop-blur-xl">
           {hubOptions.length > 0 && (
             <div className="w-64">
               <Select
@@ -104,12 +104,13 @@ function AdminOverviewContent() {
                 value={cpId}
                 onChange={(e) => setCpId(e.target.value)}
                 options={hubOptions}
+                className="!border-white/15 !bg-white/10 !text-white"
               />
             </div>
           )}
           <Link href="/admin/hubs">
             <Button variant="primary" size="sm">
-              + Add Collection Point
+              + Add Hub
             </Button>
           </Link>
           {cpId && (
@@ -117,6 +118,7 @@ function AdminOverviewContent() {
               variant="outline"
               size="sm"
               loading={stockRefreshing}
+              className="!border-white/20 !bg-white/10 !text-white hover:!bg-white/20"
               onClick={() => {
                 void refreshStock();
                 void refreshQueue();
@@ -135,10 +137,10 @@ function AdminOverviewContent() {
           </p>
           <div className="flex flex-wrap justify-center gap-2 pt-1">
             <Link href="/admin/hubs">
-              <Button variant="primary">+ Add Collection Point</Button>
+              <Button variant="primary">+ Add Hub</Button>
             </Link>
             <Link href="/admin/users">
-              <Button variant="secondary">Register Volunteer / Shelter</Button>
+              <Button variant="secondary">Manage Users</Button>
             </Link>
           </div>
         </Card>
@@ -180,7 +182,11 @@ function AdminOverviewContent() {
         </Card>
       </div>
 
-      {stockError && <Alert tone="error">{stockError}</Alert>}
+      {stockError && (
+        <Alert tone="error" className="mx-auto max-w-[1440px]">
+          {stockError}
+        </Alert>
+      )}
 
       {/* Per-item Live Stock Cards */}
       <section className="space-y-4">
@@ -190,8 +196,12 @@ function AdminOverviewContent() {
           </h2>
           <div className="flex flex-wrap gap-2">
             <Link href={`/admin/stock?cp=${encodeURIComponent(cpId)}`}>
-              <Button size="sm" variant="outline">
-                Full Stock Ledger
+              <Button
+                size="sm"
+                variant="outline"
+                className="!border-white/20 !bg-white/10 !text-white hover:!bg-white/20"
+              >
+                Stock Ledger
               </Button>
             </Link>
             <Link href={`/admin/queue?cp=${encodeURIComponent(cpId)}`}>
@@ -212,7 +222,10 @@ function AdminOverviewContent() {
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {stockList.map((stock) => (
-              <StockSummaryCard key={stock.itemType} stock={stock} />
+              <StockSummaryCard
+                key={stock.itemType}
+                stock={stock}
+              />
             ))}
           </div>
         )}

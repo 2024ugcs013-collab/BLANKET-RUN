@@ -9,7 +9,7 @@ import {
   OTP_CONFIG,
 } from "@/lib/constants";
 import { DomainClientError } from "@/lib/auth-helpers";
-import { sanitizeItemMap, sumItems, toIstDateInput } from "@/lib/format";
+import { formatIstDate, sanitizeItemMap, sumItems, toIstDateInput } from "@/lib/format";
 import type {
   AcceptDeliveryRequestInput,
   AcceptPickupRequestInput,
@@ -63,13 +63,46 @@ import type {
   UpsertProfileInput,
   UserRole,
   VerifyDeliveryOtpInput,
+  VerifyDeliveryOtpResult,
   VerifyPickupOtpInput,
+  VerifyPickupOtpResult,
   Volunteer,
   VolunteerTasksData,
 } from "@/types/api";
 
 const STORAGE_KEY = "sheltersync_mock_db_v1";
 const MOCK_ROLE_KEY = "sheltersync_mock_role_v1";
+const ESCALATION_WINDOW_MS = 18 * 60 * 60 * 1000;
+
+function isWithinEscalationWindow(
+  slotStartAt?: string,
+  slotEndAt?: string,
+  nowMs: number = Date.now()
+): boolean {
+  if (!slotStartAt) return false;
+  const startMs = Date.parse(slotStartAt);
+  const endMs = slotEndAt ? Date.parse(slotEndAt) : startMs + 2 * 60 * 60 * 1000;
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return false;
+  return startMs <= nowMs + ESCALATION_WINDOW_MS && endMs > nowMs;
+}
+
+function escalateMockPendingPickups(db: MockDb, nowMs: number = Date.now()): void {
+  const nowIso = new Date(nowMs).toISOString();
+  let changed = false;
+  for (const p of Object.values(db.pickups)) {
+    if (
+      p.status === "OPEN" &&
+      !p.escalatedAt &&
+      isWithinEscalationWindow(p.slotStartAt, p.slotEndAt, nowMs)
+    ) {
+      p.isEscalated = true;
+      p.escalatedAt = nowIso;
+      p.updatedAt = nowIso;
+      changed = true;
+    }
+  }
+  if (changed) saveDb(db);
+}
 
 interface InternalOtpRecord {
   otp: string;
@@ -188,7 +221,9 @@ function createSeedDb(): MockDb {
   const isoAgo = (mins: number) =>
     new Date(nowMs - mins * 60_000).toISOString();
   const todayDay = toIstDateInput(new Date(nowMs));
+  const todayLabel = formatIstDate(new Date(nowMs));
   const yesterdayIso = new Date(nowMs - 24 * 60 * 60_000).toISOString();
+  const yesterdayLabel = formatIstDate(yesterdayIso);
 
   const cp1: CollectionPoint = {
     collectionPointId: "cp_01J9A",
@@ -304,6 +339,7 @@ function createSeedDb(): MockDb {
     totalItems: 10,
     itemsHash: stablePayloadHash({ BLANKET: 6, JACKET: 4 }),
     pickupAddress: "B-14, Saket, New Delhi 110017",
+    availabilitySlot: `${todayLabel} · 4:00 PM – 6:00 PM IST`,
     lat: 28.5245,
     lng: 77.2066,
     geohash5: encodeGeohash(28.5245, 77.2066, 5),
@@ -321,6 +357,11 @@ function createSeedDb(): MockDb {
     items: { SWEATER: 8, SOCKS: 12 },
     totalItems: 20,
     pickupAddress: "C-22, Hauz Khas Enclave, New Delhi 110016",
+    availabilitySlot: `${todayLabel} · 6:00 PM – 8:00 PM IST`,
+    slotStartAt: new Date(nowMs + 4 * 60 * 60_000).toISOString(),
+    slotEndAt: new Date(nowMs + 6 * 60 * 60_000).toISOString(),
+    isEscalated: true,
+    escalatedAt: isoAgo(25),
     lat: 28.5494,
     lng: 77.2001,
     geohash5: encodeGeohash(28.5494, 77.2001, 5),
@@ -338,6 +379,7 @@ function createSeedDb(): MockDb {
     totalItems: 10,
     itemsHash: stablePayloadHash({ BLANKET: 10 }),
     pickupAddress: "Block A, Lajpat Nagar II, New Delhi 110024",
+    availabilitySlot: `${todayLabel} · 2:00 PM – 4:00 PM IST`,
     lat: 28.5677,
     lng: 77.2433,
     geohash5: encodeGeohash(28.5677, 77.2433, 5),
@@ -356,6 +398,7 @@ function createSeedDb(): MockDb {
     items: { BLANKET: 5, SWEATER: 5 },
     totalItems: 10,
     pickupAddress: "B-14, Saket, New Delhi 110017",
+    availabilitySlot: `${yesterdayLabel} · 10:00 AM – 12:00 PM IST`,
     lat: 28.5245,
     lng: 77.2066,
     geohash5: encodeGeohash(28.5245, 77.2066, 5),
@@ -761,18 +804,18 @@ export const mockApi = {
   async getAdminLogsByDay(input: GetAdminLogsByDayInput): Promise<AdminLog[]> {
     const db = loadDb();
     return db.logs
-      .filter((log) => toIstDateInput(new Date(log.deliveredAt)) === input.date)
-      .sort((a, b) => b.deliveredAt.localeCompare(a.deliveredAt));
+      .filter((log) => toIstDateInput(new Date(log.verifiedAt || log.deliveredAt)) === input.date)
+      .sort((a, b) => (b.verifiedAt || b.deliveredAt).localeCompare(a.verifiedAt || a.deliveredAt));
   },
 
   async getAdminLogsRange(input: GetAdminLogsRangeInput): Promise<AdminLog[]> {
     const db = loadDb();
     return db.logs
       .filter((log) => {
-        const day = toIstDateInput(new Date(log.deliveredAt));
+        const day = toIstDateInput(new Date(log.verifiedAt || log.deliveredAt));
         return day >= input.startDate && day <= input.endDate;
       })
-      .sort((a, b) => b.deliveredAt.localeCompare(a.deliveredAt));
+      .sort((a, b) => (b.verifiedAt || b.deliveredAt).localeCompare(a.verifiedAt || a.deliveredAt));
   },
 
   async listNearby(input: ListNearbyInput): Promise<NearbyItem[]> {
@@ -792,6 +835,11 @@ export const mockApi = {
     }
 
     if (input.prefix === "PICKUP#") {
+      const nowMs = Date.now();
+      escalateMockPendingPickups(db, nowMs);
+      const isActivelyRaised = (p: PickupRequest) =>
+        Boolean(p.isEscalated) &&
+        (!p.slotEndAt || Date.parse(p.slotEndAt) > nowMs);
       return Object.values(db.pickups)
         .filter((p) => p.status === "OPEN")
         .map((p) => ({
@@ -800,7 +848,12 @@ export const mockApi = {
           distanceKm: haversineKm(input.lat, input.lng, p.lat, p.lng),
         }))
         .filter((item) => item.distanceKm <= radiusKm)
-        .sort((a, b) => a.distanceKm - b.distanceKm);
+        .sort((a, b) => {
+          const urgDiff =
+            (isActivelyRaised(b) ? 1 : 0) - (isActivelyRaised(a) ? 1 : 0);
+          if (urgDiff !== 0) return urgDiff;
+          return a.distanceKm - b.distanceKm;
+        });
     }
 
     return Object.values(db.requests)
@@ -962,6 +1015,10 @@ export const mockApi = {
     const otp = String(Math.floor(100000 + Math.random() * 900000));
     const expiresAt = nowMs + 24 * 60 * 60 * 1000;
     const payloadHash = stablePayloadHash(cleaned);
+    const availabilitySlot = input.availabilitySlot?.trim() || undefined;
+    const slotStartAt = input.slotStartAt?.trim() || undefined;
+    const slotEndAt = input.slotEndAt?.trim() || undefined;
+    const shouldEscalate = isWithinEscalationWindow(slotStartAt, slotEndAt, nowMs);
     const item: PickupRequest = {
       pickupId,
       donorId,
@@ -969,6 +1026,10 @@ export const mockApi = {
       items: cleaned,
       totalItems,
       pickupAddress: input.pickupAddress,
+      ...(availabilitySlot ? { availabilitySlot } : {}),
+      ...(slotStartAt ? { slotStartAt } : {}),
+      ...(slotEndAt ? { slotEndAt } : {}),
+      ...(shouldEscalate ? { isEscalated: true, escalatedAt: now } : {}),
       lat: input.lat,
       lng: input.lng,
       geohash5: encodeGeohash(input.lat, input.lng, 5),
@@ -1199,15 +1260,18 @@ export const mockApi = {
     };
   },
 
-  async verifyPickupOtp(input: VerifyPickupOtpInput) {
+  async verifyPickupOtp(input: VerifyPickupOtpInput): Promise<VerifyPickupOtpResult> {
     const db = loadDb();
-    const cached = readIdem<PickupRequest>(db, "VERIFY_PICKUP", input.idempotencyKey);
-    if (cached) return db.pickups[cached.pickupId] ?? cached;
+    const cached = readIdem<VerifyPickupOtpResult>(db, "VERIFY_PICKUP", input.idempotencyKey);
+    if (cached) return { ...cached, replayed: true };
 
     const volId = activeActor().sub;
     const pickup = db.pickups[input.pickupId];
     if (!pickup) throw new DomainClientError("PICKUP_NOT_FOUND");
-    if (pickup.volunteerId !== volId || pickup.status !== "AWAITING_OTP") {
+    if (
+      pickup.volunteerId !== volId ||
+      (pickup.status !== "ACCEPTED" && pickup.status !== "AWAITING_OTP")
+    ) {
       throw new DomainClientError("OTP_EXPIRED_USED_OR_LOCKED");
     }
 
@@ -1231,11 +1295,8 @@ export const mockApi = {
     }
 
     const now = new Date().toISOString();
-    pickup.status = "CONFIRMED";
-    pickup.confirmedAt = now;
-    pickup.updatedAt = now;
-
-    const items = pickup.items;
+    const items = { ...pickup.items };
+    const totalUnits = sumItems(items);
     for (const [itemType, qty] of Object.entries(items)) {
       const stockKey = `${pickup.collectionPointId}#${itemType}`;
       const existing = db.stocks[stockKey] || {
@@ -1253,11 +1314,50 @@ export const mockApi = {
       db.stocks[stockKey] = existing;
     }
 
+    const vol = db.volunteers[volId];
+    if (vol && vol.activePickups > 0) {
+      vol.activePickups -= 1;
+      vol.updatedAt = now;
+    }
+
+    const cp = db.collectionPoints[pickup.collectionPointId];
+    const adminLog: AdminLog = {
+      logType: "PICKUP_VERIFIED",
+      status: "VERIFIED",
+      refId: pickup.pickupId,
+      pickupId: pickup.pickupId,
+      donorId: pickup.donorId,
+      pickupAddress: pickup.pickupAddress,
+      ...(pickup.availabilitySlot ? { availabilitySlot: pickup.availabilitySlot } : {}),
+      lat: pickup.lat,
+      lng: pickup.lng,
+      volunteerId: volId,
+      collectionPointId: pickup.collectionPointId,
+      collectionPointName: cp?.name ?? pickup.collectionPointId,
+      items,
+      totalUnits,
+      otpVerified: true,
+      requestCreatedAt: pickup.createdAt,
+      ...(pickup.acceptedAt ? { acceptedAt: pickup.acceptedAt } : {}),
+      verifiedAt: now,
+      deliveredAt: now,
+    };
+    db.logs.unshift(adminLog);
+
+    delete db.pickups[input.pickupId];
     delete db.internalOtps[otpKey];
     delete db.demoOtps[otpKey];
-    writeIdem(db, "VERIFY_PICKUP", input.idempotencyKey, pickup);
+
+    const res: VerifyPickupOtpResult = {
+      pickupId: pickup.pickupId,
+      status: "VERIFIED",
+      deleted: true,
+      items,
+      adminLog,
+    };
+    writeIdem(db, "VERIFY_PICKUP", input.idempotencyKey, res);
     saveDb(db);
-    return pickup;
+    return res;
   },
 
   async confirmDropOff(input: ConfirmDropOffInput) {
@@ -1383,9 +1483,9 @@ export const mockApi = {
     return { claimId: claim.claimId, status: "PICKED_UP" };
   },
 
-  async verifyDeliveryOtp(input: VerifyDeliveryOtpInput) {
+  async verifyDeliveryOtp(input: VerifyDeliveryOtpInput): Promise<VerifyDeliveryOtpResult> {
     const db = loadDb();
-    const cached = readIdem<{ claimId: string; status: string; adminLog: AdminLog }>(
+    const cached = readIdem<VerifyDeliveryOtpResult>(
       db,
       "VERIFY_DELIVERY",
       input.idempotencyKey
@@ -1451,26 +1551,38 @@ export const mockApi = {
       vol.updatedAt = nowIso;
     }
 
-    claim.status = "DELIVERED";
-    claim.deliveredAt = nowIso;
-    claim.updatedAt = nowIso;
-
     const adminLog: AdminLog = {
+      logType: "DELIVERY_VERIFIED",
+      status: "VERIFIED",
+      refId: claim.claimId,
       claimId: claim.claimId,
       requestId: claim.requestId,
       shelterId: claim.shelterId,
       shelterName: claim.snapshot.shelterName,
       volunteerId: volId,
       collectionPointId: claim.collectionPointId,
-      items: claim.items,
+      collectionPointName: claim.snapshot.collectionPointName,
+      urgency: claim.snapshot.urgency,
+      items: { ...claim.items },
       totalUnits: claim.totalUnits,
+      otpVerified: true,
+      requestCreatedAt: claim.createdAt,
+      ...(claim.pickedUpAt ? { pickedUpAt: claim.pickedUpAt } : {}),
+      verifiedAt: nowIso,
       deliveredAt: nowIso,
     };
     db.logs.unshift(adminLog);
 
+    delete db.claims[input.claimId];
     delete db.internalOtps[otpKey];
     delete db.demoOtps[otpKey];
-    const res = { claimId: claim.claimId, status: "DELIVERED", adminLog };
+    const res: VerifyDeliveryOtpResult = {
+      claimId: claim.claimId,
+      status: "VERIFIED",
+      deleted: true,
+      items: { ...claim.items },
+      adminLog,
+    };
     writeIdem(db, "VERIFY_DELIVERY", input.idempotencyKey, res);
     saveDb(db);
     return res;

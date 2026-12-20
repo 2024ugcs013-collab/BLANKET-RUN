@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -64,9 +64,7 @@ const MARQUEE_TOP = [
 
 const MARQUEE_BOTTOM = [
   "Doorstep Pickups",
-  "Nearby Matching",
   "Night Shelters",
-  "Verified Codes",
   "Community Hubs",
   "Winter Relief",
 ];
@@ -384,7 +382,7 @@ export default function LandingPage() {
                     }
                     onClick={() => handleQuickDemo(r)}
                   >
-                    Enter as {r}
+                    {r}
                   </Button>
                 )
               )}
@@ -393,7 +391,6 @@ export default function LandingPage() {
         </section>
       )}
 
-      {/* Community Roles + Quote Banner over continuous snowy forest & snowfall */}
       <main className="relative z-20 flex-1">
         <div className="relative z-10 mx-auto w-full max-w-6xl space-y-8 sm:space-y-10 px-4 py-10 sm:px-6 sm:py-12">
           <RevealOnScroll>

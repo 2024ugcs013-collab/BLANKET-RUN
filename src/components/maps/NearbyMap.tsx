@@ -134,6 +134,10 @@ export function NearbyMap({
               {items.map((item) => {
                 const key = getItemKey(item);
                 const active = activeId === key;
+                const isRaisedPickup =
+                  item.entityType === "PickupRequest" &&
+                  Boolean(item.isEscalated) &&
+                  (!item.slotEndAt || Date.parse(item.slotEndAt) > Date.now());
 
                 return (
                   <div
@@ -161,6 +165,11 @@ export function NearbyMap({
                             Hub
                           </span>
                         )}
+                        {isRaisedPickup && (
+                          <span className="rounded-full border border-[#FCA5A5] bg-[#FEF2F2] px-2 py-0.5 text-[10px] font-extrabold text-[#B91C1C]">
+                            Urgent · Within 18h
+                          </span>
+                        )}
                         {item.entityType === "PickupRequest" && (
                           <StatusBadge kind="pickup" value={item.status} />
                         )}
@@ -178,6 +187,14 @@ export function NearbyMap({
                       </p>
 
                       <p className="text-[11px] font-medium text-[#102D49] tabular-nums">
+                      {item.entityType === "PickupRequest" &&
+                        item.availabilitySlot && (
+                          <p className="text-[11px] font-semibold text-[#C2410C]">
+                            Donor available: {item.availabilitySlot}
+                          </p>
+                        )}
+
+                      <p className="text-[11px] font-semibold text-[#0F3D3E]">
                         {formatDistanceKm(item.distanceKm)} away
                       </p>
                     </div>

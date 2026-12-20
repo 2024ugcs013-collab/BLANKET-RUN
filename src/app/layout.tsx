@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { connection } from "next/server";
 import { AmplifyProvider } from "@/components/auth/AmplifyProvider";
 import { getAmplifyOutputsConfig } from "@/lib/amplify-server";
+import { SiteEffects } from "@/components/ui/SiteEffects";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -20,7 +21,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html lang="en">
       <body className="min-h-screen bg-[#F8FBFF] text-[#102D49] antialiased">
         <AmplifyProvider initialConfig={initialConfig}>
-          {children}
+          <SiteEffects />
+          <div className="relative min-h-screen">{children}</div>
         </AmplifyProvider>
       </body>
     </html>

@@ -22,7 +22,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Modal } from "@/components/ui/Modal";
 import { CardSkeleton } from "@/components/ui/Skeleton";
-import type { Claim } from "@/types/api";
+import type { Claim, VerifyDeliveryOtpResult } from "@/types/api";
 
 function VolunteerClaimDetailContent() {
   const params = useParams<{ id: string }>();
@@ -42,6 +42,7 @@ function VolunteerClaimDetailContent() {
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [verifiedResult, setVerifiedResult] = useState<VerifyDeliveryOtpResult | null>(null);
 
   useEffect(() => {
     try {
@@ -79,7 +80,7 @@ function VolunteerClaimDetailContent() {
   } = useRealtimeChannel<Claim | null>(
     claimId ? (`claim:${claimId}` as const) : null,
     fetcher,
-    { enabled: Boolean(claimId) }
+    { enabled: Boolean(claimId) && !verifiedResult }
   );
 
   useEffect(() => {
@@ -162,10 +163,10 @@ function VolunteerClaimDetailContent() {
       } catch {
         // ignore
       }
+      setVerifiedResult(res);
       setActionNotice(
-        "Delivery verified! Stock dispatched and shelter request updated."
+        "Delivery verified! Stock dispatched, all details logged for Admin, and active claim removed."
       );
-      await refresh();
     } else if (verifyDeliveryMutation.domainError?.code === "OTP_MISMATCH") {
       setAttemptsRemaining((a) => {
         const next = Math.max(0, a - 1);
@@ -198,6 +199,88 @@ function VolunteerClaimDetailContent() {
       await refresh();
     }
   };
+
+  if (verifiedResult) {
+    const log = verifiedResult.adminLog;
+    return (
+      <div className="max-w-2xl mx-auto space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <Link
+              href="/volunteer"
+              className="text-xs font-bold text-[#0F3D3E] hover:underline"
+            >
+              ← Back to Volunteer Tasks
+            </Link>
+            <h1 className="mt-1 text-xl sm:text-2xl font-extrabold text-[#0F2C2E]">
+              Delivery Claim #{verifiedResult.claimId}
+            </h1>
+          </div>
+          <span className="rounded-full bg-[#DCFCE7] px-3 py-1 text-xs font-extrabold text-[#166534]">
+            VERIFIED & LOGGED
+          </span>
+        </div>
+
+        <Alert tone="success" title="Delivery Verified & Claim Completed">
+          The shelter delivery OTP was verified. Stock has been dispatched, all
+          delivery details have been recorded in the Admin Activity Logger, and
+          this active claim has been removed.
+        </Alert>
+
+        <Card>
+          <CardHeader>
+            <div>
+              <CardTitle>Logged Delivery Summary</CardTitle>
+              <CardDescription>
+                {log?.verifiedAt || log?.deliveredAt
+                  ? `Verified at ${formatIstDateTime(log.verifiedAt || log.deliveredAt)}`
+                  : "Saved in Admin Logs"}
+              </CardDescription>
+            </div>
+          </CardHeader>
+
+          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm">
+            <div>
+              <dt className="text-xs font-semibold text-[#64748B]">Claim ID</dt>
+              <dd className="mt-0.5 font-bold text-[#0F2C2E]">
+                {verifiedResult.claimId}
+              </dd>
+            </div>
+            {log?.shelterName && (
+              <div>
+                <dt className="text-xs font-semibold text-[#64748B]">Shelter</dt>
+                <dd className="mt-0.5 font-bold text-[#0F2C2E]">
+                  {log.shelterName}
+                </dd>
+              </div>
+            )}
+            <div>
+              <dt className="text-xs font-semibold text-[#64748B]">Delivered Items</dt>
+              <dd className="mt-0.5 font-bold text-[#0F2C2E]">
+                {formatItemsSummary(log?.items || verifiedResult.items || {})}
+              </dd>
+            </div>
+            {typeof log?.totalUnits === "number" && (
+              <div>
+                <dt className="text-xs font-semibold text-[#64748B]">Total Units</dt>
+                <dd className="mt-0.5 font-extrabold text-[#15803D] tabular-nums">
+                  {log.totalUnits}
+                </dd>
+              </div>
+            )}
+          </dl>
+
+          <div className="mt-5 pt-4 border-t border-[#F0EAE0]">
+            <Link href="/volunteer">
+              <Button variant="primary" fullWidth>
+                Back to My Tasks
+              </Button>
+            </Link>
+          </div>
+        </Card>
+      </div>
+    );
+  }
 
   if (loading) {
     return (
@@ -394,7 +477,7 @@ function VolunteerClaimDetailContent() {
             disabled={otpValue.trim().length !== OTP_CONFIG.length}
             onClick={() => void handleVerifyDeliveryOtp()}
           >
-            Verify Delivery OTP & Complete Run
+            Verify OTP, Log & Complete Delivery
           </Button>
         </Card>
       )}
