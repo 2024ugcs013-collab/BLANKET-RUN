@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { apiClient } from "@/lib/amplify-client";
+import { parseDomainError } from "@/lib/auth-helpers";
 import { DELHI_CENTER } from "@/lib/constants";
 import {
   formatCountdown,
@@ -18,12 +19,17 @@ import { StatusBadge } from "@/components/status/StatusBadge";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { Modal } from "@/components/ui/Modal";
 import { CardSkeleton } from "@/components/ui/Skeleton";
-import type { NearbyItem, NearbyPickupRequest, VolunteerTasksData } from "@/types/api";
+import type { Claim, NearbyItem, NearbyPickupRequest, VolunteerTasksData } from "@/types/api";
 
 function VolunteerDashboardContent() {
   const { user } = useAuthRole();
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [departureClaim, setDepartureClaim] = useState<Claim | null>(null);
+  const [markingDeparture, setMarkingDeparture] = useState(false);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const locationTracker = useVolunteerLocationTracker();
 
   const fetcher = useCallback(async () => {
@@ -90,6 +96,25 @@ function VolunteerDashboardContent() {
   const pastItemsCount =
     pickups.filter((p) => p.status === "DROPPED_OFF").length +
     claims.filter((c) => c.status === "DELIVERED").length;
+
+  const handleConfirmDeparture = async () => {
+    if (!departureClaim) return;
+    setMarkingDeparture(true);
+    setActionError(null);
+    setActionNotice(null);
+    try {
+      await apiClient.markPickedUp({ claimId: departureClaim.claimId });
+      setActionNotice(
+        `Marked departed from ${departureClaim.snapshot.collectionPointName} for ${departureClaim.snapshot.shelterName}. The shelter is now restricted to decrease-only mid-route changes.`
+      );
+      setDepartureClaim(null);
+      await refresh();
+    } catch (err) {
+      setActionError(parseDomainError(err).message);
+    } finally {
+      setMarkingDeparture(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -191,7 +216,10 @@ function VolunteerDashboardContent() {
         </Button>
       </Card>
 
-      {error && <Alert tone="error">{error}</Alert>}
+      {actionNotice && <Alert tone="success">{actionNotice}</Alert>}
+      {(error || actionError) && (
+        <Alert tone="error">{error || actionError}</Alert>
+      )}
 
       {urgentPickups.length > 0 && (
         <section className="space-y-3 rounded-2xl border border-[#FCA5A5] bg-[#FEF2F2]/70 p-4">
@@ -340,12 +368,14 @@ function VolunteerDashboardContent() {
               activeClaims.map((claim) => {
                 const cd = formatCountdown(claim.claimExpiresAt * 1000, nowMs);
                 return (
-                  <Link
+                  <Card
                     key={claim.claimId}
-                    href={`/volunteer/claims/${claim.claimId}`}
-                    className="block group"
+                    className="transition-all hover:border-[#102D49]/45 hover:shadow-[0_6px_20px_-8px_rgba(16,45,73,0.12)]"
                   >
-                    <Card className="transition-all group-hover:border-[#102D49]/45 group-hover:shadow-[0_6px_20px_-8px_rgba(16,45,73,0.12)]">
+                    <Link
+                      href={`/volunteer/claims/${claim.claimId}`}
+                      className="block group"
+                    >
                       <div className="flex items-start justify-between gap-3">
                         <div className="space-y-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
@@ -374,14 +404,90 @@ function VolunteerDashboardContent() {
                           Manage →
                         </span>
                       </div>
-                    </Card>
-                  </Link>
+                    </Link>
+
+                    {claim.status === "CLAIMED" && (
+                      <div className="mt-3 border-t border-[#EDF4FA] pt-2.5">
+                        <label className="inline-flex items-center gap-2 rounded-lg border border-[#C6DAEB] bg-[#F8FBFF] px-2.5 py-1.5 text-[11px] font-medium text-[#102D49] hover:bg-[#EDF4FA] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={false}
+                            onChange={() => {
+                              setActionError(null);
+                              setDepartureClaim(claim);
+                            }}
+                            className="h-3.5 w-3.5 rounded accent-[#102D49] cursor-pointer"
+                          />
+                          <span>
+                            Departed from collection point (locks shelter
+                            increases)
+                          </span>
+                        </label>
+                      </div>
+                    )}
+
+                    {claim.status === "PICKED_UP" && (
+                      <div className="mt-3 border-t border-[#EDF4FA] pt-2.5">
+                        <p className="inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B]/30 bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-medium text-[#92400E]">
+                          ✓ Departed · shelter decrease-only
+                        </p>
+                      </div>
+                    )}
+                  </Card>
                 );
               })
             )}
           </section>
         </div>
       )}
+
+      <Modal
+        open={Boolean(departureClaim)}
+        onClose={() => {
+          if (!markingDeparture) setDepartureClaim(null);
+        }}
+        title="Confirm Departure from Collection Point?"
+        description="This marks the items as picked up and restricts the shelter from increasing their requested needs mid-delivery."
+        footer={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={markingDeparture}
+              onClick={() => setDepartureClaim(null)}
+            >
+              Not Yet
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              loading={markingDeparture}
+              onClick={() => void handleConfirmDeparture()}
+            >
+              Confirm Departed
+            </Button>
+          </>
+        }
+      >
+        {departureClaim && (
+          <p className="text-sm text-[#52677C]">
+            Confirm that you have departed from{" "}
+            <strong className="text-[#102D49]">
+              {departureClaim.snapshot.collectionPointName}
+            </strong>{" "}
+            with{" "}
+            <strong className="text-[#102D49]">
+              {formatItemsSummary(departureClaim.items)}
+            </strong>{" "}
+            for{" "}
+            <strong className="text-[#102D49]">
+              {departureClaim.snapshot.shelterName}
+            </strong>
+            . After this, the shelter can only decrease quantities — increasing
+            needs will be locked.
+          </p>
+        )}
+      </Modal>
     </div>
   );
 }
