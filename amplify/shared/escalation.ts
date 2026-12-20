@@ -38,6 +38,25 @@ export function isPickupWithinActivationWindow(
 
 export const isPickupWithinEscalationWindow = isPickupWithinActivationWindow;
 
+export function isPickupWindowExpired(
+  slotStartAt?: string | null,
+  slotEndAt?: string | null,
+  nowMs: number = Date.now()
+): boolean {
+  if (!slotEndAt && !slotStartAt) return false;
+  const endMs = slotEndAt
+    ? Date.parse(slotEndAt)
+    : Date.parse(slotStartAt!) + DEFAULT_SLOT_DURATION_MS;
+  return Number.isFinite(endMs) && endMs <= nowMs;
+}
+
+export function buildPickupTimeoutMessage(availabilitySlot?: string | null): string {
+  const windowLabel = availabilitySlot?.trim()
+    ? `your ${availabilitySlot.trim()} window`
+    : "this pickup window";
+  return `We're really sorry—our volunteers were fully occupied during ${windowLabel} and couldn't reach you in time. Thank you so much for your kindness in donating warmth! Whenever you're ready, please choose a new date and 2-hour slot to reschedule.`;
+}
+
 export function getNextPickupRadius(currentRadiusKm: number): number | null {
   for (const step of PICKUP_RADIUS_STEPS_KM) {
     if (step > currentRadiusKm) return step;

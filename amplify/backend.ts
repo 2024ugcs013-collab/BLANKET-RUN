@@ -33,6 +33,7 @@ import { adminRegisterUser } from "./functions/admin-register-user/resource";
 import { listManagedUsers } from "./functions/list-managed-users/resource";
 import { escalatePendingPickups } from "./functions/escalate-pending-pickups/resource";
 import { expandPickupRadius } from "./functions/expand-pickup-radius/resource";
+import { reschedulePickupRequest } from "./functions/reschedule-pickup-request/resource";
 
 const backend = defineBackend({
   auth,
@@ -61,6 +62,7 @@ const backend = defineBackend({
   listManagedUsers,
   escalatePendingPickups,
   expandPickupRadius,
+  reschedulePickupRequest,
 });
 
 const stack = backend.createStack("BlanketRunStack");
@@ -123,6 +125,7 @@ const allFunctions = [
   backend.listManagedUsers,
   backend.escalatePendingPickups,
   backend.expandPickupRadius,
+  backend.reschedulePickupRequest,
 ];
 
 backend.sendOtp.resources.lambda.addToRolePolicy(

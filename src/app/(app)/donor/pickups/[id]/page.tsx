@@ -17,6 +17,12 @@ import {
 import { useAuthRole } from "@/hooks/useAuthRole";
 import { useRealtimeChannel } from "@/hooks/useRealtimeChannel";
 import { RoleGuard } from "@/components/auth/RoleGuard";
+import {
+  getDefaultPickupSlotValue,
+  PickupSlotPicker,
+  resolvePickupSlotValue,
+  type PickupSlotValue,
+} from "@/components/forms/PickupSlotPicker";
 import { StatusBadge } from "@/components/status/StatusBadge";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -34,6 +40,12 @@ function DonorPickupDetailContent() {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [rescheduleModalOpen, setRescheduleModalOpen] = useState(false);
+  const [slotValue, setSlotValue] = useState<PickupSlotValue>(() =>
+    getDefaultPickupSlotValue()
+  );
+  const [rescheduling, setRescheduling] = useState(false);
+  const [rescheduleNotice, setRescheduleNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const fetcher = useCallback(async () => {
@@ -101,6 +113,47 @@ function DonorPickupDetailContent() {
     }
   };
 
+  const openRescheduleModal = () => {
+    setSlotValue(getDefaultPickupSlotValue());
+    setActionError(null);
+    setRescheduleModalOpen(true);
+  };
+
+  const handleReschedulePickup = async () => {
+    if (!pickup) return;
+    const resolved = resolvePickupSlotValue(slotValue);
+    if (!resolved || !resolved.isValid) {
+      setActionError(
+        "Please pick an upcoming date and 2-hour meetup slot."
+      );
+      return;
+    }
+
+    setRescheduling(true);
+    setActionError(null);
+    try {
+      const updated = await apiClient.reschedulePickupRequest({
+        pickupId: pickup.pickupId,
+        availabilitySlot: resolved.availabilitySlot,
+        slotStartAt: resolved.slotStartAt,
+        slotEndAt: resolved.slotEndAt,
+      });
+      setRescheduleModalOpen(false);
+      setRescheduleNotice(
+        `Pickup rescheduled to ${updated.availabilitySlot}. ${
+          updated.isActivate
+            ? "Your request is active now for nearby volunteers!"
+            : "It will automatically activate 2 hours before your new slot."
+        }`
+      );
+      await refresh();
+    } catch (err) {
+      setActionError(parseDomainError(err).message);
+    } finally {
+      setRescheduling(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="max-w-2xl mx-auto space-y-4">
@@ -130,7 +183,7 @@ function DonorPickupDetailContent() {
   }
 
   const showOtpCard =
-    pickup.status === "OPEN" ||
+    (pickup.status === "OPEN" && !pickup.isTimedOut) ||
     pickup.status === "ACCEPTED" ||
     pickup.status === "AWAITING_OTP";
   const hasVerifiedHandover =
@@ -238,9 +291,11 @@ function DonorPickupDetailContent() {
                 Pickup Broadcast Status
               </dt>
               <dd className="mt-0.5 font-semibold text-[#1E293B]">
-                {pickup.isActivate === false
-                  ? "Scheduled — activates 2h before meetup"
-                  : `Active — searching within ${pickup.searchRadiusKm ?? 5} km`}
+                {pickup.isTimedOut
+                  ? "Timed out — paused until you reschedule a new slot"
+                  : pickup.isActivate === false
+                    ? "Scheduled — activates 2h before meetup"
+                    : `Active — searching within ${pickup.searchRadiusKm ?? 5} km`}
               </dd>
             </div>
           )}
@@ -270,15 +325,50 @@ function DonorPickupDetailContent() {
           </div>
         </dl>
 
-        {canCancel && (
-          <div className="mt-6 border-t border-[#EDF4FA] pt-4 flex justify-end">
-            <Button
-              variant="danger"
-              size="sm"
-              onClick={() => setCancelModalOpen(true)}
-            >
-              Cancel Pickup Request
-            </Button>
+        {rescheduleNotice && (
+          <div className="mt-5">
+            <Alert tone="success" title="Pickup Rescheduled">
+              {rescheduleNotice}
+            </Alert>
+          </div>
+        )}
+
+        {pickup.status === "OPEN" && pickup.isTimedOut && (
+          <div className="mt-5">
+            <Alert tone="warning" title="We're Sorry — Pickup Window Timed Out">
+              <p>
+                {pickup.timeoutMessage ||
+                  "We're truly sorry — no volunteer was able to pick up your donation before the meetup window closed. Please choose a new convenient time slot so we can notify nearby volunteers!"}
+              </p>
+              <div className="mt-3">
+                <Button size="sm" onClick={openRescheduleModal}>
+                  Reschedule Pickup
+                </Button>
+              </div>
+            </Alert>
+          </div>
+        )}
+
+        {(canCancel || pickup.status === "OPEN") && (
+          <div className="mt-6 border-t border-[#F0EAE0] pt-4 flex flex-wrap justify-end gap-2">
+            {pickup.status === "OPEN" && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={openRescheduleModal}
+              >
+                Reschedule Time Slot
+              </Button>
+            )}
+            {canCancel && (
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => setCancelModalOpen(true)}
+              >
+                Cancel Pickup Request
+              </Button>
+            )}
           </div>
         )}
       </Card>
@@ -311,6 +401,48 @@ function DonorPickupDetailContent() {
         <p className="text-sm text-[#52677C]">
           Pickup <strong>{pickup.pickupId}</strong> ({formatItemsSummary(pickup.items)}) can only be cancelled before OTP confirmation.
         </p>
+      </Modal>
+
+      <Modal
+        open={rescheduleModalOpen}
+        onClose={() => {
+          if (!rescheduling) setRescheduleModalOpen(false);
+        }}
+        title="Reschedule Pickup Slot"
+        description={`Select a new date and 2-hour meetup window for pickup ${pickup.pickupId}.`}
+        footer={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={rescheduling}
+              onClick={() => setRescheduleModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              loading={rescheduling}
+              onClick={() => void handleReschedulePickup()}
+            >
+              Save New Time Slot
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          {actionError && <Alert tone="error">{actionError}</Alert>}
+          <p className="text-sm text-[#475569]">
+            We appreciate your patience! Pick a fresh 2-hour window and
+            we&apos;ll automatically bring your request back into the volunteer
+            queue.
+          </p>
+          <PickupSlotPicker
+            value={slotValue}
+            onChange={setSlotValue}
+            title="New Availability to Meet Volunteer"
+          />
+        </div>
       </Modal>
     </div>
   );

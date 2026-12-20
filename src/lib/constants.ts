@@ -225,6 +225,8 @@ export const DOMAIN_ERROR_MESSAGES: Record<DomainErrorCode, string> = {
     "Another volunteer has already accepted this pickup request.",
   PICKUP_NOT_ACTIVATED:
     "This pickup is not active yet. It becomes available 2 hours before the donor's scheduled slot.",
+  PICKUP_TIMED_OUT:
+    "This pickup request has timed out because its meetup window ended. Please wait for the donor to reschedule.",
   TOO_MANY_ACTIVE_PICKUPS:
     "You have reached your maximum active pickup limit. Complete or release one first.",
   REQUEST_NOT_OPEN:

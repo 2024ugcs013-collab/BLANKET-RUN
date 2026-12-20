@@ -52,6 +52,7 @@ import type {
   ReleasePickupInput,
   RequestLine,
   RequestWithClaimsData,
+  ReschedulePickupRequestInput,
   SendOtpInput,
   SendOtpResult,
   Shelter,
@@ -77,6 +78,27 @@ const INITIAL_PICKUP_RADIUS_KM = 5;
 const PICKUP_RADIUS_STEPS_KM = [5, 10, 15, 25, 35] as const;
 const RADIUS_EXPANSION_INTERVAL_MS = 5 * 60 * 1000;
 
+function isPickupWindowExpired(
+  slotStartAt?: string,
+  slotEndAt?: string,
+  nowMs: number = Date.now()
+): boolean {
+  const endMs = slotEndAt
+    ? Date.parse(slotEndAt)
+    : slotStartAt
+      ? Date.parse(slotStartAt)
+      : NaN;
+  return Number.isFinite(endMs) && endMs <= nowMs;
+}
+
+function buildPickupTimeoutMessage(availabilitySlot?: string): string {
+  const slotPart = availabilitySlot ? ` for ${availabilitySlot}` : "";
+  return (
+    `We're truly sorry — no volunteer was able to pick up your donation${slotPart} before the meetup window closed. ` +
+    "Thank you so much for your kindness and willingness to help. Please pick a new convenient time slot below so we can immediately notify nearby volunteers!"
+  );
+}
+
 function isWithinActivationWindow(
   slotStartAt?: string,
   slotEndAt?: string,
@@ -97,6 +119,19 @@ function syncMockPickupActivationAndRadius(
   let changed = false;
   for (const p of Object.values(db.pickups)) {
     if (p.status !== "OPEN") continue;
+    if (
+      !p.isTimedOut &&
+      isPickupWindowExpired(p.slotStartAt, p.slotEndAt, nowMs)
+    ) {
+      p.isActivate = false;
+      p.isTimedOut = true;
+      p.timedOutAt = nowIso;
+      p.timeoutMessage = buildPickupTimeoutMessage(p.availabilitySlot);
+      p.updatedAt = nowIso;
+      changed = true;
+      continue;
+    }
+    if (p.isTimedOut) continue;
     if (
       p.isActivate !== true &&
       isWithinActivationWindow(p.slotStartAt, p.slotEndAt, nowMs)
@@ -451,6 +486,35 @@ function createSeedDb(): MockDb {
     updatedAt: yesterdayIso,
   };
 
+  const pck5Slot = `${yesterdayLabel} · 6:00 PM – 8:00 PM IST`;
+  const pck5: PickupRequest = {
+    pickupId: "pck_01J9P5",
+    donorId: "don_01J9G",
+    status: "OPEN",
+    items: { BLANKET: 4, JACKET: 2 },
+    totalItems: 6,
+    itemsHash: stablePayloadHash({ BLANKET: 4, JACKET: 2 }),
+    pickupAddress: "B-14, Saket, New Delhi 110017",
+    availabilitySlot: pck5Slot,
+    slotStartAt: new Date(nowMs - 14 * 60 * 60_000).toISOString(),
+    slotEndAt: new Date(nowMs - 12 * 60 * 60_000).toISOString(),
+    isActivate: false,
+    activatedAt: isoAgo(16 * 60),
+    searchRadiusKm: 35,
+    lastExpandedAt: isoAgo(12 * 60 + 5),
+    expansionCount: 4,
+    isTimedOut: true,
+    timedOutAt: isoAgo(12 * 60),
+    timeoutMessage: buildPickupTimeoutMessage(pck5Slot),
+    lat: 28.5245,
+    lng: 77.2066,
+    geohash5: encodeGeohash(28.5245, 77.2066, 5),
+    collectionPointId: "cp_01J9A",
+    volunteerId: null,
+    createdAt: yesterdayIso,
+    updatedAt: isoAgo(12 * 60),
+  };
+
   const req1: ShelterRequest = {
     requestId: "req_01J9R1",
     shelterId: "sh_01J9C",
@@ -592,6 +656,7 @@ function createSeedDb(): MockDb {
       pck_01J9P2: pck2,
       pck_01J9P3: pck3,
       pck_01J9P4: pck4,
+      pck_01J9P5: pck5,
     },
     requests: {
       req_01J9R1: req1,
@@ -610,6 +675,12 @@ function createSeedDb(): MockDb {
         otp: "482913",
         expiresAt: pickupOtpExpires,
       },
+      "PICKUP#pck_01J9P5": {
+        purpose: "PICKUP",
+        refId: "pck_01J9P5",
+        otp: "615204",
+        expiresAt: pickupOtpExpires,
+      },
       "DELIVERY#clm_01J9C2": {
         purpose: "DELIVERY",
         refId: "clm_01J9C2",
@@ -621,6 +692,14 @@ function createSeedDb(): MockDb {
       "PICKUP#pck_01J9P1": {
         otp: "482913",
         payloadHash: stablePayloadHash({ BLANKET: 6, JACKET: 4 }),
+        expiresAt: pickupOtpExpires,
+        attempts: 0,
+        maxAttempts: OTP_CONFIG.maxAttempts,
+        resendCount: 1,
+      },
+      "PICKUP#pck_01J9P5": {
+        otp: "615204",
+        payloadHash: stablePayloadHash({ BLANKET: 4, JACKET: 2 }),
         expiresAt: pickupOtpExpires,
         attempts: 0,
         maxAttempts: OTP_CONFIG.maxAttempts,
@@ -755,6 +834,7 @@ export const mockApi = {
     input?: GetDonorDashboardInput
   ): Promise<DonorDashboardData> {
     const db = loadDb();
+    syncMockPickupActivationAndRadius(db);
     const donorId = input?.donorId || activeActor().sub;
     const donor = db.donors[donorId] ?? null;
     const pickups = Object.values(db.pickups)
@@ -788,6 +868,7 @@ export const mockApi = {
     input?: ListVolunteerTasksInput
   ): Promise<VolunteerTasksData> {
     const db = loadDb();
+    syncMockPickupActivationAndRadius(db);
     const volunteerId = input?.volunteerId || activeActor().sub;
     const volunteer = db.volunteers[volunteerId] ?? null;
     const pickups = Object.values(db.pickups)
@@ -827,7 +908,100 @@ export const mockApi = {
 
   async getPickupById(input: GetPickupByIdInput): Promise<PickupRequest | null> {
     const db = loadDb();
+    syncMockPickupActivationAndRadius(db);
     return db.pickups[input.pickupId] ?? null;
+  },
+
+  async reschedulePickupRequest(
+    input: ReschedulePickupRequestInput
+  ): Promise<PickupRequest> {
+    const db = loadDb();
+    const donorId = activeActor().sub;
+    const pickup = db.pickups[input.pickupId];
+    if (!pickup || pickup.donorId !== donorId) {
+      throw new DomainClientError("PICKUP_NOT_FOUND", "Pickup request not found.");
+    }
+    if (pickup.status !== "OPEN") {
+      throw new DomainClientError(
+        "INVALID_STATE",
+        "Only open pickup requests can be rescheduled."
+      );
+    }
+
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
+    const slotStartMs = Date.parse(input.slotStartAt);
+    const slotEndMs = Date.parse(input.slotEndAt);
+    if (
+      !input.availabilitySlot.trim() ||
+      !Number.isFinite(slotStartMs) ||
+      !Number.isFinite(slotEndMs) ||
+      slotEndMs <= slotStartMs ||
+      slotEndMs <= nowMs
+    ) {
+      throw new DomainClientError(
+        "INVALID_INPUT",
+        "Please select a valid upcoming date and 2-hour meetup slot."
+      );
+    }
+
+    const activateNow = isWithinActivationWindow(
+      input.slotStartAt,
+      input.slotEndAt,
+      nowMs
+    );
+
+    pickup.availabilitySlot = input.availabilitySlot.trim();
+    pickup.slotStartAt = input.slotStartAt;
+    pickup.slotEndAt = input.slotEndAt;
+    pickup.updatedAt = nowIso;
+    delete pickup.isTimedOut;
+    delete pickup.timedOutAt;
+    delete pickup.timeoutMessage;
+
+    if (activateNow) {
+      pickup.isActivate = true;
+      pickup.activatedAt = nowIso;
+      pickup.searchRadiusKm = INITIAL_PICKUP_RADIUS_KM;
+      pickup.lastExpandedAt = nowIso;
+      pickup.expansionCount = 0;
+    } else {
+      pickup.isActivate = false;
+      delete pickup.activatedAt;
+      delete pickup.searchRadiusKm;
+      delete pickup.lastExpandedAt;
+      delete pickup.expansionCount;
+    }
+
+    const otpExpiresAt =
+      nowMs +
+      Math.max(OTP_CONFIG.ttlMs, slotEndMs - nowMs + 2 * 60 * 60 * 1000);
+    const otpKey = `PICKUP#${pickup.pickupId}`;
+    const existingOtp =
+      db.internalOtps[otpKey]?.otp || db.demoOtps[otpKey]?.otp;
+    const otpCode =
+      existingOtp || String(Math.floor(100000 + Math.random() * 900000));
+
+    db.demoOtps[otpKey] = {
+      purpose: "PICKUP",
+      refId: pickup.pickupId,
+      otp: otpCode,
+      expiresAt: otpExpiresAt,
+    };
+    db.internalOtps[otpKey] = {
+      otp: otpCode,
+      payloadHash:
+        db.internalOtps[otpKey]?.payloadHash ||
+        pickup.itemsHash ||
+        stablePayloadHash(pickup.items),
+      expiresAt: otpExpiresAt,
+      attempts: 0,
+      maxAttempts: OTP_CONFIG.maxAttempts,
+      resendCount: db.internalOtps[otpKey]?.resendCount ?? 1,
+    };
+
+    saveDb(db);
+    return pickup;
   },
 
   async getAdminQueue(input: GetAdminQueueInput): Promise<AdminQueueData> {
@@ -1165,6 +1339,12 @@ export const mockApi = {
     if (!pickup) throw new DomainClientError("PICKUP_NOT_FOUND");
     if (pickup.status !== "OPEN") {
       throw new DomainClientError("ALREADY_ACCEPTED");
+    }
+    if (
+      pickup.isTimedOut === true ||
+      isPickupWindowExpired(pickup.slotStartAt, pickup.slotEndAt)
+    ) {
+      throw new DomainClientError("PICKUP_TIMED_OUT");
     }
     if (pickup.isActivate === false) {
       throw new DomainClientError("PICKUP_NOT_ACTIVATED");

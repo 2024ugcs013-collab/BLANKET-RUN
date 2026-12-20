@@ -31,7 +31,7 @@ export const handler = async (): Promise<ActivationSummary> => {
       new ScanCommand({
         TableName: TABLE,
         FilterExpression:
-          "entityType = :et AND #status = :open AND (isActivate = :false OR attribute_not_exists(isActivate)) AND attribute_exists(slotStartAt) AND slotStartAt <= :cutoff",
+          "entityType = :et AND #status = :open AND (isActivate = :false OR attribute_not_exists(isActivate)) AND (attribute_not_exists(isTimedOut) OR isTimedOut = :false) AND attribute_exists(slotStartAt) AND slotStartAt <= :cutoff",
         ExpressionAttributeNames: { "#status": "status" },
         ExpressionAttributeValues: {
           ":et": "PickupRequest",
@@ -70,7 +70,7 @@ export const handler = async (): Promise<ActivationSummary> => {
               ? "SET isActivate = :true, activatedAt = :now, searchRadiusKm = :r, lastExpandedAt = :now, expansionCount = :zero, updatedAt = :now, GSI4PK = :g4pk, GSI4SK = :g4sk"
               : "SET isActivate = :true, activatedAt = :now, searchRadiusKm = :r, lastExpandedAt = :now, expansionCount = :zero, updatedAt = :now",
             ConditionExpression:
-              "#status = :open AND (isActivate = :false OR attribute_not_exists(isActivate))",
+              "#status = :open AND (isActivate = :false OR attribute_not_exists(isActivate)) AND (attribute_not_exists(isTimedOut) OR isTimedOut = :false)",
             ExpressionAttributeNames: { "#status": "status" },
             ExpressionAttributeValues: {
               ":true": true,
