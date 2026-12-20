@@ -114,14 +114,14 @@ function AdminQueueContent() {
         <div>
           <Link
             href={`/admin?cp=${encodeURIComponent(cpId)}`}
-            className="text-xs font-bold text-[#0F3D3E] hover:underline"
+            className="text-xs font-medium text-[#DCEAF5] hover:text-white hover:underline"
           >
             ← Back to Hub Overview
           </Link>
-          <h1 className="mt-1 text-2xl font-extrabold text-[#0F2C2E]">
+          <h1 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(5,16,28,0.4)]">
             Collection Point Queue (CPQ)
           </h1>
-          <p className="text-sm text-[#5B6472]">
+          <p className="mt-1 text-sm text-[#DCEAF5]/85">
             Check in incoming donor pickups and hand over reserved shelter
             claims.
           </p>
@@ -156,11 +156,11 @@ function AdminQueueContent() {
       )}
 
       {hubsLoaded && hubOptions.length === 0 ? (
-        <Card className="border-dashed border-[#D6CFC4] text-center py-10 space-y-3">
-          <p className="text-base font-extrabold text-[#0F2C2E]">
+        <Card className="border-dashed border-white/60 bg-white/88 text-center py-10 space-y-3">
+          <p className="text-base font-semibold text-[#102D49]">
             No collection points added yet
           </p>
-          <p className="text-sm text-[#5B6472]">
+          <p className="text-sm text-[#52677C]">
             Add a collection point first to view its drop-off and handover queue.
           </p>
           <Link href="/admin/hubs" className="inline-block">
@@ -176,12 +176,12 @@ function AdminQueueContent() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Incoming CONFIRMED pickups */}
           <section className="space-y-3">
-            <h2 className="text-lg font-extrabold text-[#0F2C2E]">
+            <h2 className="text-base font-semibold text-white">
               Incoming Drop-Offs ({pickups.length})
             </h2>
 
             {pickups.length === 0 ? (
-              <Card className="text-center py-8 text-sm text-[#64748B]">
+              <Card className="text-center py-8 text-sm text-[#52677C] border-dashed border-white/60 bg-white/88">
                 No confirmed pickups awaiting hub check-in.
               </Card>
             ) : (
@@ -189,16 +189,16 @@ function AdminQueueContent() {
                 <Card key={p.pickupId} className="space-y-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-extrabold text-[#0F2C2E]">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold text-[#102D49]">
                           {p.pickupId}
                         </span>
                         <StatusBadge kind="pickup" value={p.status} />
                       </div>
-                      <p className="text-sm font-bold text-[#0F3D3E] mt-1">
+                      <p className="text-sm font-medium text-[#102D49] mt-1">
                         {formatItemsSummary(p.items)}
                       </p>
-                      <p className="text-xs text-[#64748B] mt-0.5">
+                      <p className="text-xs text-[#52677C] mt-0.5">
                         Volunteer {p.volunteerId} · Confirmed{" "}
                         {formatIstDateTime(p.confirmedAt || p.updatedAt)}
                       </p>
@@ -222,12 +222,12 @@ function AdminQueueContent() {
 
           {/* Outgoing CLAIMED handovers */}
           <section className="space-y-3">
-            <h2 className="text-lg font-extrabold text-[#0F2C2E]">
+            <h2 className="text-base font-semibold text-white">
               Reserved Claims for Dispatch ({claims.length})
             </h2>
 
             {claims.length === 0 ? (
-              <Card className="text-center py-8 text-sm text-[#64748B]">
+              <Card className="text-center py-8 text-sm text-[#52677C] border-dashed border-white/60 bg-white/88">
                 No reserved shelter claims waiting at this hub.
               </Card>
             ) : (
@@ -236,16 +236,16 @@ function AdminQueueContent() {
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-extrabold text-[#0F2C2E]">
+                        <span className="text-sm font-semibold text-[#102D49]">
                           {c.snapshot.shelterName}
                         </span>
                         <StatusBadge kind="urgency" value={c.snapshot.urgency} />
                         <StatusBadge kind="claim" value={c.status} />
                       </div>
-                      <p className="text-sm font-bold text-[#0F3D3E] mt-1">
+                      <p className="text-sm font-medium text-[#102D49] mt-1">
                         {formatItemsSummary(c.items)}
                       </p>
-                      <p className="text-xs text-[#64748B] mt-0.5">
+                      <p className="text-xs text-[#52677C] mt-0.5">
                         Claim {c.claimId} · Volunteer {c.volunteerId} ·{" "}
                         {formatIstDateTime(c.createdAt)}
                       </p>

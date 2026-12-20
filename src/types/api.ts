@@ -204,15 +204,33 @@ export interface Claim {
   deliveredAt?: string;
 }
 
+export type AdminLogType = "PICKUP_VERIFIED" | "DELIVERY_VERIFIED";
+
 export interface AdminLog {
-  claimId: string;
-  requestId: string;
-  shelterId: string;
-  shelterName: string;
+  logType?: AdminLogType;
+  status?: string;
+  refId?: string;
+  pickupId?: string;
+  donorId?: string;
+  pickupAddress?: string;
+  availabilitySlot?: string;
+  lat?: number;
+  lng?: number;
+  claimId?: string;
+  requestId?: string;
+  shelterId?: string;
+  shelterName?: string;
   volunteerId: string;
   collectionPointId: string;
+  collectionPointName?: string;
+  urgency?: Urgency | string;
   items: Record<string, number>;
   totalUnits: number;
+  otpVerified?: boolean;
+  requestCreatedAt?: string;
+  acceptedAt?: string;
+  pickedUpAt?: string;
+  verifiedAt?: string;
   deliveredAt: string;
 }
 
@@ -457,6 +475,15 @@ export interface VerifyPickupOtpInput {
   idempotencyKey: string;
 }
 
+export interface VerifyPickupOtpResult {
+  pickupId: string;
+  status: string;
+  deleted?: boolean;
+  items?: Record<string, number>;
+  adminLog?: AdminLog;
+  replayed?: boolean;
+}
+
 export interface ConfirmDropOffInput {
   donorId: string;
   pickupId: string;
@@ -478,6 +505,15 @@ export interface VerifyDeliveryOtpInput {
   claimId: string;
   otp: string;
   idempotencyKey: string;
+}
+
+export interface VerifyDeliveryOtpResult {
+  claimId: string;
+  status: string;
+  deleted?: boolean;
+  items?: Record<string, number>;
+  adminLog?: AdminLog;
+  replayed?: boolean;
 }
 
 export interface CancelClaimInput {

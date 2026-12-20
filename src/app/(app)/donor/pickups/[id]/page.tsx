@@ -113,10 +113,18 @@ function DonorPickupDetailContent() {
   if (error || !pickup) {
     return (
       <div className="max-w-2xl mx-auto space-y-4">
-        <Link href="/donor" className="text-xs font-bold text-[#0F3D3E]">
+        <Link href="/donor" className="text-xs font-medium text-[#DCEAF5] hover:text-white hover:underline">
           ← Back to My Pickups
         </Link>
-        <Alert tone="error">{error || "Pickup request not found."}</Alert>
+        {error ? (
+          <Alert tone="error">{error}</Alert>
+        ) : (
+          <Alert tone="info" title="Pickup Not Active">
+            This pickup request is no longer active. If your volunteer just
+            verified the OTP, it has been logged for the admin and removed from
+            the active queue.
+          </Alert>
+        )}
       </div>
     );
   }
@@ -140,11 +148,11 @@ function DonorPickupDetailContent() {
         <div>
           <Link
             href="/donor"
-            className="text-xs font-bold text-[#0F3D3E] hover:underline"
+            className="text-xs font-medium text-[#DCEAF5] hover:text-white hover:underline"
           >
             ← Back to My Pickups
           </Link>
-          <h1 className="mt-1 text-xl sm:text-2xl font-extrabold text-[#0F2C2E]">
+          <h1 className="mt-1 text-xl sm:text-2xl font-semibold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(5,16,28,0.4)]">
             Pickup #{pickup.pickupId}
           </h1>
         </div>
@@ -155,32 +163,32 @@ function DonorPickupDetailContent() {
 
       {/* Recipient OTP Card (shown to Donor while pickup is active before confirmation) */}
       {showOtpCard && (
-        <Card className="border-2 border-[#D9531E] bg-[#FFF7ED]">
+        <Card className="border-2 border-[#102D49] bg-[#EDF4FA]">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-1">
-              <p className="text-xs font-extrabold uppercase tracking-wider text-[#C2410C]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#102D49]">
                 {pickup.status === "AWAITING_OTP"
                   ? "Recipient Handover Code (Demo OTP)"
                   : "Pickup Verification OTP"}
               </p>
-              <p className="text-sm text-[#7C2D12]">
+              <p className="text-sm text-[#52677C]">
                 {pickup.status === "AWAITING_OTP"
                   ? "Read this 6-digit code to your volunteer only after confirming the verified item counts below."
                   : "Share this 6-digit code with your assigned volunteer when handing over your items."}
               </p>
             </div>
             {otpCountdown && (
-              <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-[#C2410C] border border-[#FDBA74]">
+              <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-[#102D49] border border-[#C6DAEB] tabular-nums">
                 {otpCountdown.expired ? "Expired" : `Valid ${otpCountdown.label}`}
               </span>
             )}
           </div>
 
-          <div className="mt-4 flex items-center justify-between rounded-xl bg-white px-5 py-4 border border-[#FED7AA]">
-            <span className="text-3xl sm:text-4xl font-black tracking-[0.3em] text-[#0F2C2E] tabular-nums">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-5 py-4 border border-[#C6DAEB]">
+            <span className="text-3xl sm:text-4xl font-semibold tracking-[0.28em] text-[#102D49] tabular-nums">
               {demoOtp?.otp || "------"}
             </span>
-            <span className="text-xs font-semibold text-[#64748B]">
+            <span className="text-xs font-medium text-[#52677C]">
               {pickup.status === "AWAITING_OTP"
                 ? "Bound to verified items"
                 : "Refreshed on handover"}
@@ -201,36 +209,28 @@ function DonorPickupDetailContent() {
 
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 text-sm">
           <div>
-            <dt className="text-xs font-semibold text-[#64748B]">
+            <dt className="text-xs font-medium text-[#52677C]">
               Donation Items
             </dt>
-            <dd className="mt-0.5 font-bold text-[#0F2C2E]">
+            <dd className="mt-0.5 font-semibold text-[#102D49]">
               {formatItemsSummary(pickup.items)}
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-semibold text-[#64748B]">
+            <dt className="text-xs font-medium text-[#52677C]">
               Verified Handover Items
             </dt>
-            <dd className="mt-0.5 font-bold text-[#0F2C2E]">
+            <dd className="mt-0.5 font-semibold text-[#102D49]">
               {hasVerifiedHandover && pickup.items
                 ? formatItemsSummary(pickup.items)
                 : "Pending volunteer arrival"}
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-semibold text-[#64748B]">
+            <dt className="text-xs font-medium text-[#52677C]">
               Pickup Address
             </dt>
-            <dd className="mt-0.5 text-[#1E293B]">{pickup.pickupAddress}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-semibold text-[#64748B]">
-              Availability Slot
-            </dt>
-            <dd className="mt-0.5 font-semibold text-[#0F3D3E]">
-              {pickup.availabilitySlot || "Flexible / Not specified"}
-            </dd>
+            <dd className="mt-0.5 text-[#102D49]">{pickup.pickupAddress}</dd>
           </div>
           {pickup.status === "OPEN" && (
             <div>
@@ -245,33 +245,33 @@ function DonorPickupDetailContent() {
             </div>
           )}
           <div>
-            <dt className="text-xs font-semibold text-[#64748B]">
+            <dt className="text-xs font-medium text-[#52677C]">
               Collection Hub
             </dt>
-            <dd className="mt-0.5 font-semibold text-[#0F2C2E]">
+            <dd className="mt-0.5 font-medium text-[#102D49]">
               {pickup.collectionPointId}
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-semibold text-[#64748B]">
+            <dt className="text-xs font-medium text-[#52677C]">
               Assigned Volunteer
             </dt>
-            <dd className="mt-0.5 text-[#1E293B]">
+            <dd className="mt-0.5 text-[#102D49]">
               {pickup.volunteerId || "Waiting for volunteer"}
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-semibold text-[#64748B]">
+            <dt className="text-xs font-medium text-[#52677C]">
               Last Updated
             </dt>
-            <dd className="mt-0.5 text-[#1E293B]">
+            <dd className="mt-0.5 text-[#102D49]">
               {formatIstDateTime(pickup.updatedAt)}
             </dd>
           </div>
         </dl>
 
         {canCancel && (
-          <div className="mt-6 border-t border-[#F0EAE0] pt-4 flex justify-end">
+          <div className="mt-6 border-t border-[#EDF4FA] pt-4 flex justify-end">
             <Button
               variant="danger"
               size="sm"
@@ -308,7 +308,7 @@ function DonorPickupDetailContent() {
           </>
         }
       >
-        <p className="text-sm text-[#475569]">
+        <p className="text-sm text-[#52677C]">
           Pickup <strong>{pickup.pickupId}</strong> ({formatItemsSummary(pickup.items)}) can only be cancelled before OTP confirmation.
         </p>
       </Modal>

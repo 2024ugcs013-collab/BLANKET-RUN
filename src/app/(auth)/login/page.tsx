@@ -244,13 +244,13 @@ function LoginForm() {
                   ? "Verify Your Email"
                   : `Sign in to ${APP_NAME}`}
             </CardTitle>
-            <CardDescription>
-              {needsNewPassword
-                ? `Create a permanent password for ${email.trim().toLowerCase()} before continuing.`
-                : needsConfirmEmail
-                  ? `Enter the verification code sent to ${email.trim().toLowerCase()}.`
-                  : "Sign in with your Donor, Volunteer, Night Shelter, or Hub Admin credentials."}
-            </CardDescription>
+            {(needsNewPassword || needsConfirmEmail) && (
+              <CardDescription>
+                {needsNewPassword
+                  ? `Create a permanent password for ${email.trim().toLowerCase()} before continuing.`
+                  : `Enter the verification code sent to ${email.trim().toLowerCase()}.`}
+              </CardDescription>
+            )}
           </div>
         </CardHeader>
 
@@ -298,7 +298,7 @@ function LoginForm() {
                 setError(null);
                 setNotice(null);
               }}
-              className="block w-full text-center text-xs font-semibold text-[#64748B] underline"
+              className="block w-full text-center text-xs font-medium text-[#52677C] hover:text-[#102D49] underline"
             >
               Back to sign in
             </button>
@@ -369,24 +369,14 @@ function LoginForm() {
             </Button>
           </form>
         )}
-
-        <p className="mt-4 text-center text-xs text-[#64748B]">
-          Want to donate blankets?{" "}
-          <Link href="/signup" className="font-bold text-[#0F3D3E] underline">
-            Register as a Donor
-          </Link>
-          <span className="block mt-1">
-            Volunteers, Night Shelters, and Admins use Admin-issued credentials only.
-          </span>
-        </p>
       </Card>
 
       {USE_MOCKS && (
-        <Card className="border-[#FED7AA] bg-[#FFF7ED]">
-          <p className="text-xs font-extrabold uppercase tracking-wider text-[#C2410C]">
+        <Card className="border-[#C6DAEB] bg-[#EDF4FA]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#102D49]">
             Mock Mode Quick Sign-In
           </p>
-          <p className="mt-1 text-xs text-[#7C2D12]">
+          <p className="mt-1 text-xs text-[#52677C]">
             Select any Delhi NCR persona to test end-to-end flows locally:
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2">
@@ -396,7 +386,7 @@ function LoginForm() {
                   key={r}
                   type="button"
                   size="sm"
-                  variant="secondary"
+                  variant="outline"
                   onClick={() => handleMockLogin(r)}
                 >
                   {ROLE_LABELS[r].shortLabel}
