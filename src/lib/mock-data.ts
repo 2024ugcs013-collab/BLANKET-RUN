@@ -9,7 +9,7 @@ import {
   OTP_CONFIG,
 } from "@/lib/constants";
 import { DomainClientError } from "@/lib/auth-helpers";
-import { sanitizeItemMap, sumItems, toIstDateInput } from "@/lib/format";
+import { formatIstDate, sanitizeItemMap, sumItems, toIstDateInput } from "@/lib/format";
 import type {
   AcceptDeliveryRequestInput,
   AcceptPickupRequestInput,
@@ -188,7 +188,9 @@ function createSeedDb(): MockDb {
   const isoAgo = (mins: number) =>
     new Date(nowMs - mins * 60_000).toISOString();
   const todayDay = toIstDateInput(new Date(nowMs));
+  const todayLabel = formatIstDate(new Date(nowMs));
   const yesterdayIso = new Date(nowMs - 24 * 60 * 60_000).toISOString();
+  const yesterdayLabel = formatIstDate(yesterdayIso);
 
   const cp1: CollectionPoint = {
     collectionPointId: "cp_01J9A",
@@ -304,6 +306,7 @@ function createSeedDb(): MockDb {
     totalItems: 10,
     itemsHash: stablePayloadHash({ BLANKET: 6, JACKET: 4 }),
     pickupAddress: "B-14, Saket, New Delhi 110017",
+    availabilitySlot: `${todayLabel} · 4:00 PM – 6:00 PM IST`,
     lat: 28.5245,
     lng: 77.2066,
     geohash5: encodeGeohash(28.5245, 77.2066, 5),
@@ -321,6 +324,7 @@ function createSeedDb(): MockDb {
     items: { SWEATER: 8, SOCKS: 12 },
     totalItems: 20,
     pickupAddress: "C-22, Hauz Khas Enclave, New Delhi 110016",
+    availabilitySlot: `${todayLabel} · 6:00 PM – 8:00 PM IST`,
     lat: 28.5494,
     lng: 77.2001,
     geohash5: encodeGeohash(28.5494, 77.2001, 5),
@@ -338,6 +342,7 @@ function createSeedDb(): MockDb {
     totalItems: 10,
     itemsHash: stablePayloadHash({ BLANKET: 10 }),
     pickupAddress: "Block A, Lajpat Nagar II, New Delhi 110024",
+    availabilitySlot: `${todayLabel} · 2:00 PM – 4:00 PM IST`,
     lat: 28.5677,
     lng: 77.2433,
     geohash5: encodeGeohash(28.5677, 77.2433, 5),
@@ -356,6 +361,7 @@ function createSeedDb(): MockDb {
     items: { BLANKET: 5, SWEATER: 5 },
     totalItems: 10,
     pickupAddress: "B-14, Saket, New Delhi 110017",
+    availabilitySlot: `${yesterdayLabel} · 10:00 AM – 12:00 PM IST`,
     lat: 28.5245,
     lng: 77.2066,
     geohash5: encodeGeohash(28.5245, 77.2066, 5),
@@ -962,6 +968,7 @@ export const mockApi = {
     const otp = String(Math.floor(100000 + Math.random() * 900000));
     const expiresAt = nowMs + 24 * 60 * 60 * 1000;
     const payloadHash = stablePayloadHash(cleaned);
+    const availabilitySlot = input.availabilitySlot?.trim() || undefined;
     const item: PickupRequest = {
       pickupId,
       donorId,
@@ -969,6 +976,7 @@ export const mockApi = {
       items: cleaned,
       totalItems,
       pickupAddress: input.pickupAddress,
+      ...(availabilitySlot ? { availabilitySlot } : {}),
       lat: input.lat,
       lng: input.lng,
       geohash5: encodeGeohash(input.lat, input.lng, 5),

@@ -326,6 +326,23 @@ export const DEFAULT_RADIUS_KM = 15;
 export const DEFAULT_VEHICLE_CAPACITY = 40;
 export const DEFAULT_MAX_ACTIVE_PICKUPS = 3;
 
+export interface PickupTimeSlot {
+  id: string;
+  label: string;
+  startHour: number;
+  endHour: number;
+}
+
+export const PICKUP_TIME_SLOTS: readonly PickupTimeSlot[] = [
+  { id: "08_10", label: "8:00 AM – 10:00 AM", startHour: 8, endHour: 10 },
+  { id: "10_12", label: "10:00 AM – 12:00 PM", startHour: 10, endHour: 12 },
+  { id: "12_14", label: "12:00 PM – 2:00 PM", startHour: 12, endHour: 14 },
+  { id: "14_16", label: "2:00 PM – 4:00 PM", startHour: 14, endHour: 16 },
+  { id: "16_18", label: "4:00 PM – 6:00 PM", startHour: 16, endHour: 18 },
+  { id: "18_20", label: "6:00 PM – 8:00 PM", startHour: 18, endHour: 20 },
+  { id: "20_22", label: "8:00 PM – 10:00 PM", startHour: 20, endHour: 22 },
+] as const;
+
 export interface DelhiLocationPreset {
   id: string;
   label: string;

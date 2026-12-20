@@ -137,6 +137,11 @@ function DonorDashboardContent() {
                     <p className="text-xs text-[#5B6472] truncate">
                       {pickup.pickupAddress}
                     </p>
+                    {pickup.availabilitySlot && (
+                      <p className="text-xs font-semibold text-[#0F3D3E]">
+                        Meetup: {pickup.availabilitySlot}
+                      </p>
+                    )}
                     <p className="text-[11px] text-[#64748B]">
                       Created {formatIstDateTime(pickup.createdAt)} · Hub{" "}
                       <span className="font-semibold text-[#0F2C2E]">

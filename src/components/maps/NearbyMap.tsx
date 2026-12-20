@@ -177,6 +177,13 @@ export function NearbyMap({
                           `${item.remainingTotal} units still needed`}
                       </p>
 
+                      {item.entityType === "PickupRequest" &&
+                        item.availabilitySlot && (
+                          <p className="text-[11px] font-semibold text-[#C2410C]">
+                            Donor available: {item.availabilitySlot}
+                          </p>
+                        )}
+
                       <p className="text-[11px] font-semibold text-[#0F3D3E]">
                         {formatDistanceKm(item.distanceKm)} away
                       </p>

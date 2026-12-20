@@ -75,8 +75,21 @@ async function findNearestCollectionPointId(lat: number, lng: number): Promise<s
 
 export const handler = async (ev: AppSyncEvent<any>) => {
   const donorId = assertGroup(ev, "Donor");
-  const { items: rawItems, pickupAddress, lat, lng } = ev.arguments;
+  const { items: rawItems, pickupAddress, availabilitySlot: rawSlot, lat, lng } = ev.arguments;
   const items = parseItemsJson(rawItems);
+  let availabilitySlot: string | undefined;
+  if (rawSlot != null) {
+    if (typeof rawSlot !== "string") {
+      throw new DomainError("INVALID_PROFILE_INPUT");
+    }
+    const trimmedSlot = rawSlot.trim();
+    if (trimmedSlot.length > 120) {
+      throw new DomainError("INVALID_PROFILE_INPUT");
+    }
+    if (trimmedSlot.length > 0) {
+      availabilitySlot = trimmedSlot;
+    }
+  }
   const totalItems = Object.values(items).reduce((sum, q) => sum + q, 0);
   const collectionPointId = await findNearestCollectionPointId(lat, lng);
 
@@ -95,6 +108,7 @@ export const handler = async (ev: AppSyncEvent<any>) => {
     items,
     totalItems,
     pickupAddress,
+    ...(availabilitySlot ? { availabilitySlot } : {}),
     lat,
     lng,
     geohash5,

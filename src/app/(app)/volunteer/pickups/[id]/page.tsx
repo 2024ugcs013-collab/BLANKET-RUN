@@ -288,6 +288,14 @@ function VolunteerPickupDetailContent() {
               {formatItemsSummary(pickup.items)}
             </dd>
           </div>
+          <div>
+            <dt className="text-xs font-semibold text-[#64748B]">
+              Donor Availability Slot
+            </dt>
+            <dd className="mt-0.5 font-semibold text-[#0F3D3E]">
+              {pickup.availabilitySlot || "Flexible / Not specified"}
+            </dd>
+          </div>
         </dl>
 
         {pickup.status === "OPEN" && (

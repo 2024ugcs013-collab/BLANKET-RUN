@@ -159,6 +159,7 @@ export interface PickupRequest {
   totalItems?: number;
   itemsHash?: string;
   pickupAddress: string;
+  availabilitySlot?: string;
   lat: number;
   lng: number;
   geohash5?: string;
@@ -397,6 +398,7 @@ export interface AdminRegisterUserResult {
 export interface CreatePickupRequestInput {
   items: Record<string, number>;
   pickupAddress: string;
+  availabilitySlot?: string;
   lat: number;
   lng: number;
 }
