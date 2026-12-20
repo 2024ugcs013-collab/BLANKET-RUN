@@ -89,21 +89,14 @@ function AdminOverviewContent() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/20 pb-5">
         <div>
-          <p className="text-xs font-extrabold uppercase tracking-wider text-[#D9531E]">
-            Hub Control Center
-          </p>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F2C2E]">
-            Collection Hub Overview
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(5,16,28,0.4)]">
+            Dashboard
           </h1>
-          <p className="text-sm text-[#5B6472]">
-            Live inventory levels, incoming volunteer drop-offs, and shelter
-            dispatch queue.
-          </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/15 bg-slate-950/30 p-2 backdrop-blur-xl">
           {hubOptions.length > 0 && (
             <div className="w-64">
               <Select
@@ -111,12 +104,13 @@ function AdminOverviewContent() {
                 value={cpId}
                 onChange={(e) => setCpId(e.target.value)}
                 options={hubOptions}
+                className="!border-white/15 !bg-white/10 !text-white"
               />
             </div>
           )}
           <Link href="/admin/hubs">
             <Button variant="primary" size="sm">
-              + Add Collection Point
+              + Add Hub
             </Button>
           </Link>
           {cpId && (
@@ -124,6 +118,7 @@ function AdminOverviewContent() {
               variant="outline"
               size="sm"
               loading={stockRefreshing}
+              className="!border-white/20 !bg-white/10 !text-white hover:!bg-white/20"
               onClick={() => {
                 void refreshStock();
                 void refreshQueue();
@@ -136,83 +131,82 @@ function AdminOverviewContent() {
       </div>
 
       {hubsLoaded && hubOptions.length === 0 && (
-        <Card className="border-dashed border-[#D6CFC4] text-center py-10 space-y-3">
-          <p className="text-base font-extrabold text-[#0F2C2E]">
+        <Card className="border-dashed border-white/60 bg-white/88 text-center py-12 space-y-3">
+          <p className="text-base font-semibold text-[#102D49]">
             No collection points configured yet
           </p>
-          <p className="text-sm text-[#5B6472] max-w-md mx-auto">
-            Add your first collection hub so Donor pickups can auto-assign to
-            the nearest hub and inventory can be tracked here.
-          </p>
-          <div className="flex justify-center gap-2 pt-1">
+          <div className="flex flex-wrap justify-center gap-2 pt-1">
             <Link href="/admin/hubs">
-              <Button variant="primary">+ Add Collection Point</Button>
+              <Button variant="primary">+ Add Hub</Button>
             </Link>
             <Link href="/admin/users">
-              <Button variant="secondary">Register Volunteer / Shelter</Button>
+              <Button variant="secondary">Manage Users</Button>
             </Link>
           </div>
         </Card>
       )}
 
       {/* Summary Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Card className="p-4">
-          <p className="text-xs font-semibold text-[#64748B]">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+        <Card className="p-4 sm:p-5 bg-[#DCEAF5]/90 border-white/60">
+          <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
             Total Available
           </p>
-          <p className="mt-1 text-2xl font-extrabold text-[#15803D] tabular-nums">
+          <p className="mt-1.5 text-2xl sm:text-3xl font-semibold text-[#102D49] tabular-nums">
             {totals.available}
           </p>
         </Card>
-        <Card className="p-4">
-          <p className="text-xs font-semibold text-[#64748B]">
+        <Card className="p-4 sm:p-5">
+          <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
             Reserved for Claims
           </p>
-          <p className="mt-1 text-2xl font-extrabold text-[#B45309] tabular-nums">
+          <p className="mt-1.5 text-2xl sm:text-3xl font-semibold text-[#102D49] tabular-nums">
             {totals.reserved}
           </p>
         </Card>
-        <Card className="p-4">
-          <p className="text-xs font-semibold text-[#64748B]">
+        <Card className="p-4 sm:p-5">
+          <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
             Drop-Offs Waiting
           </p>
-          <p className="mt-1 text-2xl font-extrabold text-[#0F3D3E] tabular-nums">
+          <p className="mt-1.5 text-2xl sm:text-3xl font-semibold text-[#102D49] tabular-nums">
             {queueLoading ? "…" : incomingDropOffs}
           </p>
         </Card>
-        <Card className="p-4">
-          <p className="text-xs font-semibold text-[#64748B]">
+        <Card className="p-4 sm:p-5">
+          <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
             Handovers Waiting
           </p>
-          <p className="mt-1 text-2xl font-extrabold text-[#D9531E] tabular-nums">
+          <p className="mt-1.5 text-2xl sm:text-3xl font-semibold text-[#102D49] tabular-nums">
             {queueLoading ? "…" : outgoingHandovers}
           </p>
         </Card>
       </div>
 
-      {stockError && <Alert tone="error">{stockError}</Alert>}
+      {stockError && (
+        <Alert tone="error" className="mx-auto max-w-[1440px]">
+          {stockError}
+        </Alert>
+      )}
 
       {/* Per-item Live Stock Cards */}
-      <section className="space-y-3">
+      <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-extrabold text-[#0F2C2E]">
-            Live Per-Item Inventory
+          <h2 className="text-base font-semibold text-white">
+            Inventory
           </h2>
-          <div className="flex gap-2">
-            <Link href="/admin/users">
-              <Button size="sm" variant="secondary">
-                Register Volunteer / Shelter
-              </Button>
-            </Link>
+          <div className="flex flex-wrap gap-2">
             <Link href={`/admin/stock?cp=${encodeURIComponent(cpId)}`}>
-              <Button size="sm" variant="outline">
-                Full Stock Ledger
+              <Button
+                size="sm"
+                variant="outline"
+                className="!border-white/20 !bg-white/10 !text-white hover:!bg-white/20"
+              >
+                Stock Ledger
               </Button>
             </Link>
             <Link href={`/admin/queue?cp=${encodeURIComponent(cpId)}`}>
               <Button size="sm" variant="primary">
-                Open CPQ Queue ({incomingDropOffs + outgoingHandovers})
+                View Queue ({incomingDropOffs + outgoingHandovers})
               </Button>
             </Link>
           </div>
@@ -228,7 +222,10 @@ function AdminOverviewContent() {
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {stockList.map((stock) => (
-              <StockSummaryCard key={stock.itemType} stock={stock} />
+              <StockSummaryCard
+                key={stock.itemType}
+                stock={stock}
+              />
             ))}
           </div>
         )}

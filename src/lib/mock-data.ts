@@ -64,7 +64,9 @@ import type {
   UpsertProfileInput,
   UserRole,
   VerifyDeliveryOtpInput,
+  VerifyDeliveryOtpResult,
   VerifyPickupOtpInput,
+  VerifyPickupOtpResult,
   Volunteer,
   VolunteerTasksData,
 } from "@/types/api";
@@ -1017,18 +1019,18 @@ export const mockApi = {
   async getAdminLogsByDay(input: GetAdminLogsByDayInput): Promise<AdminLog[]> {
     const db = loadDb();
     return db.logs
-      .filter((log) => toIstDateInput(new Date(log.deliveredAt)) === input.date)
-      .sort((a, b) => b.deliveredAt.localeCompare(a.deliveredAt));
+      .filter((log) => toIstDateInput(new Date(log.verifiedAt || log.deliveredAt)) === input.date)
+      .sort((a, b) => (b.verifiedAt || b.deliveredAt).localeCompare(a.verifiedAt || a.deliveredAt));
   },
 
   async getAdminLogsRange(input: GetAdminLogsRangeInput): Promise<AdminLog[]> {
     const db = loadDb();
     return db.logs
       .filter((log) => {
-        const day = toIstDateInput(new Date(log.deliveredAt));
+        const day = toIstDateInput(new Date(log.verifiedAt || log.deliveredAt));
         return day >= input.startDate && day <= input.endDate;
       })
-      .sort((a, b) => b.deliveredAt.localeCompare(a.deliveredAt));
+      .sort((a, b) => (b.verifiedAt || b.deliveredAt).localeCompare(a.verifiedAt || a.deliveredAt));
   },
 
   async listNearby(input: ListNearbyInput): Promise<NearbyItem[]> {
@@ -1495,15 +1497,18 @@ export const mockApi = {
     };
   },
 
-  async verifyPickupOtp(input: VerifyPickupOtpInput) {
+  async verifyPickupOtp(input: VerifyPickupOtpInput): Promise<VerifyPickupOtpResult> {
     const db = loadDb();
-    const cached = readIdem<PickupRequest>(db, "VERIFY_PICKUP", input.idempotencyKey);
-    if (cached) return db.pickups[cached.pickupId] ?? cached;
+    const cached = readIdem<VerifyPickupOtpResult>(db, "VERIFY_PICKUP", input.idempotencyKey);
+    if (cached) return { ...cached, replayed: true };
 
     const volId = activeActor().sub;
     const pickup = db.pickups[input.pickupId];
     if (!pickup) throw new DomainClientError("PICKUP_NOT_FOUND");
-    if (pickup.volunteerId !== volId || pickup.status !== "AWAITING_OTP") {
+    if (
+      pickup.volunteerId !== volId ||
+      (pickup.status !== "ACCEPTED" && pickup.status !== "AWAITING_OTP")
+    ) {
       throw new DomainClientError("OTP_EXPIRED_USED_OR_LOCKED");
     }
 
@@ -1527,11 +1532,8 @@ export const mockApi = {
     }
 
     const now = new Date().toISOString();
-    pickup.status = "CONFIRMED";
-    pickup.confirmedAt = now;
-    pickup.updatedAt = now;
-
-    const items = pickup.items;
+    const items = { ...pickup.items };
+    const totalUnits = sumItems(items);
     for (const [itemType, qty] of Object.entries(items)) {
       const stockKey = `${pickup.collectionPointId}#${itemType}`;
       const existing = db.stocks[stockKey] || {
@@ -1549,11 +1551,50 @@ export const mockApi = {
       db.stocks[stockKey] = existing;
     }
 
+    const vol = db.volunteers[volId];
+    if (vol && vol.activePickups > 0) {
+      vol.activePickups -= 1;
+      vol.updatedAt = now;
+    }
+
+    const cp = db.collectionPoints[pickup.collectionPointId];
+    const adminLog: AdminLog = {
+      logType: "PICKUP_VERIFIED",
+      status: "VERIFIED",
+      refId: pickup.pickupId,
+      pickupId: pickup.pickupId,
+      donorId: pickup.donorId,
+      pickupAddress: pickup.pickupAddress,
+      ...(pickup.availabilitySlot ? { availabilitySlot: pickup.availabilitySlot } : {}),
+      lat: pickup.lat,
+      lng: pickup.lng,
+      volunteerId: volId,
+      collectionPointId: pickup.collectionPointId,
+      collectionPointName: cp?.name ?? pickup.collectionPointId,
+      items,
+      totalUnits,
+      otpVerified: true,
+      requestCreatedAt: pickup.createdAt,
+      ...(pickup.acceptedAt ? { acceptedAt: pickup.acceptedAt } : {}),
+      verifiedAt: now,
+      deliveredAt: now,
+    };
+    db.logs.unshift(adminLog);
+
+    delete db.pickups[input.pickupId];
     delete db.internalOtps[otpKey];
     delete db.demoOtps[otpKey];
-    writeIdem(db, "VERIFY_PICKUP", input.idempotencyKey, pickup);
+
+    const res: VerifyPickupOtpResult = {
+      pickupId: pickup.pickupId,
+      status: "VERIFIED",
+      deleted: true,
+      items,
+      adminLog,
+    };
+    writeIdem(db, "VERIFY_PICKUP", input.idempotencyKey, res);
     saveDb(db);
-    return pickup;
+    return res;
   },
 
   async confirmDropOff(input: ConfirmDropOffInput) {
@@ -1679,9 +1720,9 @@ export const mockApi = {
     return { claimId: claim.claimId, status: "PICKED_UP" };
   },
 
-  async verifyDeliveryOtp(input: VerifyDeliveryOtpInput) {
+  async verifyDeliveryOtp(input: VerifyDeliveryOtpInput): Promise<VerifyDeliveryOtpResult> {
     const db = loadDb();
-    const cached = readIdem<{ claimId: string; status: string; adminLog: AdminLog }>(
+    const cached = readIdem<VerifyDeliveryOtpResult>(
       db,
       "VERIFY_DELIVERY",
       input.idempotencyKey
@@ -1747,26 +1788,38 @@ export const mockApi = {
       vol.updatedAt = nowIso;
     }
 
-    claim.status = "DELIVERED";
-    claim.deliveredAt = nowIso;
-    claim.updatedAt = nowIso;
-
     const adminLog: AdminLog = {
+      logType: "DELIVERY_VERIFIED",
+      status: "VERIFIED",
+      refId: claim.claimId,
       claimId: claim.claimId,
       requestId: claim.requestId,
       shelterId: claim.shelterId,
       shelterName: claim.snapshot.shelterName,
       volunteerId: volId,
       collectionPointId: claim.collectionPointId,
-      items: claim.items,
+      collectionPointName: claim.snapshot.collectionPointName,
+      urgency: claim.snapshot.urgency,
+      items: { ...claim.items },
       totalUnits: claim.totalUnits,
+      otpVerified: true,
+      requestCreatedAt: claim.createdAt,
+      ...(claim.pickedUpAt ? { pickedUpAt: claim.pickedUpAt } : {}),
+      verifiedAt: nowIso,
       deliveredAt: nowIso,
     };
     db.logs.unshift(adminLog);
 
+    delete db.claims[input.claimId];
     delete db.internalOtps[otpKey];
     delete db.demoOtps[otpKey];
-    const res = { claimId: claim.claimId, status: "DELIVERED", adminLog };
+    const res: VerifyDeliveryOtpResult = {
+      claimId: claim.claimId,
+      status: "VERIFIED",
+      deleted: true,
+      items: { ...claim.items },
+      adminLog,
+    };
     writeIdem(db, "VERIFY_DELIVERY", input.idempotencyKey, res);
     saveDb(db);
     return res;

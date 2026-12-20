@@ -210,7 +210,7 @@ export default function SignupPage() {
                 setNotice(null);
                 setStep("confirm");
               }}
-              className="block w-full text-center text-xs font-semibold text-[#0F3D3E] underline"
+              className="block w-full text-center text-xs font-medium text-[#102D49] underline"
             >
               Already registered and need to verify your email?
             </button>
@@ -254,16 +254,16 @@ export default function SignupPage() {
               setNotice(null);
               setStep("register");
             }}
-            className="block w-full text-center text-xs font-semibold text-[#64748B] underline"
+            className="block w-full text-center text-xs font-medium text-[#52677C] hover:text-[#102D49] underline"
           >
             Back to registration
           </button>
         </form>
       )}
 
-      <p className="mt-4 text-center text-xs text-[#64748B]">
+      <p className="mt-4 text-center text-xs text-[#52677C]">
         Already registered?{" "}
-        <Link href="/login" className="font-bold text-[#0F3D3E] underline">
+        <Link href="/login" className="font-semibold text-[#102D49] underline">
           Sign in
         </Link>
       </p>

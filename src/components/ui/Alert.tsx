@@ -10,10 +10,10 @@ export interface AlertProps {
 }
 
 const TONE_STYLES: Record<AlertTone, string> = {
-  info: "border-[#BAE6FD] bg-[#F0F9FF] text-[#0C4A6E]",
-  success: "border-[#BBF7D0] bg-[#F0FDF4] text-[#14532D]",
-  warning: "border-[#FDE68A] bg-[#FFFBEB] text-[#78350F]",
-  error: "border-[#FECACA] bg-[#FEF2F2] text-[#7F1D1D]",
+  info: "border-[#C6DAEB] bg-[#EDF4FA] text-[#102D49]",
+  success: "border-[#BBF7D0] bg-[#F2FBF5] text-[#165532]",
+  warning: "border-[#E6D4A7] bg-[#FBF7EC] text-[#6B4E16]",
+  error: "border-[#F1C5C5] bg-[#FDF3F3] text-[#8A1F1F]",
 };
 
 export function Alert({
@@ -33,7 +33,7 @@ export function Alert({
         .filter(Boolean)
         .join(" ")}
     >
-      {title && <p className="font-bold mb-0.5">{title}</p>}
+      {title && <p className="font-semibold mb-0.5">{title}</p>}
       <div className="leading-relaxed">{children}</div>
     </div>
   );
