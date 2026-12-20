@@ -46,24 +46,12 @@ function ShelterRequestDetailContent() {
 
   const req = data?.request;
   const claims = data?.claims ?? [];
-  const hasPickedUp = useMemo(
-    () =>
-      Boolean(
-        req &&
-          (req.status === "REDUCED_OVERCLAIMED" ||
-            claims.some((c) => c.status === "PICKED_UP"))
-      ),
-    [req, claims]
-  );
-
-  const decreaseOnlyMaxByItem = useMemo(() => {
-    if (!req || !hasPickedUp) return undefined;
-    const map: Partial<Record<ItemType, number>> = {};
-    for (const itemType of ITEM_TYPES) {
-      map[itemType] = req.lines[itemType]?.requested ?? 0;
-    }
-    return map;
-  }, [req, hasPickedUp]);
+  const hasPickedUpClaim = claims.some((c) => c.status === "PICKED_UP");
+  const maxByItemWhileInTransit = hasPickedUpClaim
+    ? (Object.fromEntries(
+        Object.entries(req?.lines ?? {}).map(([k, l]) => [k, l.requested])
+      ) as Partial<Record<ItemType, number>>)
+    : undefined;
 
   useEffect(() => {
     if (req && !initialized) {
@@ -105,6 +93,17 @@ function ShelterRequestDetailContent() {
       );
       return;
     }
+    if (hasPickedUpClaim) {
+      for (const [k, q] of Object.entries(editItems)) {
+        const currentReq = req.lines[k]?.requested ?? 0;
+        if (q > currentReq) {
+          setFormError(
+            "A volunteer has already picked up items from the hub. You can only decrease quantities here—raise a new request if you need more items."
+          );
+          return;
+        }
+      }
+    }
 
     if (hasPickedUp) {
       const hasIncrease = Object.entries(editItems).some(
@@ -124,10 +123,9 @@ function ShelterRequestDetailContent() {
       cancel: false,
     });
     if (res) {
+      setInitialized(false);
       setNotice(
-        hasPickedUp
-          ? "Requested quantities decreased. Un-picked-up reservations were reconciled; in-transit deliveries will continue cleanly."
-          : "Requested quantities updated. Any unclaimed or conflicting reservations were reconciled."
+        "Requested quantities updated. Any decreased units from volunteer claims have been returned to hub inventory."
       );
       await refresh();
     }
@@ -142,7 +140,9 @@ function ShelterRequestDetailContent() {
     });
     if (res) {
       setCancelModalOpen(false);
-      setNotice("Shelter request cancelled and active hub holds released.");
+      setNotice(
+        "Shelter request cancelled and reserved/in-transit hub units returned to hub inventory."
+      );
       await refresh();
     }
   };
@@ -265,26 +265,23 @@ function ShelterRequestDetailContent() {
                   : "Adjust Quantities Mid-Route"}
               </CardTitle>
               <CardDescription>
-                {hasPickedUp
-                  ? "A volunteer has departed from the collection point with items for this request. You may only decrease quantities now."
-                  : "Increasing adds new open demand; reducing releases unclaimed or un-picked-up reservations safely."}
+                {hasPickedUpClaim
+                  ? "A volunteer has already departed from the hub. You can decrease quantities (returning excess to hub inventory) or cancel; raise a new request if you need more."
+                  : "Increasing adds open demand; decreasing releases excess claims back to hub inventory."}
               </CardDescription>
             </div>
           </CardHeader>
 
           <form onSubmit={handleSaveQuantities} className="space-y-4">
-            {hasPickedUp ? (
-              <Alert tone="warning" title="Decrease-only mode active">
-                Because a volunteer has picked up items and departed from the
-                collection point, increasing quantities or adding new item types
-                is locked. You can only reduce your requested quantities (or
-                cancel remaining un-picked-up needs).
-              </Alert>
-            ) : (
-              <Alert tone="info" title="Increase or decrease allowed">
-                No volunteer has departed from the collection point yet. You can
-                increase or decrease your requested quantities freely until
-                pickup.
+            {hasPickedUpClaim && (
+              <Alert tone="info" title="Volunteer En Route — Decrease or Cancel Only">
+                Items have already been picked up from the collection hub, so
+                quantities cannot be increased here. Decreasing adds excess
+                units back to that hub&apos;s available stock, or you can{" "}
+                <Link href="/shelter/new" className="underline font-bold">
+                  create a new request
+                </Link>{" "}
+                for additional items.
               </Alert>
             )}
 
@@ -293,13 +290,10 @@ function ShelterRequestDetailContent() {
               onChange={(next) => {
                 setEditItems(next);
                 setFormError(null);
+                updateMutation.clearError();
               }}
-              maxByItem={decreaseOnlyMaxByItem}
-              helperLabel={
-                hasPickedUp
-                  ? "Final Quantities (Decrease Only)"
-                  : "Updated Target Quantities"
-              }
+              maxByItem={maxByItemWhileInTransit}
+              helperLabel="Updated Target Quantities"
             />
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">

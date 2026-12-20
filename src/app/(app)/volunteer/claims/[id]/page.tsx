@@ -352,6 +352,16 @@ function VolunteerClaimDetailContent() {
         </Alert>
       )}
 
+      {claim.status === "CANCELLED" &&
+        claim.cancelReason === "SHELTER_REDUCED" && (
+          <Alert tone="warning" title="Returned to Hub — Shelter Reduced Request">
+            The shelter reduced or cancelled this request mid-route. The claimed
+            units have been returned to{" "}
+            <strong>{claim.snapshot.collectionPointName}</strong> inventory and
+            your vehicle capacity has been restored.
+          </Alert>
+        )}
+
       <Card>
         <CardHeader>
           <div>
@@ -494,8 +504,11 @@ function VolunteerClaimDetailContent() {
             <div>
               <CardTitle>Complete Shelter Handover</CardTitle>
               <CardDescription>
-                Send a 6-digit delivery OTP to {claim.snapshot.shelterName},
-                then enter the code they share with you.
+                Deliver <strong>{formatItemsSummary(claim.items)}</strong> (
+                {claim.totalUnits} units) to {claim.snapshot.shelterName}, send
+                a delivery OTP, and enter the code they share with you. Any
+                mid-route reductions by the shelter automatically return unused
+                units to {claim.snapshot.collectionPointName}.
               </CardDescription>
             </div>
           </CardHeader>

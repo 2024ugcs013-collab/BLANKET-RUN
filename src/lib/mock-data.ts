@@ -1906,11 +1906,32 @@ export const mockApi = {
 
     const req = db.requests[input.requestId];
     if (!req) throw new DomainClientError("REQUEST_NOT_FOUND");
+    if (req.status === "CANCELLED" || req.status === "FULFILLED") {
+      throw new DomainClientError("REQUEST_NOT_OPEN");
+    }
 
     const cancel = Boolean(input.cancel);
     const targets = cancel ? {} : sanitizeItemMap(input.requestedItems || {});
     const nowIso = new Date().toISOString();
 
+    const activeClaims = Object.values(db.claims)
+      .filter(
+        (c) =>
+          c.requestId === req.requestId &&
+          (c.status === "CLAIMED" || c.status === "PICKED_UP")
+      )
+      .sort((a, b) => {
+        const rank = (s: string) => (s === "CLAIMED" ? 0 : 1);
+        return rank(a.status) - rank(b.status);
+      });
+
+    const hasPickedUp = activeClaims.some((c) => c.status === "PICKED_UP");
+    const allKeys = Array.from(
+      new Set([
+        ...ITEM_TYPES,
+        ...Object.keys(req.lines),
+        ...Object.keys(targets),
+      ])
     if (!cancel) {
       const hasPickedUp =
         req.status === "REDUCED_OVERCLAIMED" ||
@@ -1935,19 +1956,57 @@ export const mockApi = {
       (c) => c.requestId === req.requestId && c.status === "CLAIMED"
     );
 
-    for (const c of claimedForReq) {
-      const needsRelease =
-        cancel ||
-        Object.entries(req.lines).some(
-          ([k, l]) => l.claimed + l.delivered > (targets[k] ?? 0)
-        );
-      if (!needsRelease) break;
-
-      for (const [k, q] of Object.entries(c.items)) {
-        if (req.lines[k]) {
-          req.lines[k].claimed = Math.max(0, req.lines[k].claimed - q);
-          recalcLine(req.lines[k]);
+    if (!cancel && hasPickedUp) {
+      for (const k of allKeys) {
+        const prevReq = req.lines[k]?.requested ?? 0;
+        const nextReq = targets[k] ?? 0;
+        if (nextReq > prevReq) {
+          throw new DomainClientError("CANNOT_INCREASE_AFTER_PICKUP");
         }
+      }
+    }
+
+    const needToReturn: Record<string, number> = {};
+    const remainingReturn: Record<string, number> = {};
+    for (const k of allKeys) {
+      const cur = req.lines[k] || {
+        requested: 0,
+        claimed: 0,
+        delivered: 0,
+        remaining: 0,
+      };
+      const nextTarget = cancel ? 0 : (targets[k] ?? 0);
+      const excess = cancel
+        ? cur.claimed
+        : Math.max(0, cur.claimed + cur.delivered - nextTarget);
+      const capped = Math.min(cur.claimed, excess);
+      needToReturn[k] = capped;
+      remainingReturn[k] = capped;
+    }
+
+    for (const c of activeClaims) {
+      const returnedForClaim: Record<string, number> = {};
+      for (const [k, q] of Object.entries(c.items)) {
+        const rem = remainingReturn[k] ?? 0;
+        if (rem > 0 && q > 0) {
+          const take = Math.min(q, rem);
+          returnedForClaim[k] = take;
+          remainingReturn[k] = rem - take;
+        }
+      }
+      if (Object.keys(returnedForClaim).length === 0) continue;
+
+      const nextItems: Record<string, number> = {};
+      for (const [k, q] of Object.entries(c.items)) {
+        const remQty = q - (returnedForClaim[k] ?? 0);
+        if (remQty > 0) nextItems[k] = remQty;
+      }
+      const returnedTotal = sumItems(returnedForClaim);
+      const nextTotal = Math.max(0, c.totalUnits - returnedTotal);
+      const claimCancelled =
+        nextTotal === 0 || Object.keys(nextItems).length === 0;
+
+      for (const [k, q] of Object.entries(returnedForClaim)) {
         const stock = db.stocks[`${c.collectionPointId}#${k}`];
         if (stock) {
           stock.reservedQuantity = Math.max(0, stock.reservedQuantity - q);
@@ -1955,33 +2014,48 @@ export const mockApi = {
           stock.updatedAt = nowIso;
         }
       }
+
       const vol = db.volunteers[c.volunteerId];
       if (vol) {
-        vol.activeClaims = Math.max(0, vol.activeClaims - 1);
+        vol.remainingCapacity = Math.min(
+          vol.vehicleCapacityUnits,
+          vol.remainingCapacity + returnedTotal
+        );
+        if (claimCancelled) {
+          vol.activeClaims = Math.max(0, vol.activeClaims - 1);
+        }
         vol.updatedAt = nowIso;
       }
-      c.status = "CANCELLED";
-      c.cancelReason = "SHELTER_REDUCED";
+
+      if (claimCancelled) {
+        c.status = "CANCELLED";
+        c.cancelReason = "SHELTER_REDUCED";
+        delete db.internalOtps[`DELIVERY#${c.claimId}`];
+        delete db.demoOtps[`DELIVERY#${c.claimId}`];
+      } else {
+        c.items = nextItems;
+        c.totalUnits = nextTotal;
+      }
       c.updatedAt = nowIso;
     }
 
-    if (!cancel) {
-      const allKeys = new Set([
-        ...ITEM_TYPES,
-        ...Object.keys(req.lines),
-        ...Object.keys(targets),
-      ]);
-      for (const k of allKeys) {
-        const cur = req.lines[k] || {
-          requested: 0,
-          claimed: 0,
-          delivered: 0,
-          remaining: 0,
-        };
-        cur.requested = targets[k] ?? 0;
-        recalcLine(cur);
-        req.lines[k] = cur;
-      }
+    for (const k of allKeys) {
+      const prev = req.lines[k] || {
+        requested: 0,
+        claimed: 0,
+        delivered: 0,
+        remaining: 0,
+      };
+      const returnedForItem = needToReturn[k] - (remainingReturn[k] ?? 0);
+      const nextClaimed = Math.max(0, prev.claimed - returnedForItem);
+      const cur: RequestLine = {
+        requested: cancel ? prev.requested : (targets[k] ?? 0),
+        claimed: nextClaimed,
+        delivered: prev.delivered,
+        remaining: 0,
+      };
+      if (!cancel) recalcLine(cur);
+      req.lines[k] = cur;
     }
 
     const derived = deriveRequestStatus(req.lines, cancel);
