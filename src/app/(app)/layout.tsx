@@ -50,6 +50,7 @@ export default function AppShellLayout({
   const { role, user, switchMockRole, signOutUser } = useAuthRole();
 
   const navItems = role ? ROLE_NAV[role] : [];
+  const isAdminOverview = pathname === "/admin";
   const isDashboardHome =
     pathname === "/donor" ||
     pathname === "/volunteer" ||

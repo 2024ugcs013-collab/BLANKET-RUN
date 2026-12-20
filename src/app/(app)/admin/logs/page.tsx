@@ -203,42 +203,36 @@ function AdminLogsContent() {
         </div>
       </Card>
 
-      <div className="grid grid-cols-2 gap-3 max-w-md">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Card className="p-4 sm:p-5">
           <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
-            Verified Deliveries
+            Total Verified
           </p>
           <p className="mt-1.5 text-2xl font-semibold text-[#102D49] tabular-nums">
             {logs.length}
           </p>
         </Card>
-        <Card className="p-4 sm:p-5 bg-[#DCEAF5]/90 border-white/60">
+        <Card className="p-4 sm:p-5">
           <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
-            Units Dispatched
-          </p>
-          <p className="mt-1.5 text-2xl font-semibold text-[#102D49] tabular-nums">
-            {totalUnitsDispatched}
-        <Card className="p-4">
-          <p className="text-xs font-semibold text-[#64748B]">
             Pickups Verified
           </p>
-          <p className="mt-1 text-2xl font-extrabold text-[#C2410C] tabular-nums">
+          <p className="mt-1.5 text-2xl font-semibold text-[#C2410C] tabular-nums">
             {pickupCount}
           </p>
         </Card>
-        <Card className="p-4">
-          <p className="text-xs font-semibold text-[#64748B]">
+        <Card className="p-4 sm:p-5">
+          <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
             Deliveries Verified
           </p>
-          <p className="mt-1 text-2xl font-extrabold text-[#0F3D3E] tabular-nums">
+          <p className="mt-1.5 text-2xl font-semibold text-[#0F3D3E] tabular-nums">
             {deliveryCount}
           </p>
         </Card>
-        <Card className="p-4">
-          <p className="text-xs font-semibold text-[#64748B]">
+        <Card className="p-4 sm:p-5 bg-[#DCEAF5]/90 border-white/60">
+          <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
             Units Logged
           </p>
-          <p className="mt-1 text-2xl font-extrabold text-[#15803D] tabular-nums">
+          <p className="mt-1.5 text-2xl font-semibold text-[#102D49] tabular-nums">
             {totalUnitsLogged}
           </p>
         </Card>

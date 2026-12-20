@@ -455,18 +455,15 @@ function VolunteerPickupDetailContent() {
             </Button>
           </div>
 
-          {pickup.status === "AWAITING_OTP" && (
-            <div className="space-y-3 pt-2 border-t border-[#EDF4FA]">
-              <OtpInput
-                value={otpValue}
-                onChange={setOtpValue}
-                expiresAtMs={otpExpiresAt}
-                resendCount={resendCount}
-                attemptsRemaining={attemptsRemaining}
-                onResend={handleSendOtp}
-                resendLoading={sendingOtp}
-                error={verifyOtpMutation.error}
-              />
+          <div className="space-y-3 pt-4 border-t border-[#EDF4FA]">
+            <ItemLineEditor
+              value={verifiedItems}
+              onChange={(next) => {
+                setVerifiedItems(next);
+                verifyOtpMutation.resetKey();
+              }}
+              helperLabel="Adjust Collected Item Counts (optional — re-send OTP if changed)"
+            />
 
             <div className="flex flex-wrap gap-2">
               <Button

@@ -330,13 +330,12 @@ function VolunteerDashboardContent() {
                         <p className="text-xs text-[#52677C] truncate">
                           {pickup.pickupAddress}
                         </p>
-                        <p className="text-[11px] text-[#52677C]">
                         {pickup.availabilitySlot && (
-                          <p className="text-xs font-semibold text-[#0F3D3E]">
+                          <p className="text-xs font-semibold text-[#102D49]">
                             Donor available: {pickup.availabilitySlot}
                           </p>
                         )}
-                        <p className="text-[11px] text-[#64748B]">
+                        <p className="text-[11px] text-[#52677C]">
                           Hub {pickup.collectionPointId} · Updated{" "}
                           {formatIstDateTime(pickup.updatedAt)}
                         </p>
