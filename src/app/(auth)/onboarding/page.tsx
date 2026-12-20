@@ -3,7 +3,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  DEFAULT_VEHICLE_CAPACITY,
   DELHI_CENTER,
   ROLE_LABELS,
   USE_MOCKS,
@@ -39,9 +38,6 @@ export default function OnboardingPage() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState(user?.email || "");
-  const [vehicleCapacityUnits, setVehicleCapacityUnits] = useState(
-    DEFAULT_VEHICLE_CAPACITY
-  );
   const [collectionPointId, setCollectionPointId] = useState("");
   const [location, setLocation] = useState<LocationValue>({
     address: DELHI_CENTER.address,
@@ -97,8 +93,6 @@ export default function OnboardingPage() {
         address: needsLocation ? location.address.trim() : undefined,
         lat: needsLocation ? location.lat : undefined,
         lng: needsLocation ? location.lng : undefined,
-        vehicleCapacityUnits:
-          role === "Volunteer" ? vehicleCapacityUnits : undefined,
         collectionPointId:
           role === "Admin" ? collectionPointId.trim() : undefined,
       });
@@ -199,22 +193,6 @@ export default function OnboardingPage() {
             onChange={(e) => setEmail(e.target.value)}
           />
         </div>
-
-        {role === "Volunteer" && (
-          <Input
-            label="Vehicle Capacity (total units)"
-            type="number"
-            min={5}
-            max={200}
-            value={vehicleCapacityUnits}
-            hint="Used to guard against over-claiming beyond your vehicle space."
-            onChange={(e) =>
-              setVehicleCapacityUnits(
-                Math.max(1, Number.parseInt(e.target.value || "40", 10))
-              )
-            }
-          />
-        )}
 
         {role === "Admin" && (
           <Input

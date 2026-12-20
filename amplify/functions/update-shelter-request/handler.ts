@@ -1,6 +1,6 @@
 import { assertGroup } from "../../shared/auth";
 import { getRequest, queryClaimIds } from "../../shared/queries";
-import { recalc, requestUpdate, transactWithRetry } from "../../shared/lib";
+import { buildNeedMap, recalc, requestUpdate, transactWithRetry } from "../../shared/lib";
 import { releaseClaim } from "../../shared/releaseClaim";
 import { ITEM_TYPES, parseItemsJson } from "../../shared/validation";
 import { AppSyncEvent } from "../../shared/types";
@@ -44,7 +44,7 @@ export const handler = async (
       items: [requestUpdate(fresh, lines, nowIso, {}, cancel)],
       retryIndices: [0],
       failureMap: { 0: "REQUEST_VERSION_CONFLICT" },
-      result: { requestId, lines, cancelled: cancel },
+      result: { requestId, lines, need: buildNeedMap(lines, cancel), cancelled: cancel },
     };
   });
 };

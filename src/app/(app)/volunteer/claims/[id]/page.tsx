@@ -486,7 +486,7 @@ function VolunteerClaimDetailContent() {
         open={cancelModalOpen}
         onClose={() => setCancelModalOpen(false)}
         title="Cancel Delivery Claim?"
-        description="Reserved stock will be returned to the collection hub and your vehicle capacity will be freed."
+        description="Reserved stock will be returned to the collection hub."
         footer={
           <>
             <Button

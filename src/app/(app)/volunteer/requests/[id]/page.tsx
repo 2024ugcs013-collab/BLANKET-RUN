@@ -121,8 +121,6 @@ function VolunteerRequestDetailContent() {
   const claimMutation = useIdempotentMutation(apiClient.acceptDeliveryRequest);
 
   const totalClaimUnits = sumItems(claimItems);
-  const remainingCap = volunteer ? volunteer.remainingCapacity : 0;
-  const overCapacity = volunteerLoaded && totalClaimUnits > remainingCap;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -139,12 +137,6 @@ function VolunteerRequestDetailContent() {
     }
     if (totalClaimUnits <= 0) {
       setFormError("Select at least 1 item to claim.");
-      return;
-    }
-    if (overCapacity) {
-      setFormError(
-        `Claim total (${totalClaimUnits}) exceeds your remaining vehicle capacity (${remainingCap}).`
-      );
       return;
     }
 
@@ -280,11 +272,7 @@ function VolunteerRequestDetailContent() {
             <div>
               <CardTitle>Claim Delivery Run</CardTitle>
               <CardDescription>
-                Remaining vehicle capacity:{" "}
-                <strong className="text-[#102D49]">
-                  {volunteerLoaded ? `${remainingCap} units` : "Loading…"}
-                </strong>
-                . Reserved stock is held for 2 hours.
+                Reserved stock is held for 2 hours.
               </CardDescription>
             </div>
           </CardHeader>
@@ -301,12 +289,6 @@ function VolunteerRequestDetailContent() {
             )}
             {(formError || claimMutation.error) && (
               <Alert tone="error">{formError || claimMutation.error}</Alert>
-            )}
-            {overCapacity && (
-              <Alert tone="warning">
-                Selected total ({totalClaimUnits} units) exceeds your remaining
-                vehicle capacity ({remainingCap} units).
-              </Alert>
             )}
 
             <ItemLineEditor
@@ -330,7 +312,7 @@ function VolunteerRequestDetailContent() {
               variant="primary"
               fullWidth
               loading={claimMutation.loading}
-              disabled={totalClaimUnits <= 0 || overCapacity || !volunteer}
+              disabled={totalClaimUnits <= 0 || !volunteer}
             >
               Reserve Stock & Claim Delivery ({totalClaimUnits} units)
             </Button>

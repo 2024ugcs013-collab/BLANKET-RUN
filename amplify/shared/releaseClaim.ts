@@ -64,8 +64,8 @@ export async function releaseClaim(params: {
           Update: {
             TableName: process.env.TABLE_NAME!,
             Key: keys.volunteer(claim.volunteerId),
-            UpdateExpression: "ADD remainingCapacity :t, activeClaims :neg SET updatedAt = :now",
-            ExpressionAttributeValues: { ":t": claim.totalUnits, ":neg": -1, ":now": nowIso },
+            UpdateExpression: "ADD activeClaims :neg SET updatedAt = :now",
+            ExpressionAttributeValues: { ":neg": -1, ":now": nowIso },
           },
         },
       ],

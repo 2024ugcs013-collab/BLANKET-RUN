@@ -254,19 +254,10 @@ export default function LandingPage() {
         </div>
       </header>
 
-      {/* Full-Screen Seamless 3D Snowy Pine Forest Hero with Kinetic Typography */}
       <section className="relative z-20 flex min-h-[88vh] flex-col justify-center text-white pt-20 pb-12 sm:pb-14">
 
         <div className="relative z-30 mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-7 space-y-6">
-            <span
-              className="winter-hero-enter inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1 text-xs font-medium text-[#DCEAF5] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
-              style={{ animationDelay: "40ms" }}
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-[#DCEAF5]" />
-              Delhi NCR Winter Relief
-            </span>
-
             <h1
               className="winter-hero-enter text-4xl sm:text-5xl lg:text-[3.5rem] font-semibold tracking-tight leading-[1.1] text-white drop-shadow-[0_4px_24px_rgba(11,31,53,0.45)]"
               style={{ animationDelay: "100ms" }}

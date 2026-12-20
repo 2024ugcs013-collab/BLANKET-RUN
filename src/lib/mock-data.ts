@@ -4,7 +4,6 @@ import {
   CLAIM_WINDOW_SECONDS,
   DEFAULT_MAX_ACTIVE_PICKUPS,
   DEFAULT_RADIUS_KM,
-  DEFAULT_VEHICLE_CAPACITY,
   ITEM_TYPES,
   OTP_CONFIG,
 } from "@/lib/constants";
@@ -56,6 +55,7 @@ import type {
   SendOtpInput,
   SendOtpResult,
   Shelter,
+  ShelterNeedMap,
   ShelterRequest,
   ShelterRequestStatus,
   Stock,
@@ -254,10 +254,25 @@ function recalcLine(line: RequestLine): RequestLine {
   return line;
 }
 
+function buildNeedMap(
+  lines: Record<string, RequestLine>,
+  cancelled = false
+): ShelterNeedMap {
+  if (cancelled) {
+    return { jackets: 0, sweaters: 0, blanket: 0, "socks(pairs)": 0 };
+  }
+  return {
+    jackets: lines.JACKET?.remaining ?? 0,
+    sweaters: lines.SWEATER?.remaining ?? 0,
+    blanket: lines.BLANKET?.remaining ?? 0,
+    "socks(pairs)": lines.SOCKS?.remaining ?? 0,
+  };
+}
+
 function deriveRequestStatus(
   lines: Record<string, RequestLine>,
   cancelled = false
-): { status: ShelterRequestStatus; remainingTotal: number } {
+): { status: ShelterRequestStatus; remainingTotal: number; need: ShelterNeedMap } {
   let rem = 0;
   let claimed = 0;
   let delivered = 0;
@@ -283,7 +298,11 @@ function deriveRequestStatus(
   } else {
     status = claimed > 0 || delivered > 0 ? "PARTIALLY_CLAIMED" : "OPEN";
   }
-  return { status, remainingTotal: cancelled ? 0 : rem };
+  return {
+    status,
+    remainingTotal: cancelled ? 0 : rem,
+    need: buildNeedMap(lines, cancelled),
+  };
 }
 
 function createSeedDb(): MockDb {
@@ -379,8 +398,6 @@ function createSeedDb(): MockDb {
     volunteerId: "vol_01J9E",
     name: "Aarav Sharma",
     phone: "+91-98100-00199",
-    vehicleCapacityUnits: DEFAULT_VEHICLE_CAPACITY,
-    remainingCapacity: 24,
     activeClaims: 2,
     activePickups: 2,
     maxActivePickups: DEFAULT_MAX_ACTIVE_PICKUPS,
@@ -526,6 +543,7 @@ function createSeedDb(): MockDb {
       SWEATER: { requested: 0, claimed: 0, delivered: 0, remaining: 0 },
       SOCKS: { requested: 0, claimed: 0, delivered: 0, remaining: 0 },
     },
+    need: { jackets: 6, sweaters: 0, blanket: 8, "socks(pairs)": 0 },
     remainingTotal: 14,
     status: "PARTIALLY_CLAIMED",
     lat: 28.6675,
@@ -547,6 +565,7 @@ function createSeedDb(): MockDb {
       SWEATER: { requested: 16, claimed: 0, delivered: 0, remaining: 16 },
       SOCKS: { requested: 30, claimed: 0, delivered: 0, remaining: 30 },
     },
+    need: { jackets: 0, sweaters: 16, blanket: 0, "socks(pairs)": 30 },
     remainingTotal: 46,
     status: "OPEN",
     lat: 28.5916,
@@ -568,6 +587,7 @@ function createSeedDb(): MockDb {
       SWEATER: { requested: 0, claimed: 0, delivered: 0, remaining: 0 },
       SOCKS: { requested: 20, claimed: 0, delivered: 20, remaining: 0 },
     },
+    need: { jackets: 0, sweaters: 0, blanket: 0, "socks(pairs)": 0 },
     remainingTotal: 0,
     status: "FULFILLED",
     lat: 28.6675,
@@ -1114,16 +1134,11 @@ export const mockApi = {
         : undefined;
 
     if (input.role === "Volunteer") {
-      const cap = input.vehicleCapacityUnits ?? DEFAULT_VEHICLE_CAPACITY;
       const existing = db.volunteers[sub];
       const item: Volunteer = {
         volunteerId: sub,
         name: input.name,
         phone: input.phone || "+91-98100-00199",
-        vehicleCapacityUnits: cap,
-        remainingCapacity: existing
-          ? Math.max(0, cap - (existing.vehicleCapacityUnits - existing.remainingCapacity))
-          : cap,
         activeClaims: existing?.activeClaims ?? 0,
         activePickups: existing?.activePickups ?? 0,
         maxActivePickups: existing?.maxActivePickups ?? DEFAULT_MAX_ACTIVE_PICKUPS,
@@ -1306,6 +1321,7 @@ export const mockApi = {
       shelterName: input.shelterName,
       urgency: input.urgency,
       lines,
+      need: buildNeedMap(lines),
       remainingTotal: sumItems(cleaned),
       status: "OPEN",
       lat: input.lat,
@@ -1635,9 +1651,6 @@ export const mockApi = {
     const cleaned = sanitizeItemMap(input.items);
     const totalUnits = sumItems(cleaned);
     if (totalUnits <= 0) throw new DomainClientError("NOTHING_TO_CLAIM");
-    if (vol.remainingCapacity < totalUnits) {
-      throw new DomainClientError("OVER_CAPACITY");
-    }
 
     const req = db.requests[input.requestId];
     if (!req) throw new DomainClientError("REQUEST_NOT_FOUND");
@@ -1668,11 +1681,11 @@ export const mockApi = {
 
     const derived = deriveRequestStatus(req.lines, false);
     req.status = derived.status;
+    req.need = derived.need;
     req.remainingTotal = derived.remainingTotal;
     req.version += 1;
     req.updatedAt = now;
 
-    vol.remainingCapacity -= totalUnits;
     vol.activeClaims += 1;
     vol.updatedAt = now;
 
@@ -1773,16 +1786,13 @@ export const mockApi = {
 
     const derived = deriveRequestStatus(req.lines, req.status === "CANCELLED");
     req.status = derived.status;
+    req.need = derived.need;
     req.remainingTotal = derived.remainingTotal;
     req.version += 1;
     req.updatedAt = nowIso;
 
     const vol = db.volunteers[volId];
     if (vol) {
-      vol.remainingCapacity = Math.min(
-        vol.vehicleCapacityUnits,
-        vol.remainingCapacity + claim.totalUnits
-      );
       vol.activeClaims = Math.max(0, vol.activeClaims - 1);
       vol.updatedAt = nowIso;
     }
@@ -1848,6 +1858,7 @@ export const mockApi = {
       }
       const derived = deriveRequestStatus(req.lines, req.status === "CANCELLED");
       req.status = derived.status;
+      req.need = derived.need;
       req.remainingTotal = derived.remainingTotal;
       req.version += 1;
       req.updatedAt = nowIso;
@@ -1864,10 +1875,6 @@ export const mockApi = {
 
     const vol = db.volunteers[claim.volunteerId];
     if (vol) {
-      vol.remainingCapacity = Math.min(
-        vol.vehicleCapacityUnits,
-        vol.remainingCapacity + claim.totalUnits
-      );
       vol.activeClaims = Math.max(0, vol.activeClaims - 1);
       vol.updatedAt = nowIso;
     }
@@ -1930,10 +1937,6 @@ export const mockApi = {
       }
       const vol = db.volunteers[c.volunteerId];
       if (vol) {
-        vol.remainingCapacity = Math.min(
-          vol.vehicleCapacityUnits,
-          vol.remainingCapacity + c.totalUnits
-        );
         vol.activeClaims = Math.max(0, vol.activeClaims - 1);
         vol.updatedAt = nowIso;
       }
@@ -1963,6 +1966,7 @@ export const mockApi = {
 
     const derived = deriveRequestStatus(req.lines, cancel);
     req.status = derived.status;
+    req.need = derived.need;
     req.remainingTotal = derived.remainingTotal;
     req.version += 1;
     req.updatedAt = nowIso;
@@ -2018,8 +2022,6 @@ export const mockApi = {
           role: "Volunteer",
           name: vol.name,
           phone: vol.phone,
-          vehicleCapacityUnits: vol.vehicleCapacityUnits,
-          remainingCapacity: vol.remainingCapacity,
           userStatus: "CONFIRMED",
           enabled: true,
           createdAt: vol.createdAt ?? new Date(0).toISOString(),
@@ -2066,14 +2068,11 @@ export const mockApi = {
     const now = new Date().toISOString();
     if (input.role === "Volunteer") {
       const sub = `vol_mock_${ulid()}`;
-      const cap = input.vehicleCapacityUnits ?? DEFAULT_VEHICLE_CAPACITY;
       const item: Volunteer = {
         volunteerId: sub,
         name: input.name.trim(),
         phone: input.phone?.trim() || "+91-98100-00199",
         email: normalizedEmail,
-        vehicleCapacityUnits: cap,
-        remainingCapacity: cap,
         activeClaims: 0,
         activePickups: 0,
         maxActivePickups: DEFAULT_MAX_ACTIVE_PICKUPS,
@@ -2089,8 +2088,6 @@ export const mockApi = {
           role: "Volunteer",
           name: item.name,
           phone: item.phone,
-          vehicleCapacityUnits: cap,
-          remainingCapacity: cap,
           userStatus: input.requirePasswordChange
             ? "FORCE_CHANGE_PASSWORD"
             : "CONFIRMED",

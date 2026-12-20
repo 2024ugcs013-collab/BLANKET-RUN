@@ -182,8 +182,20 @@ export function NearbyMap({
                         {item.entityType === "CollectionPoint" && item.address}
                         {item.entityType === "PickupRequest" &&
                           `Items: ${formatItemsSummary(item.items)}`}
-                        {item.entityType === "ShelterRequest" &&
-                          `${item.remainingTotal} units still needed`}
+                        {item.entityType === "ShelterRequest" && (() => {
+                          const need = item.need ?? {
+                            jackets: item.lines?.JACKET?.remaining ?? 0,
+                            sweaters: item.lines?.SWEATER?.remaining ?? 0,
+                            blanket: item.lines?.BLANKET?.remaining ?? 0,
+                            "socks(pairs)": item.lines?.SOCKS?.remaining ?? 0,
+                          };
+                          const parts = Object.entries(need)
+                            .filter(([, count]) => count > 0)
+                            .map(([label, count]) => `${label}: ${count}`);
+                          return parts.length > 0
+                            ? `Need: ${parts.join(" · ")}`
+                            : `${item.remainingTotal} units still needed`;
+                        })()}
                       </p>
 
                       {item.entityType === "PickupRequest" &&

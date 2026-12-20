@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { apiClient } from "@/lib/amplify-client";
 import {
-  DEFAULT_VEHICLE_CAPACITY,
   DELHI_CENTER,
   ROLE_LABELS,
 } from "@/lib/constants";
@@ -31,9 +30,6 @@ function AdminUsersContent() {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [vehicleCapacityUnits, setVehicleCapacityUnits] = useState(
-    DEFAULT_VEHICLE_CAPACITY
-  );
   const [location, setLocation] = useState<LocationValue>({
     address: DELHI_CENTER.address,
     lat: DELHI_CENTER.lat,
@@ -117,8 +113,6 @@ function AdminUsersContent() {
         address: role === "Shelter" ? location.address.trim() : undefined,
         lat: role === "Shelter" ? location.lat : undefined,
         lng: role === "Shelter" ? location.lng : undefined,
-        vehicleCapacityUnits:
-          role === "Volunteer" ? vehicleCapacityUnits : undefined,
         requirePasswordChange,
         sendInviteEmail,
       });
@@ -135,7 +129,6 @@ function AdminUsersContent() {
       setPassword("");
       setName("");
       setPhone("");
-      setVehicleCapacityUnits(DEFAULT_VEHICLE_CAPACITY);
       await loadUsers();
     } catch (err) {
       setFormError(parseDomainError(err).message);
@@ -245,20 +238,7 @@ function AdminUsersContent() {
               }
             />
 
-            {role === "Volunteer" ? (
-              <Input
-                label="Vehicle Capacity (total units)"
-                type="number"
-                min={1}
-                max={200}
-                value={vehicleCapacityUnits}
-                onChange={(e) =>
-                  setVehicleCapacityUnits(
-                    Math.max(1, Number.parseInt(e.target.value || "40", 10))
-                  )
-                }
-              />
-            ) : (
+            {role === "Shelter" && (
               <LocationPicker
                 value={location}
                 onChange={setLocation}
@@ -374,15 +354,7 @@ function AdminUsersContent() {
                         <span className="font-semibold text-[#102D49]">Phone:</span>{" "}
                         {u.phone || "—"}
                       </p>
-                      {isVolunteer ? (
-                        <p>
-                          <span className="font-semibold text-[#102D49]">
-                            Capacity:
-                          </span>{" "}
-                          {u.remainingCapacity ?? u.vehicleCapacityUnits ?? 40} /{" "}
-                          {u.vehicleCapacityUnits ?? 40} units available
-                        </p>
-                      ) : (
+                      {!isVolunteer && (
                         <p className="sm:col-span-2">
                           <span className="font-semibold text-[#102D49]">
                             Address:
