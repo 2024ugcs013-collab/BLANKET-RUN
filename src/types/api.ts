@@ -106,12 +106,20 @@ export interface RequestLine {
   remaining: number;
 }
 
+export interface ShelterNeedMap {
+  jackets: number;
+  sweaters: number;
+  blanket: number;
+  "socks(pairs)": number;
+}
+
 export interface ShelterRequest {
   requestId: string;
   shelterId: string;
   shelterName: string;
   urgency: Urgency;
   lines: Record<string, RequestLine>;
+  need?: ShelterNeedMap;
   remainingTotal: number;
   status: ShelterRequestStatus;
   lat: number;

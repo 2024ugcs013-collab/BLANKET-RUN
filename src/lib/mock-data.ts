@@ -55,6 +55,7 @@ import type {
   SendOtpInput,
   SendOtpResult,
   Shelter,
+  ShelterNeedMap,
   ShelterRequest,
   ShelterRequestStatus,
   Stock,
@@ -253,10 +254,25 @@ function recalcLine(line: RequestLine): RequestLine {
   return line;
 }
 
+function buildNeedMap(
+  lines: Record<string, RequestLine>,
+  cancelled = false
+): ShelterNeedMap {
+  if (cancelled) {
+    return { jackets: 0, sweaters: 0, blanket: 0, "socks(pairs)": 0 };
+  }
+  return {
+    jackets: lines.JACKET?.remaining ?? 0,
+    sweaters: lines.SWEATER?.remaining ?? 0,
+    blanket: lines.BLANKET?.remaining ?? 0,
+    "socks(pairs)": lines.SOCKS?.remaining ?? 0,
+  };
+}
+
 function deriveRequestStatus(
   lines: Record<string, RequestLine>,
   cancelled = false
-): { status: ShelterRequestStatus; remainingTotal: number } {
+): { status: ShelterRequestStatus; remainingTotal: number; need: ShelterNeedMap } {
   let rem = 0;
   let claimed = 0;
   let delivered = 0;
@@ -282,7 +298,11 @@ function deriveRequestStatus(
   } else {
     status = claimed > 0 || delivered > 0 ? "PARTIALLY_CLAIMED" : "OPEN";
   }
-  return { status, remainingTotal: cancelled ? 0 : rem };
+  return {
+    status,
+    remainingTotal: cancelled ? 0 : rem,
+    need: buildNeedMap(lines, cancelled),
+  };
 }
 
 function createSeedDb(): MockDb {
@@ -523,6 +543,7 @@ function createSeedDb(): MockDb {
       SWEATER: { requested: 0, claimed: 0, delivered: 0, remaining: 0 },
       SOCKS: { requested: 0, claimed: 0, delivered: 0, remaining: 0 },
     },
+    need: { jackets: 6, sweaters: 0, blanket: 8, "socks(pairs)": 0 },
     remainingTotal: 14,
     status: "PARTIALLY_CLAIMED",
     lat: 28.6675,
@@ -544,6 +565,7 @@ function createSeedDb(): MockDb {
       SWEATER: { requested: 16, claimed: 0, delivered: 0, remaining: 16 },
       SOCKS: { requested: 30, claimed: 0, delivered: 0, remaining: 30 },
     },
+    need: { jackets: 0, sweaters: 16, blanket: 0, "socks(pairs)": 30 },
     remainingTotal: 46,
     status: "OPEN",
     lat: 28.5916,
@@ -565,6 +587,7 @@ function createSeedDb(): MockDb {
       SWEATER: { requested: 0, claimed: 0, delivered: 0, remaining: 0 },
       SOCKS: { requested: 20, claimed: 0, delivered: 20, remaining: 0 },
     },
+    need: { jackets: 0, sweaters: 0, blanket: 0, "socks(pairs)": 0 },
     remainingTotal: 0,
     status: "FULFILLED",
     lat: 28.6675,
@@ -1298,6 +1321,7 @@ export const mockApi = {
       shelterName: input.shelterName,
       urgency: input.urgency,
       lines,
+      need: buildNeedMap(lines),
       remainingTotal: sumItems(cleaned),
       status: "OPEN",
       lat: input.lat,
@@ -1657,6 +1681,7 @@ export const mockApi = {
 
     const derived = deriveRequestStatus(req.lines, false);
     req.status = derived.status;
+    req.need = derived.need;
     req.remainingTotal = derived.remainingTotal;
     req.version += 1;
     req.updatedAt = now;
@@ -1761,6 +1786,7 @@ export const mockApi = {
 
     const derived = deriveRequestStatus(req.lines, req.status === "CANCELLED");
     req.status = derived.status;
+    req.need = derived.need;
     req.remainingTotal = derived.remainingTotal;
     req.version += 1;
     req.updatedAt = nowIso;
@@ -1832,6 +1858,7 @@ export const mockApi = {
       }
       const derived = deriveRequestStatus(req.lines, req.status === "CANCELLED");
       req.status = derived.status;
+      req.need = derived.need;
       req.remainingTotal = derived.remainingTotal;
       req.version += 1;
       req.updatedAt = nowIso;
@@ -1939,6 +1966,7 @@ export const mockApi = {
 
     const derived = deriveRequestStatus(req.lines, cancel);
     req.status = derived.status;
+    req.need = derived.need;
     req.remainingTotal = derived.remainingTotal;
     req.version += 1;
     req.updatedAt = nowIso;

@@ -1,6 +1,6 @@
 import { ulid } from "ulid";
 import { PutCommand } from "@aws-sdk/lib-dynamodb";
-import { ddb, TABLE, sum } from "../../shared/lib";
+import { buildNeedMap, ddb, TABLE, sum } from "../../shared/lib";
 import { keys } from "../../shared/keys";
 import { encodeGeo } from "../../shared/geo";
 import { assertGroup } from "../../shared/auth";
@@ -17,6 +17,7 @@ export const handler = async (ev: AppSyncEvent<any>) => {
   const geohash5 = encodeGeo(lat, lng);
 
   const lines = buildFullLines(requestedItems);
+  const need = buildNeedMap(lines);
   const remainingTotal = sum(requestedItems);
 
   const item = {
@@ -27,6 +28,7 @@ export const handler = async (ev: AppSyncEvent<any>) => {
     shelterName,
     urgency,
     lines,
+    need,
     remainingTotal,
     status: "OPEN",
     geohash5,
