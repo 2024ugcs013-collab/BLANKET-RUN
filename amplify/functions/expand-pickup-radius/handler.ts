@@ -3,8 +3,10 @@ import { ddb, TABLE } from "../../shared/lib";
 import { keys } from "../../shared/keys";
 import { getPickup } from "../../shared/queries";
 import {
+  buildPickupTimeoutMessage,
   getNextPickupRadius,
   INITIAL_PICKUP_RADIUS_KM,
+  isPickupWindowExpired,
 } from "../../shared/escalation";
 import { deletePickupRadiusExpansion } from "../../shared/scheduler";
 
@@ -23,12 +25,43 @@ export const handler = async (ev: { donorId: string; pickupId: string }) => {
     throw err;
   }
 
-  const nowMs = Date.now();
-  const expired =
-    typeof pickup.slotEndAt === "string" && Date.parse(pickup.slotEndAt) <= nowMs;
-  if (pickup.status !== "OPEN" || pickup.isActivate !== true || expired) {
+  if (pickup.status !== "OPEN" || pickup.isActivate !== true) {
     await deletePickupRadiusExpansion(pickupId);
-    return { stopped: true, reason: expired ? "SLOT_EXPIRED" : "INACTIVE_OR_NOT_OPEN" };
+    return { stopped: true, reason: "INACTIVE_OR_NOT_OPEN" };
+  }
+
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+
+  if (isPickupWindowExpired(pickup.slotStartAt, pickup.slotEndAt, nowMs)) {
+    const timeoutMessage = buildPickupTimeoutMessage(pickup.availabilitySlot);
+    try {
+      await ddb.send(
+        new UpdateCommand({
+          TableName: TABLE,
+          Key: keys.pickup(donorId, pickupId),
+          UpdateExpression:
+            "SET isActivate = :false, isTimedOut = :true, timedOutAt = :now, timeoutMessage = :msg, updatedAt = :now REMOVE GSI4PK, GSI4SK",
+          ConditionExpression: "#status = :open AND isActivate = :true",
+          ExpressionAttributeNames: { "#status": "status" },
+          ExpressionAttributeValues: {
+            ":false": false,
+            ":true": true,
+            ":now": nowIso,
+            ":msg": timeoutMessage,
+            ":open": "OPEN",
+          },
+        })
+      );
+      await deletePickupRadiusExpansion(pickupId);
+      return { timedOut: true, pickupId, isActivate: false };
+    } catch (err: any) {
+      if (err?.name === "ConditionalCheckFailedException") {
+        await deletePickupRadiusExpansion(pickupId);
+        return { skipped: true, reason: "CONCURRENT_STATE_CHANGE" };
+      }
+      throw err;
+    }
   }
 
   const currentRadius =
@@ -41,7 +74,6 @@ export const handler = async (ev: { donorId: string; pickupId: string }) => {
     return { holdingAtMaxRadius: true, searchRadiusKm: currentRadius };
   }
 
-  const nowIso = new Date(nowMs).toISOString();
   try {
     await ddb.send(
       new UpdateCommand({

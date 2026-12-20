@@ -42,6 +42,7 @@ import type {
   PickupRequest,
   ReleasePickupInput,
   RequestWithClaimsData,
+  ReschedulePickupRequestInput,
   SendOtpInput,
   SendOtpResult,
   Shelter,
@@ -283,6 +284,13 @@ export const apiClient = {
   createPickupRequest(input: CreatePickupRequestInput): Promise<PickupRequest> {
     if (USE_MOCKS) return mockApi.createPickupRequest(input);
     return callOperation<PickupRequest>("mutations", "createPickupRequest", { ...input });
+  },
+
+  reschedulePickupRequest(
+    input: ReschedulePickupRequestInput
+  ): Promise<PickupRequest> {
+    if (USE_MOCKS) return mockApi.reschedulePickupRequest(input);
+    return callOperation<PickupRequest>("mutations", "reschedulePickupRequest", { ...input });
   },
 
   createShelterRequest(input: CreateShelterRequestInput): Promise<ShelterRequest> {

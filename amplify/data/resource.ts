@@ -1,6 +1,7 @@
 import { type ClientSchema, a, defineData } from "@aws-amplify/backend";
 import { upsertProfile } from "../functions/upsert-profile/resource";
 import { createPickupRequest } from "../functions/create-pickup-request/resource";
+import { reschedulePickupRequest } from "../functions/reschedule-pickup-request/resource";
 import { createShelterRequest } from "../functions/create-shelter-request/resource";
 import { acceptPickupRequest } from "../functions/accept-pickup-request/resource";
 import { releasePickup } from "../functions/release-pickup/resource";
@@ -187,6 +188,18 @@ const schema = a.schema({
     .returns(a.json())
     .authorization((allow) => [allow.group("Donor")])
     .handler(a.handler.function(createPickupRequest)),
+
+  reschedulePickupRequest: a
+    .mutation()
+    .arguments({
+      pickupId: a.string().required(),
+      availabilitySlot: a.string().required(),
+      slotStartAt: a.string().required(),
+      slotEndAt: a.string().required(),
+    })
+    .returns(a.json())
+    .authorization((allow) => [allow.group("Donor")])
+    .handler(a.handler.function(reschedulePickupRequest)),
 
   createShelterRequest: a
     .mutation()

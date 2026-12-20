@@ -2,6 +2,7 @@ import { assertGroup } from "../../shared/auth";
 import { keys } from "../../shared/keys";
 import { getPickup, getVolunteer } from "../../shared/queries";
 import { TABLE, readIdem, idemPut, transactWithRetry, DomainError } from "../../shared/lib";
+import { isPickupWindowExpired } from "../../shared/escalation";
 import { AppSyncEvent } from "../../shared/types";
 
 const OP = "ACCEPT_PICKUP";
@@ -16,6 +17,9 @@ export const handler = async (ev: AppSyncEvent<{ donorId: string; pickupId: stri
   await getVolunteer(vol);
   const p = await getPickup(donorId, pickupId);
   if (p.status !== "OPEN") throw new DomainError("ALREADY_ACCEPTED");
+  if (p.isTimedOut === true || isPickupWindowExpired(p.slotStartAt, p.slotEndAt, nowMs)) {
+    throw new DomainError("PICKUP_TIMED_OUT");
+  }
   if (p.isActivate === false) throw new DomainError("PICKUP_NOT_ACTIVATED");
 
   return transactWithRetry(async () => ({
@@ -28,12 +32,13 @@ export const handler = async (ev: AppSyncEvent<{ donorId: string; pickupId: stri
           UpdateExpression:
             "SET #status = :acc, volunteerId = :vol, acceptedAt = :now, updatedAt = :now, #v = #v + :one, GSI1PK = :g1pk, GSI1SK = :g1sk REMOVE GSI4PK, GSI4SK",
           ConditionExpression:
-            "attribute_exists(PK) AND #status = :open AND (attribute_not_exists(isActivate) OR isActivate = :true)",
+            "attribute_exists(PK) AND #status = :open AND (attribute_not_exists(isActivate) OR isActivate = :true) AND (attribute_not_exists(isTimedOut) OR isTimedOut = :false)",
           ExpressionAttributeNames: { "#status": "status", "#v": "version" },
           ExpressionAttributeValues: {
             ":acc": "ACCEPTED",
             ":open": "OPEN",
             ":true": true,
+            ":false": false,
             ":vol": vol,
             ":now": now,
             ":one": 1,
