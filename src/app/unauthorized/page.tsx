@@ -12,7 +12,7 @@ export default function UnauthorizedPage() {
   const home = role ? getRoleHomeRoute(role) : "/login";
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#FAF7F2] px-4 py-12">
+    <div className="page-surface flex min-h-screen items-center justify-center bg-transparent px-4 py-12">
       <Card className="max-w-md w-full text-center space-y-4">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#FEF2F2] text-[#DC2626] font-black text-lg">
           !

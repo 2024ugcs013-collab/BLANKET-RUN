@@ -69,9 +69,6 @@ function VolunteerDashboardContent() {
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F2C2E]">
             {volunteer?.name ? `Hi, ${volunteer.name}` : "My Field Runs"}
           </h1>
-          <p className="text-sm text-[#5B6472]">
-            Manage donor pickups, hub reservations, and verified shelter deliveries.
-          </p>
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -142,7 +139,7 @@ function VolunteerDashboardContent() {
             </p>
             <span
               className={[
-                "rounded-full px-2 py-0.5 text-[11px] font-bold",
+                "status-badge rounded-full px-2 py-0.5 text-[11px] font-bold",
                 locationTracker.tracking
                   ? "bg-[#DCFCE7] text-[#166534]"
                   : "bg-[#F1F5F9] text-[#475569]",

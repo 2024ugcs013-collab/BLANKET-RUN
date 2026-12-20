@@ -40,8 +40,8 @@ export function Modal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl border border-[#E6DED3] bg-white shadow-2xl overflow-hidden">
-        <div className="flex items-start justify-between gap-4 border-b border-[#F0EAE0] px-5 py-4">
+      <div className="glass-card w-full overflow-hidden rounded-t-2xl border border-white/20 bg-slate-950/35 shadow-2xl backdrop-blur-2xl sm:max-w-lg sm:rounded-2xl">
+        <div className="flex items-start justify-between gap-4 border-b border-white/15 px-5 py-4">
           <div>
             <h2 id="modal-title" className="text-lg font-bold text-[#0F2C2E]">
               {title}
@@ -67,7 +67,7 @@ export function Modal({
         </div>
         <div className="px-5 py-4 max-h-[75vh] overflow-y-auto">{children}</div>
         {footer && (
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#F0EAE0] bg-[#FAF7F2] px-5 py-3.5">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/15 bg-slate-950/25 px-5 py-3.5 backdrop-blur-xl">
             {footer}
           </div>
         )}

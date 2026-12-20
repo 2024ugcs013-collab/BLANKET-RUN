@@ -49,6 +49,7 @@ export default function AppShellLayout({
   const { role, user, switchMockRole, signOutUser } = useAuthRole();
 
   const navItems = role ? ROLE_NAV[role] : [];
+  const isAdminOverview = pathname === "/admin";
 
   const handleSignOut = async () => {
     await signOutUser();
@@ -56,10 +57,16 @@ export default function AppShellLayout({
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF7F2] pb-20 sm:pb-0">
+    <div
+      className="relative flex min-h-screen flex-col bg-transparent pb-20 sm:pb-0"
+    >
       {/* Sticky Header */}
-      <header className="sticky top-0 z-30 border-b border-[#E6DED3] bg-[#0F3D3E] text-white shadow-xs">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <header
+        className="sticky top-0 z-30 border-b border-white/10 bg-[#07192D]/70 text-white shadow-lg backdrop-blur-xl"
+      >
+        <div
+          className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-3 sm:px-6"
+        >
           <div className="flex items-center gap-4 min-w-0">
             <Link
               href={role ? getRoleHomeRoute(role) : "/"}
@@ -92,8 +99,8 @@ export default function AppShellLayout({
                     className={[
                       "rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors",
                       active
-                        ? "bg-white text-[#0F3D3E]"
-                        : "text-[#D1E3E2] hover:bg-white/10 hover:text-white",
+                        ? "bg-sky-100 text-[#08263C] shadow-sm"
+                        : "text-slate-200 hover:bg-white/10 hover:text-white",
                     ].join(" ")}
                   >
                     {item.label}
@@ -168,13 +175,21 @@ export default function AppShellLayout({
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6 sm:py-7">
+      <main
+        className={
+          isAdminOverview
+            ? "page-surface w-full flex-1 p-0"
+            : "page-surface page-surface-glass mx-auto my-5 w-full max-w-6xl flex-1 rounded-3xl border border-white/20 bg-slate-900/50 px-4 py-5 shadow-xl backdrop-blur-2xl sm:my-7 sm:px-6 sm:py-7"
+        }
+      >
         {children}
       </main>
 
       {/* Mobile Bottom Nav */}
       {navItems.length > 0 && (
-        <nav className="fixed bottom-0 inset-x-0 z-30 flex sm:hidden border-t border-[#E6DED3] bg-white px-2 py-1.5 shadow-lg">
+        <nav
+          className="fixed inset-x-0 bottom-0 z-30 flex border-t border-white/10 bg-[#07192D]/90 px-2 py-1.5 shadow-lg backdrop-blur-xl sm:hidden"
+        >
           {navItems.map((item) => {
             const active = pathname === item.href;
             return (
@@ -184,8 +199,8 @@ export default function AppShellLayout({
                 className={[
                   "flex-1 rounded-xl py-2 text-center text-xs font-bold transition-colors",
                   active
-                    ? "bg-[#0F3D3E] text-white"
-                    : "text-[#475569] hover:bg-[#FAF7F2]",
+                    ? "bg-sky-100 text-[#08263C]"
+                    : "text-slate-300 hover:bg-white/10",
                 ].join(" ")}
               >
                 {item.label}

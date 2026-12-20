@@ -64,10 +64,9 @@ function ShelterDashboardContent() {
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F2C2E]">
             {shelter?.name || "Shelter Supply Requests"}
           </h1>
-          <p className="text-sm text-[#5B6472]">
-            {shelter?.address ||
-              "Post urgent winter requests and verify incoming volunteer deliveries."}
-          </p>
+          {shelter?.address && (
+            <p className="text-sm text-[#5B6472]">{shelter.address}</p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -124,10 +123,6 @@ function ShelterDashboardContent() {
         <Card className="text-center py-10 space-y-3">
           <p className="text-base font-bold text-[#0F2C2E]">
             No winter requests posted yet
-          </p>
-          <p className="text-sm text-[#5B6472]">
-            Create a request specifying blanket, jacket, sweater, or sock counts
-            and urgency level.
           </p>
           <Link href="/shelter/new" className="inline-block">
             <Button variant="primary">Create First Request</Button>

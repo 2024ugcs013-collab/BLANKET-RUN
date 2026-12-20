@@ -15,8 +15,8 @@ export function Card({
   return (
     <div
       className={[
-        "rounded-2xl border border-[#E6DED3] bg-white",
-        elevated ? "shadow-md" : "shadow-xs",
+        "glass-card rounded-2xl border border-white/20 bg-slate-950/35 shadow-md backdrop-blur-2xl transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-950/45 hover:shadow-lg",
+        elevated ? "shadow-xl" : "",
         padded ? "p-4 sm:p-6" : "",
         className,
       ]
@@ -37,7 +37,7 @@ export function CardHeader({
   return (
     <div
       className={[
-        "flex flex-wrap items-start justify-between gap-3 border-b border-[#F0EAE0] pb-3.5 mb-4",
+        "flex flex-wrap items-start justify-between gap-3 border-b border-white/15 pb-3.5 mb-4",
         className,
       ]
         .filter(Boolean)
@@ -57,7 +57,8 @@ export function CardTitle({
   return (
     <h3
       className={[
-        "text-base sm:text-lg font-bold tracking-tight text-[#0F2C2E]",
+        "text-base sm:text-lg font-bold tracking-tight text-white",
+        "hover-pop",
         className,
       ]
         .filter(Boolean)
@@ -76,7 +77,10 @@ export function CardDescription({
 }: React.HTMLAttributes<HTMLParagraphElement>) {
   return (
     <p
-      className={["text-xs sm:text-sm text-[#5B6472] mt-0.5", className]
+      className={[
+        "hover-pop mt-0.5 text-xs text-slate-300 sm:text-sm",
+        className,
+      ]
         .filter(Boolean)
         .join(" ")}
       {...rest}
