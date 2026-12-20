@@ -43,20 +43,11 @@ export function parseLatLng(lat: unknown, lng: unknown): {
   };
 }
 
-export function validateVehicleCapacity(value: unknown, defaultCap = 40): number {
-  const parsed = value == null ? defaultCap : Number(value);
-  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 200) {
-    throw new DomainError("INVALID_PROFILE_INPUT");
-  }
-  return parsed;
-}
-
 export function buildVolunteerItem(params: {
   sub: string;
   name: string;
   phone?: string;
   email?: string;
-  vehicleCapacityUnits: number;
   live_lat?: number | null;
   live_long?: number | null;
   now: string;
@@ -67,22 +58,11 @@ export function buildVolunteerItem(params: {
     name,
     phone,
     email,
-    vehicleCapacityUnits,
     live_lat,
     live_long,
     now,
     existing,
   } = params;
-  const oldCap =
-    typeof existing?.vehicleCapacityUnits === "number"
-      ? existing.vehicleCapacityUnits
-      : vehicleCapacityUnits;
-  const oldRem =
-    typeof existing?.remainingCapacity === "number" ? existing.remainingCapacity : oldCap;
-  const usedCap = Math.max(0, oldCap - oldRem);
-  if (vehicleCapacityUnits < usedCap) {
-    throw new DomainError("INVALID_PROFILE_INPUT");
-  }
 
   return {
     ...keys.volunteer(sub),
@@ -91,8 +71,6 @@ export function buildVolunteerItem(params: {
     name,
     phone: phone ?? existing?.phone,
     ...(email || existing?.email ? { email: email ?? existing?.email } : {}),
-    vehicleCapacityUnits,
-    remainingCapacity: existing ? Math.max(0, vehicleCapacityUnits - usedCap) : vehicleCapacityUnits,
     activeClaims: existing?.activeClaims ?? 0,
     activePickups: existing?.activePickups ?? 0,
     maxActivePickups: existing?.maxActivePickups ?? 3,

@@ -14,7 +14,6 @@ import {
   normalizePhone10,
   parseLatLng,
   trimOptional,
-  validateVehicleCapacity,
 } from "../../shared/profiles";
 import { AppSyncEvent } from "../../shared/types";
 
@@ -47,7 +46,6 @@ export const handler = async (ev: AppSyncEvent<any>) => {
     address,
     lat,
     lng,
-    vehicleCapacityUnits,
     requirePasswordChange,
     sendInviteEmail,
   } = ev.arguments ?? {};
@@ -73,9 +71,6 @@ export const handler = async (ev: AppSyncEvent<any>) => {
   if (role === "Shelter" && (!trimmedAddress || !coords.hasLatLng)) {
     throw new DomainError("INVALID_PROFILE_INPUT");
   }
-
-  const cap =
-    role === "Volunteer" ? validateVehicleCapacity(vehicleCapacityUnits) : 40;
 
   const userPoolId = process.env.USER_POOL_ID || process.env.AMPLIFY_AUTH_USERPOOL_ID;
   if (!userPoolId) {
@@ -135,7 +130,6 @@ export const handler = async (ev: AppSyncEvent<any>) => {
             name: trimmedName,
             phone: trimmedPhone,
             email: trimmedEmail,
-            vehicleCapacityUnits: cap,
             now,
           })
         : buildShelterItem({
@@ -160,8 +154,6 @@ export const handler = async (ev: AppSyncEvent<any>) => {
         name: trimmedName,
         phone: trimmedPhone,
         address: trimmedAddress,
-        vehicleCapacityUnits: role === "Volunteer" ? cap : undefined,
-        remainingCapacity: role === "Volunteer" ? cap : undefined,
         userStatus: forceChange ? "FORCE_CHANGE_PASSWORD" : "CONFIRMED",
         enabled: true,
         createdAt: now,

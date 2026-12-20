@@ -4,7 +4,6 @@ import {
   CLAIM_WINDOW_SECONDS,
   DEFAULT_MAX_ACTIVE_PICKUPS,
   DEFAULT_RADIUS_KM,
-  DEFAULT_VEHICLE_CAPACITY,
   ITEM_TYPES,
   OTP_CONFIG,
 } from "@/lib/constants";
@@ -379,8 +378,6 @@ function createSeedDb(): MockDb {
     volunteerId: "vol_01J9E",
     name: "Aarav Sharma",
     phone: "+91-98100-00199",
-    vehicleCapacityUnits: DEFAULT_VEHICLE_CAPACITY,
-    remainingCapacity: 24,
     activeClaims: 2,
     activePickups: 2,
     maxActivePickups: DEFAULT_MAX_ACTIVE_PICKUPS,
@@ -1114,16 +1111,11 @@ export const mockApi = {
         : undefined;
 
     if (input.role === "Volunteer") {
-      const cap = input.vehicleCapacityUnits ?? DEFAULT_VEHICLE_CAPACITY;
       const existing = db.volunteers[sub];
       const item: Volunteer = {
         volunteerId: sub,
         name: input.name,
         phone: input.phone || "+91-98100-00199",
-        vehicleCapacityUnits: cap,
-        remainingCapacity: existing
-          ? Math.max(0, cap - (existing.vehicleCapacityUnits - existing.remainingCapacity))
-          : cap,
         activeClaims: existing?.activeClaims ?? 0,
         activePickups: existing?.activePickups ?? 0,
         maxActivePickups: existing?.maxActivePickups ?? DEFAULT_MAX_ACTIVE_PICKUPS,
@@ -1635,9 +1627,6 @@ export const mockApi = {
     const cleaned = sanitizeItemMap(input.items);
     const totalUnits = sumItems(cleaned);
     if (totalUnits <= 0) throw new DomainClientError("NOTHING_TO_CLAIM");
-    if (vol.remainingCapacity < totalUnits) {
-      throw new DomainClientError("OVER_CAPACITY");
-    }
 
     const req = db.requests[input.requestId];
     if (!req) throw new DomainClientError("REQUEST_NOT_FOUND");
@@ -1672,7 +1661,6 @@ export const mockApi = {
     req.version += 1;
     req.updatedAt = now;
 
-    vol.remainingCapacity -= totalUnits;
     vol.activeClaims += 1;
     vol.updatedAt = now;
 
@@ -1779,10 +1767,6 @@ export const mockApi = {
 
     const vol = db.volunteers[volId];
     if (vol) {
-      vol.remainingCapacity = Math.min(
-        vol.vehicleCapacityUnits,
-        vol.remainingCapacity + claim.totalUnits
-      );
       vol.activeClaims = Math.max(0, vol.activeClaims - 1);
       vol.updatedAt = nowIso;
     }
@@ -1864,10 +1848,6 @@ export const mockApi = {
 
     const vol = db.volunteers[claim.volunteerId];
     if (vol) {
-      vol.remainingCapacity = Math.min(
-        vol.vehicleCapacityUnits,
-        vol.remainingCapacity + claim.totalUnits
-      );
       vol.activeClaims = Math.max(0, vol.activeClaims - 1);
       vol.updatedAt = nowIso;
     }
@@ -1930,10 +1910,6 @@ export const mockApi = {
       }
       const vol = db.volunteers[c.volunteerId];
       if (vol) {
-        vol.remainingCapacity = Math.min(
-          vol.vehicleCapacityUnits,
-          vol.remainingCapacity + c.totalUnits
-        );
         vol.activeClaims = Math.max(0, vol.activeClaims - 1);
         vol.updatedAt = nowIso;
       }
@@ -2018,8 +1994,6 @@ export const mockApi = {
           role: "Volunteer",
           name: vol.name,
           phone: vol.phone,
-          vehicleCapacityUnits: vol.vehicleCapacityUnits,
-          remainingCapacity: vol.remainingCapacity,
           userStatus: "CONFIRMED",
           enabled: true,
           createdAt: vol.createdAt ?? new Date(0).toISOString(),
@@ -2066,14 +2040,11 @@ export const mockApi = {
     const now = new Date().toISOString();
     if (input.role === "Volunteer") {
       const sub = `vol_mock_${ulid()}`;
-      const cap = input.vehicleCapacityUnits ?? DEFAULT_VEHICLE_CAPACITY;
       const item: Volunteer = {
         volunteerId: sub,
         name: input.name.trim(),
         phone: input.phone?.trim() || "+91-98100-00199",
         email: normalizedEmail,
-        vehicleCapacityUnits: cap,
-        remainingCapacity: cap,
         activeClaims: 0,
         activePickups: 0,
         maxActivePickups: DEFAULT_MAX_ACTIVE_PICKUPS,
@@ -2089,8 +2060,6 @@ export const mockApi = {
           role: "Volunteer",
           name: item.name,
           phone: item.phone,
-          vehicleCapacityUnits: cap,
-          remainingCapacity: cap,
           userStatus: input.requirePasswordChange
             ? "FORCE_CHANGE_PASSWORD"
             : "CONFIRMED",

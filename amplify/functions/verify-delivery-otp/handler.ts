@@ -90,8 +90,8 @@ export const handler = async (ev: AppSyncEvent<{ claimId: string; otp: string; i
           Update: {
             TableName: TABLE,
             Key: keys.volunteer(sub),
-            UpdateExpression: "ADD remainingCapacity :t, activeClaims :neg SET updatedAt = :now",
-            ExpressionAttributeValues: { ":t": claim.totalUnits, ":neg": -1, ":now": nowIso },
+            UpdateExpression: "ADD activeClaims :neg SET updatedAt = :now",
+            ExpressionAttributeValues: { ":neg": -1, ":now": nowIso },
           },
         },
         { Put: { TableName: TABLE, Item: adminLog, ConditionExpression: "attribute_not_exists(PK)" } },

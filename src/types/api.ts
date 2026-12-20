@@ -36,7 +36,6 @@ export type KnownDomainErrorCode =
   | "REQUEST_NOT_OPEN"
   | "NOTHING_TO_CLAIM"
   | "EXCEEDS_REMAINING"
-  | "OVER_CAPACITY"
   | "INSUFFICIENT_STOCK"
   | "OTP_RESEND_LIMIT"
   | "OTP_EXPIRED_USED_OR_LOCKED"
@@ -128,8 +127,6 @@ export interface Volunteer {
   name: string;
   phone: string;
   email?: string;
-  vehicleCapacityUnits: number;
-  remainingCapacity: number;
   activeClaims: number;
   activePickups: number;
   maxActivePickups: number;
@@ -376,7 +373,6 @@ export interface UpsertProfileInput {
   address?: string;
   lat?: number;
   lng?: number;
-  vehicleCapacityUnits?: number;
   collectionPointId?: string;
 }
 
@@ -391,8 +387,6 @@ export interface ManagedUserRecord {
   address?: string;
   lat?: number;
   lng?: number;
-  vehicleCapacityUnits?: number;
-  remainingCapacity?: number;
   userStatus: string;
   enabled: boolean;
   createdAt: string;
@@ -415,7 +409,6 @@ export interface AdminRegisterUserInput {
   address?: string;
   lat?: number;
   lng?: number;
-  vehicleCapacityUnits?: number;
   requirePasswordChange?: boolean;
   sendInviteEmail?: boolean;
 }

@@ -91,11 +91,6 @@ function VolunteerDashboardContent() {
     pickups.filter((p) => p.status === "DROPPED_OFF").length +
     claims.filter((c) => c.status === "DELIVERED").length;
 
-  const capTotal = volunteer?.vehicleCapacityUnits ?? 40;
-  const capRem = volunteer?.remainingCapacity ?? capTotal;
-  const capUsed = Math.max(0, capTotal - capRem);
-  const capPct = Math.min(100, Math.round((capUsed / Math.max(1, capTotal)) * 100));
-
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/20 pb-5">
@@ -122,50 +117,23 @@ function VolunteerDashboardContent() {
         </div>
       </div>
 
-      {/* Vehicle Capacity & Active Pickups Meter */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <Card className="md:col-span-2 space-y-3 bg-[#DCEAF5]/90 border-white/60">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
-                Vehicle Capacity
-              </p>
-              <p className="mt-1 text-2xl font-semibold text-[#102D49] tabular-nums">
-                {capRem}{" "}
-                <span className="text-sm font-normal text-[#52677C]">
-                  / {capTotal} units remaining
-                </span>
-              </p>
-            </div>
-            <span className="rounded-full border border-[#C6DAEB] bg-white px-3 py-1 text-xs font-medium text-[#102D49] tabular-nums">
-              {capUsed} units loaded
-            </span>
-          </div>
-          <div className="h-2.5 w-full overflow-hidden rounded-full bg-white border border-[#D8E3EC]">
-            <div
-              className="h-full bg-[#102D49] transition-all"
-              style={{ width: `${capPct}%` }}
-            />
-          </div>
-        </Card>
-
-        <Card className="flex flex-col justify-between">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
-              Active Pickups & Claims
-            </p>
-            <p className="mt-1.5 text-2xl font-semibold text-[#102D49] tabular-nums">
-              {volunteer?.activePickups ?? activePickups.length}
-              <span className="text-sm font-normal text-[#52677C]">
-                {" "}/ {volunteer?.maxActivePickups ?? 3}
-              </span>
-            </p>
-          </div>
-          <p className="text-xs text-[#52677C] mt-2 tabular-nums">
-            {activeClaims.length} claims · {pastItemsCount} completed
+      {/* Active Pickups & Claims Meter */}
+      <Card className="flex flex-wrap items-center justify-between gap-4 bg-[#DCEAF5]/90 border-white/60">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
+            Active Pickups & Claims
           </p>
-        </Card>
-      </div>
+          <p className="mt-1.5 text-2xl font-semibold text-[#102D49] tabular-nums">
+            {volunteer?.activePickups ?? activePickups.length}
+            <span className="text-sm font-normal text-[#52677C]">
+              {" "}/ {volunteer?.maxActivePickups ?? 3}
+            </span>
+          </p>
+        </div>
+        <p className="text-xs font-medium text-[#52677C] tabular-nums">
+          {activeClaims.length} claims · {pastItemsCount} completed
+        </p>
+      </Card>
 
       {/* Live Location Sharing */}
       <Card className="flex flex-wrap items-center justify-between gap-3">
