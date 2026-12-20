@@ -49,8 +49,6 @@ const ROLE_CARDS: RoleStackItem[] = [
 const COMMITMENTS = [
   { value: "4 Items", label: "Blankets, jackets, sweaters, socks" },
   { value: "OTP Lock", label: "Safe code check at every handover" },
-  { value: "15 km", label: "Matches donors and shelters nearby" },
-  { value: "2h Hold", label: "Items freed if pickup is missed" },
 ];
 
 const MARQUEE_TOP = [
@@ -312,15 +310,15 @@ export default function LandingPage() {
                 glareTone="dark"
                 className="rounded-3xl border border-white/25 bg-white/12 p-5 sm:p-6 backdrop-blur-xl shadow-[0_30px_70px_-20px_rgba(5,16,28,0.68),inset_0_1px_0_rgba(255,255,255,0.28)] space-y-4"
               >
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#DCEAF5]">
+                <p className="text-center text-xs font-semibold uppercase tracking-wider text-[#DCEAF5]">
                   Network Commitments
                 </p>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3">
                   {COMMITMENTS.map((item) => (
                     <div
                       key={item.value}
-                      className="rounded-2xl border border-white/15 bg-[#0B1F35]/62 p-4 backdrop-blur-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+                      className="rounded-2xl border border-white/15 bg-[#0B1F35]/62 p-4 text-center backdrop-blur-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
                     >
                       <p className="text-xl sm:text-2xl font-semibold text-white tabular-nums">
                         {item.value}
