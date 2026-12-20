@@ -1,8 +1,8 @@
 import { assertGroup } from "../../shared/auth";
 import { getRequest, queryClaimIds } from "../../shared/queries";
-import { buildNeedMap, recalc, requestUpdate, transactWithRetry } from "../../shared/lib";
+import { buildNeedMap, DomainError, recalc, requestUpdate, transactWithRetry } from "../../shared/lib";
 import { releaseClaim } from "../../shared/releaseClaim";
-import { ITEM_TYPES, parseItemsJson } from "../../shared/validation";
+import { hasRequestedIncrease, ITEM_TYPES, parseItemsJson } from "../../shared/validation";
 import { AppSyncEvent } from "../../shared/types";
 
 export const handler = async (
@@ -13,6 +13,13 @@ export const handler = async (
   const targets = cancel ? {} : parseItemsJson(rawRequestedItems);
 
   const req = await getRequest(shelterId, requestId);
+
+  if (!cancel && hasRequestedIncrease(req.lines, targets)) {
+    const pickedUpIds = await queryClaimIds(requestId, "PICKED_UP");
+    if (pickedUpIds.length > 0 || req.status === "REDUCED_OVERCLAIMED") {
+      throw new DomainError("CANNOT_INCREASE_AFTER_PICKUP");
+    }
+  }
 
   const claimedIds = await queryClaimIds(requestId, "CLAIMED");
   for (const claimId of claimedIds) {
@@ -30,6 +37,12 @@ export const handler = async (
 
   return transactWithRetry(async () => {
     const fresh = await getRequest(shelterId, requestId);
+    if (!cancel && hasRequestedIncrease(fresh.lines, targets)) {
+      const freshPickedUpIds = await queryClaimIds(requestId, "PICKED_UP");
+      if (freshPickedUpIds.length > 0 || fresh.status === "REDUCED_OVERCLAIMED") {
+        throw new DomainError("CANNOT_INCREASE_AFTER_PICKUP");
+      }
+    }
     const lines = structuredClone(fresh.lines);
     if (!cancel) {
       for (const k of new Set([...ITEM_TYPES, ...Object.keys(lines), ...Object.keys(targets)])) {

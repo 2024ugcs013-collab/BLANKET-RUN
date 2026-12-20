@@ -87,7 +87,7 @@ export function ItemLineEditor({
                   min={0}
                   max={max}
                   inputMode="numeric"
-                  disabled={disabled}
+                  disabled={disabled || max === 0}
                   value={qty === 0 ? "" : qty}
                   placeholder="0"
                   onChange={(e) => {
@@ -95,7 +95,7 @@ export function ItemLineEditor({
                     updateItem(itemType, Number.isNaN(parsed) ? 0 : parsed);
                   }}
                   aria-label={`${meta.pluralLabel} quantity`}
-                  className="h-9 w-14 rounded-lg border border-[#D8E3EC] bg-white text-center text-sm font-semibold text-[#102D49] tabular-nums focus:border-[#102D49] focus:outline-none focus:ring-2 focus:ring-[#102D49]/15"
+                  className="h-9 w-14 rounded-lg border border-[#D8E3EC] bg-white text-center text-sm font-semibold text-[#102D49] tabular-nums focus:border-[#102D49] focus:outline-none focus:ring-2 focus:ring-[#102D49]/15 disabled:opacity-40 disabled:cursor-not-allowed"
                 />
                 <button
                   type="button"

@@ -14,6 +14,15 @@ export function buildFullLines(requestedItems: Record<string, number> = {}): Lin
   return lines;
 }
 
+export function hasRequestedIncrease(lines: Lines, targets: Record<string, number>): boolean {
+  for (const k of new Set([...ITEM_TYPES, ...Object.keys(lines), ...Object.keys(targets)])) {
+    const currentRequested = lines[k]?.requested ?? 0;
+    const nextRequested = targets[k] ?? 0;
+    if (nextRequested > currentRequested) return true;
+  }
+  return false;
+}
+
 export function canonicalJson(obj: Record<string, number>): string {
   const sorted: Record<string, number> = {};
   for (const k of Object.keys(obj).sort()) sorted[k] = obj[k];
