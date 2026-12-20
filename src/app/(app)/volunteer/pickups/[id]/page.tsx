@@ -260,6 +260,16 @@ function VolunteerPickupDetailContent() {
         </Alert>
       )}
 
+      {pickup.status === "OPEN" &&
+        pickup.isEscalated &&
+        (!pickup.slotEndAt || Date.parse(pickup.slotEndAt) > Date.now()) && (
+          <Alert tone="warning" title="Urgent Raised Pickup — Within 18 Hours">
+            This donor&apos;s meetup window (
+            {pickup.availabilitySlot || "upcoming slot"}) is within 18 hours and
+            still needs a volunteer.
+          </Alert>
+        )}
+
       <Card>
         <CardHeader>
           <div>

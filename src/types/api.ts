@@ -160,6 +160,10 @@ export interface PickupRequest {
   itemsHash?: string;
   pickupAddress: string;
   availabilitySlot?: string;
+  slotStartAt?: string;
+  slotEndAt?: string;
+  isEscalated?: boolean;
+  escalatedAt?: string;
   lat: number;
   lng: number;
   geohash5?: string;
@@ -399,6 +403,8 @@ export interface CreatePickupRequestInput {
   items: Record<string, number>;
   pickupAddress: string;
   availabilitySlot?: string;
+  slotStartAt?: string;
+  slotEndAt?: string;
   lat: number;
   lng: number;
 }

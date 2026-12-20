@@ -6,6 +6,10 @@ import { encodeGeo, geoCells, haversineKm } from "../../shared/geo";
 import { assertGroup } from "../../shared/auth";
 import { generateOtp, saveOtpNotification } from "../../shared/otp";
 import { parseItemsJson } from "../../shared/validation";
+import {
+  isPickupWithinEscalationWindow,
+  parseOptionalIsoTimestamp,
+} from "../../shared/escalation";
 import { AppSyncEvent } from "../../shared/types";
 
 const INITIAL_PICKUP_OTP_TTL_MS = 24 * 60 * 60 * 1000;
@@ -75,7 +79,15 @@ async function findNearestCollectionPointId(lat: number, lng: number): Promise<s
 
 export const handler = async (ev: AppSyncEvent<any>) => {
   const donorId = assertGroup(ev, "Donor");
-  const { items: rawItems, pickupAddress, availabilitySlot: rawSlot, lat, lng } = ev.arguments;
+  const {
+    items: rawItems,
+    pickupAddress,
+    availabilitySlot: rawSlot,
+    slotStartAt: rawSlotStartAt,
+    slotEndAt: rawSlotEndAt,
+    lat,
+    lng,
+  } = ev.arguments;
   const items = parseItemsJson(rawItems);
   let availabilitySlot: string | undefined;
   if (rawSlot != null) {
@@ -90,6 +102,12 @@ export const handler = async (ev: AppSyncEvent<any>) => {
       availabilitySlot = trimmedSlot;
     }
   }
+  const slotStartAt = parseOptionalIsoTimestamp(rawSlotStartAt);
+  const slotEndAt = parseOptionalIsoTimestamp(rawSlotEndAt);
+  if (slotStartAt && slotEndAt && Date.parse(slotEndAt) <= Date.parse(slotStartAt)) {
+    throw new DomainError("INVALID_PROFILE_INPUT");
+  }
+
   const totalItems = Object.values(items).reduce((sum, q) => sum + q, 0);
   const collectionPointId = await findNearestCollectionPointId(lat, lng);
 
@@ -98,6 +116,7 @@ export const handler = async (ev: AppSyncEvent<any>) => {
   const now = new Date(nowMs).toISOString();
   const geohash5 = encodeGeo(lat, lng);
   const otpCode = generateOtp();
+  const shouldEscalate = isPickupWithinEscalationWindow(slotStartAt, slotEndAt, nowMs);
 
   const item = {
     ...keys.pickup(donorId, pickupId),
@@ -109,6 +128,9 @@ export const handler = async (ev: AppSyncEvent<any>) => {
     totalItems,
     pickupAddress,
     ...(availabilitySlot ? { availabilitySlot } : {}),
+    ...(slotStartAt ? { slotStartAt } : {}),
+    ...(slotEndAt ? { slotEndAt } : {}),
+    ...(shouldEscalate ? { isEscalated: true, escalatedAt: now } : {}),
     lat,
     lng,
     geohash5,

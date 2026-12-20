@@ -70,6 +70,37 @@ import type {
 
 const STORAGE_KEY = "sheltersync_mock_db_v1";
 const MOCK_ROLE_KEY = "sheltersync_mock_role_v1";
+const ESCALATION_WINDOW_MS = 18 * 60 * 60 * 1000;
+
+function isWithinEscalationWindow(
+  slotStartAt?: string,
+  slotEndAt?: string,
+  nowMs: number = Date.now()
+): boolean {
+  if (!slotStartAt) return false;
+  const startMs = Date.parse(slotStartAt);
+  const endMs = slotEndAt ? Date.parse(slotEndAt) : startMs + 2 * 60 * 60 * 1000;
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return false;
+  return startMs <= nowMs + ESCALATION_WINDOW_MS && endMs > nowMs;
+}
+
+function escalateMockPendingPickups(db: MockDb, nowMs: number = Date.now()): void {
+  const nowIso = new Date(nowMs).toISOString();
+  let changed = false;
+  for (const p of Object.values(db.pickups)) {
+    if (
+      p.status === "OPEN" &&
+      !p.escalatedAt &&
+      isWithinEscalationWindow(p.slotStartAt, p.slotEndAt, nowMs)
+    ) {
+      p.isEscalated = true;
+      p.escalatedAt = nowIso;
+      p.updatedAt = nowIso;
+      changed = true;
+    }
+  }
+  if (changed) saveDb(db);
+}
 
 interface InternalOtpRecord {
   otp: string;
@@ -325,6 +356,10 @@ function createSeedDb(): MockDb {
     totalItems: 20,
     pickupAddress: "C-22, Hauz Khas Enclave, New Delhi 110016",
     availabilitySlot: `${todayLabel} · 6:00 PM – 8:00 PM IST`,
+    slotStartAt: new Date(nowMs + 4 * 60 * 60_000).toISOString(),
+    slotEndAt: new Date(nowMs + 6 * 60 * 60_000).toISOString(),
+    isEscalated: true,
+    escalatedAt: isoAgo(25),
     lat: 28.5494,
     lng: 77.2001,
     geohash5: encodeGeohash(28.5494, 77.2001, 5),
@@ -798,6 +833,11 @@ export const mockApi = {
     }
 
     if (input.prefix === "PICKUP#") {
+      const nowMs = Date.now();
+      escalateMockPendingPickups(db, nowMs);
+      const isActivelyRaised = (p: PickupRequest) =>
+        Boolean(p.isEscalated) &&
+        (!p.slotEndAt || Date.parse(p.slotEndAt) > nowMs);
       return Object.values(db.pickups)
         .filter((p) => p.status === "OPEN")
         .map((p) => ({
@@ -806,7 +846,12 @@ export const mockApi = {
           distanceKm: haversineKm(input.lat, input.lng, p.lat, p.lng),
         }))
         .filter((item) => item.distanceKm <= radiusKm)
-        .sort((a, b) => a.distanceKm - b.distanceKm);
+        .sort((a, b) => {
+          const urgDiff =
+            (isActivelyRaised(b) ? 1 : 0) - (isActivelyRaised(a) ? 1 : 0);
+          if (urgDiff !== 0) return urgDiff;
+          return a.distanceKm - b.distanceKm;
+        });
     }
 
     return Object.values(db.requests)
@@ -969,6 +1014,9 @@ export const mockApi = {
     const expiresAt = nowMs + 24 * 60 * 60 * 1000;
     const payloadHash = stablePayloadHash(cleaned);
     const availabilitySlot = input.availabilitySlot?.trim() || undefined;
+    const slotStartAt = input.slotStartAt?.trim() || undefined;
+    const slotEndAt = input.slotEndAt?.trim() || undefined;
+    const shouldEscalate = isWithinEscalationWindow(slotStartAt, slotEndAt, nowMs);
     const item: PickupRequest = {
       pickupId,
       donorId,
@@ -977,6 +1025,9 @@ export const mockApi = {
       totalItems,
       pickupAddress: input.pickupAddress,
       ...(availabilitySlot ? { availabilitySlot } : {}),
+      ...(slotStartAt ? { slotStartAt } : {}),
+      ...(slotEndAt ? { slotEndAt } : {}),
+      ...(shouldEscalate ? { isEscalated: true, escalatedAt: now } : {}),
       lat: input.lat,
       lng: input.lng,
       geohash5: encodeGeohash(input.lat, input.lng, 5),

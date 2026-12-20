@@ -20,9 +20,16 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/Ca
 import { Input } from "@/components/ui/Input";
 
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+const ESCALATION_WINDOW_MS = 18 * 60 * 60 * 1000;
 
 function getCurrentIstHour(): number {
   return new Date(Date.now() + IST_OFFSET_MS).getUTCHours();
+}
+
+function toIstSlotIso(dateStr: string, hour: number): string {
+  return new Date(
+    `${dateStr}T${String(hour).padStart(2, "0")}:00:00+05:30`
+  ).toISOString();
 }
 
 function DonorNewPickupContent() {
@@ -69,6 +76,17 @@ function DonorNewPickupContent() {
   };
 
   const selectedSlot = PICKUP_TIME_SLOTS.find((s) => s.id === selectedSlotId);
+  const slotStartAt =
+    pickupDate && selectedSlot
+      ? toIstSlotIso(pickupDate, selectedSlot.startHour)
+      : undefined;
+  const slotEndAt =
+    pickupDate && selectedSlot
+      ? toIstSlotIso(pickupDate, selectedSlot.endHour)
+      : undefined;
+  const isImmediateEscalation = Boolean(
+    slotStartAt && Date.parse(slotStartAt) <= Date.now() + ESCALATION_WINDOW_MS
+  );
   const formattedPreview =
     pickupDate && selectedSlot
       ? `${formatIstDate(`${pickupDate}T12:00:00+05:30`)} · ${selectedSlot.label} IST`
@@ -125,6 +143,8 @@ function DonorNewPickupContent() {
         items,
         pickupAddress: location.address.trim(),
         availabilitySlot,
+        slotStartAt,
+        slotEndAt,
         lat: location.lat,
         lng: location.lng,
       });
@@ -254,6 +274,11 @@ function DonorNewPickupContent() {
             {formattedPreview && (
               <p className="text-xs font-semibold text-[#0F3D3E]">
                 Selected meetup window: {formattedPreview}
+                {isImmediateEscalation && (
+                  <span className="ml-1.5 text-[#C2410C]">
+                    (Within 18h — raised immediately for nearby volunteers)
+                  </span>
+                )}
               </p>
             )}
           </div>

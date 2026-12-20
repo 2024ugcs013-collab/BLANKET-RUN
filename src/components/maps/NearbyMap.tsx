@@ -134,6 +134,10 @@ export function NearbyMap({
               {items.map((item) => {
                 const key = getItemKey(item);
                 const active = activeId === key;
+                const isRaisedPickup =
+                  item.entityType === "PickupRequest" &&
+                  Boolean(item.isEscalated) &&
+                  (!item.slotEndAt || Date.parse(item.slotEndAt) > Date.now());
 
                 return (
                   <div
@@ -144,7 +148,9 @@ export function NearbyMap({
                       "flex items-start justify-between gap-3 rounded-xl border p-3.5 transition-colors",
                       active
                         ? "border-[#0F3D3E] bg-[#F0F7F6]"
-                        : "border-[#E6DED3] bg-white hover:bg-[#FAF7F2]",
+                        : isRaisedPickup
+                          ? "border-[#FCA5A5] bg-[#FEF2F2]/60 hover:bg-[#FEF2F2]"
+                          : "border-[#E6DED3] bg-white hover:bg-[#FAF7F2]",
                     ].join(" ")}
                   >
                     <div className="min-w-0 space-y-1">
@@ -159,6 +165,11 @@ export function NearbyMap({
                         {item.entityType === "CollectionPoint" && (
                           <span className="rounded-full border border-[#FECACA] bg-[#FEF2F2] px-2 py-0.5 text-[10px] font-bold text-[#B91C1C]">
                             Hub
+                          </span>
+                        )}
+                        {isRaisedPickup && (
+                          <span className="rounded-full border border-[#FCA5A5] bg-[#FEF2F2] px-2 py-0.5 text-[10px] font-extrabold text-[#B91C1C]">
+                            Urgent · Within 18h
                           </span>
                         )}
                         {item.entityType === "PickupRequest" && (
