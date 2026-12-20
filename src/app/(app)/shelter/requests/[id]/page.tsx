@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { apiClient } from "@/lib/amplify-client";
-import { ITEM_META } from "@/lib/constants";
+import { ITEM_META, ITEM_TYPES } from "@/lib/constants";
 import { formatIstDateTime, formatItemsSummary, sumItems } from "@/lib/format";
 import { useAuthRole } from "@/hooks/useAuthRole";
 import { useIdempotentMutation } from "@/hooks/useIdempotentMutation";
@@ -64,6 +64,21 @@ function ShelterRequestDetailContent() {
     }
   }, [req, initialized]);
 
+  useEffect(() => {
+    if (!req || !hasPickedUp) return;
+    setEditItems((prev) => {
+      let changed = false;
+      const next: Record<string, number> = {};
+      for (const [k, qty] of Object.entries(prev)) {
+        const max = req.lines[k]?.requested ?? 0;
+        const clamped = Math.min(qty, max);
+        if (clamped !== qty) changed = true;
+        if (clamped > 0) next[k] = clamped;
+      }
+      return changed ? next : prev;
+    });
+  }, [req, hasPickedUp]);
+
   const updateMutation = useIdempotentMutation(apiClient.updateShelterRequest);
 
   const handleSaveQuantities = async (e: React.FormEvent) => {
@@ -87,6 +102,18 @@ function ShelterRequestDetailContent() {
           );
           return;
         }
+      }
+    }
+
+    if (hasPickedUp) {
+      const hasIncrease = Object.entries(editItems).some(
+        ([k, qty]) => qty > (req.lines[k]?.requested ?? 0)
+      );
+      if (hasIncrease) {
+        setFormError(
+          "A volunteer has already departed from the collection point with your order. You can only decrease quantities now — increasing or adding items is disabled."
+        );
+        return;
       }
     }
 
@@ -132,7 +159,7 @@ function ShelterRequestDetailContent() {
   if (error || !req) {
     return (
       <div className="max-w-3xl mx-auto space-y-4">
-        <Link href="/shelter" className="text-xs font-bold text-[#0F3D3E]">
+        <Link href="/shelter" className="text-xs font-medium text-[#DCEAF5] hover:text-white hover:underline">
           ← Back to Shelter Requests
         </Link>
         <Alert tone="error">{error || "Request not found."}</Alert>
@@ -148,14 +175,14 @@ function ShelterRequestDetailContent() {
         <div>
           <Link
             href="/shelter"
-            className="text-xs font-bold text-[#0F3D3E] hover:underline"
+            className="text-xs font-medium text-[#DCEAF5] hover:text-white hover:underline"
           >
             ← Back to Shelter Requests
           </Link>
-          <h1 className="mt-1 text-2xl font-extrabold text-[#0F2C2E]">
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(5,16,28,0.4)]">
             Request #{req.requestId}
           </h1>
-          <p className="text-xs text-[#64748B]">
+          <p className="text-xs text-[#DCEAF5]/85">
             Updated {formatIstDateTime(req.updatedAt)} · Version {req.version}
           </p>
         </div>
@@ -196,7 +223,7 @@ function ShelterRequestDetailContent() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-[#E6DED3] text-xs uppercase text-[#64748B]">
+              <tr className="border-b border-[#D8E3EC] text-xs font-medium uppercase tracking-wider text-[#52677C]">
                 <th className="py-2 pr-3">Item</th>
                 <th className="py-2 px-2 text-right">Requested</th>
                 <th className="py-2 px-2 text-right">Claimed</th>
@@ -204,20 +231,20 @@ function ShelterRequestDetailContent() {
                 <th className="py-2 pl-2 text-right">Remaining</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F0EAE0] tabular-nums">
+            <tbody className="divide-y divide-[#EDF4FA] tabular-nums">
               {Object.entries(req.lines).map(([key, line]) => (
                 <tr key={key}>
-                  <td className="py-2.5 pr-3 font-bold text-[#0F2C2E]">
+                  <td className="py-2.5 pr-3 font-semibold text-[#102D49]">
                     {ITEM_META[key as ItemType]?.pluralLabel ?? key}
                   </td>
-                  <td className="py-2.5 px-2 text-right">{line.requested}</td>
-                  <td className="py-2.5 px-2 text-right text-[#B45309]">
+                  <td className="py-2.5 px-2 text-right text-[#52677C]">{line.requested}</td>
+                  <td className="py-2.5 px-2 text-right text-[#7A5616]">
                     {line.claimed}
                   </td>
-                  <td className="py-2.5 px-2 text-right text-[#15803D]">
+                  <td className="py-2.5 px-2 text-right text-[#165532]">
                     {line.delivered}
                   </td>
-                  <td className="py-2.5 pl-2 text-right font-extrabold text-[#0F2C2E]">
+                  <td className="py-2.5 pl-2 text-right font-semibold text-[#102D49]">
                     {line.remaining}
                   </td>
                 </tr>
@@ -232,7 +259,11 @@ function ShelterRequestDetailContent() {
         <Card>
           <CardHeader>
             <div>
-              <CardTitle>Adjust Quantities Mid-Route</CardTitle>
+              <CardTitle>
+                {hasPickedUp
+                  ? "Adjust Quantities Mid-Route (Decrease Only)"
+                  : "Adjust Quantities Mid-Route"}
+              </CardTitle>
               <CardDescription>
                 {hasPickedUpClaim
                   ? "A volunteer has already departed from the hub. You can decrease quantities (returning excess to hub inventory) or cancel; raise a new request if you need more."
@@ -279,7 +310,9 @@ function ShelterRequestDetailContent() {
                 variant="primary"
                 loading={updateMutation.loading}
               >
-                Save Updated Quantities
+                {hasPickedUp
+                  ? "Save Decreased Quantities"
+                  : "Save Updated Quantities"}
               </Button>
             </div>
           </form>
@@ -303,19 +336,19 @@ function ShelterRequestDetailContent() {
         </CardHeader>
 
         {claims.length === 0 ? (
-          <p className="text-sm text-[#64748B]">No volunteer claims yet.</p>
+          <p className="text-sm text-[#52677C]">No volunteer claims yet.</p>
         ) : (
           <div className="space-y-2.5">
             {claims.map((claim) => (
               <div
                 key={claim.claimId}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E6DED3] bg-[#FAF7F2] px-3.5 py-2.5 text-sm"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D8E3EC] bg-[#F8FBFF] px-3.5 py-2.5 text-sm"
               >
                 <div>
-                  <p className="font-bold text-[#0F2C2E]">
+                  <p className="font-semibold text-[#102D49]">
                     {formatItemsSummary(claim.items)}
                   </p>
-                  <p className="text-xs text-[#64748B]">
+                  <p className="text-xs text-[#52677C]">
                     Claim {claim.claimId} · Volunteer {claim.volunteerId}
                   </p>
                 </div>
@@ -351,7 +384,7 @@ function ShelterRequestDetailContent() {
           </>
         }
       >
-        <p className="text-sm text-[#475569]">
+        <p className="text-sm text-[#52677C]">
           Any items already in transit (`PICKED_UP`) will still complete cleanly.
         </p>
       </Modal>

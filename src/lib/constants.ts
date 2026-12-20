@@ -235,8 +235,6 @@ export const DOMAIN_ERROR_MESSAGES: Record<DomainErrorCode, string> = {
     "Select at least 1 item to claim before submitting.",
   EXCEEDS_REMAINING:
     "Requested quantities exceed what the shelter still needs. Refresh and try again.",
-  OVER_CAPACITY:
-    "This claim exceeds your remaining vehicle capacity.",
   INSUFFICIENT_STOCK:
     "The selected collection hub does not have enough available stock for these items.",
   OTP_RESEND_LIMIT:
@@ -261,6 +259,8 @@ export const DOMAIN_ERROR_MESSAGES: Record<DomainErrorCode, string> = {
     "This reservation could not be found or has already been released.",
   INCONSISTENT_REQUEST:
     "Requested item counts are inconsistent with active claims or deliveries.",
+  CANNOT_INCREASE_AFTER_PICKUP:
+    "A volunteer has already departed from the collection point with items for this request. You can only decrease quantities now — increasing or adding items is no longer allowed.",
   NOT_EXPIRED:
     "This reservation window has not expired yet.",
   FORBIDDEN:
@@ -269,8 +269,6 @@ export const DOMAIN_ERROR_MESSAGES: Record<DomainErrorCode, string> = {
     "A concurrent update occurred. Please review the latest data and retry.",
   FORBIDDEN_OWNER:
     "Only the assigned owner can perform this action.",
-  INSUFFICIENT_VEHICLE_CAPACITY:
-    "Not enough remaining vehicle capacity for this delivery claim.",
   UNAUTHORIZED:
     "Please sign in again to continue.",
   PICKUP_NOT_FOUND:
@@ -286,7 +284,7 @@ export const DOMAIN_ERROR_MESSAGES: Record<DomainErrorCode, string> = {
   ADMIN_REGISTRATION_REQUIRED:
     "Volunteer, Night Shelter, and Admin accounts cannot self-register. Contact an Admin or sign in with your issued credentials.",
   INVALID_PROFILE_INPUT:
-    "Please provide valid profile details (and ensure vehicle capacity is not below active claims).",
+    "Please provide valid profile details.",
   USER_ALREADY_EXISTS:
     "An account with this email address already exists.",
   INVALID_PASSWORD:
@@ -327,9 +325,8 @@ export const OTP_CONFIG = {
 } as const;
 
 export const CLAIM_WINDOW_SECONDS = 2 * 60 * 60; // 2 hours
-export const POLL_INTERVAL_MS = 7000;
+export const POLL_INTERVAL_MS = 70000;
 export const DEFAULT_RADIUS_KM = 15;
-export const DEFAULT_VEHICLE_CAPACITY = 40;
 export const DEFAULT_MAX_ACTIVE_PICKUPS = 3;
 
 export interface PickupTimeSlot {
@@ -347,6 +344,7 @@ export const PICKUP_TIME_SLOTS: readonly PickupTimeSlot[] = [
   { id: "16_18", label: "4:00 PM – 6:00 PM", startHour: 16, endHour: 18 },
   { id: "18_20", label: "6:00 PM – 8:00 PM", startHour: 18, endHour: 20 },
   { id: "20_22", label: "8:00 PM – 10:00 PM", startHour: 20, endHour: 22 },
+  { id: "22_24", label: "10:00 PM – 12:00 AM", startHour: 22, endHour: 24 },
 ] as const;
 
 export interface DelhiLocationPreset {

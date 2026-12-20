@@ -15,7 +15,6 @@ import {
   normalizePhone10,
   parseLatLng,
   trimOptional,
-  validateVehicleCapacity,
 } from "../../shared/profiles";
 import { AppSyncEvent } from "../../shared/types";
 
@@ -62,7 +61,6 @@ export const handler = async (ev: AppSyncEvent<any>) => {
     address,
     lat,
     lng,
-    vehicleCapacityUnits,
     collectionPointId,
   } = ev.arguments ?? {};
 
@@ -77,8 +75,6 @@ export const handler = async (ev: AppSyncEvent<any>) => {
   }
 
   const coords = parseLatLng(lat, lng);
-  const parsedCap =
-    role === "Volunteer" ? validateVehicleCapacity(vehicleCapacityUnits) : 40;
 
   const userPoolId = process.env.USER_POOL_ID || process.env.AMPLIFY_AUTH_USERPOOL_ID;
   if (!userPoolId) {
@@ -113,7 +109,6 @@ export const handler = async (ev: AppSyncEvent<any>) => {
       name: trimmedName,
       phone: trimmedPhone,
       email: trimmedEmail,
-      vehicleCapacityUnits: parsedCap,
       now,
       existing,
     });

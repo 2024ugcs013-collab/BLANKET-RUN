@@ -20,7 +20,7 @@ const OP = "VERIFY_DELIVERY";
 export const handler = async (ev: AppSyncEvent<{ claimId: string; otp: string; idempotencyKey: string }>) => {
   const sub = assertGroup(ev, "Volunteer");
   const { claimId, otp, idempotencyKey } = ev.arguments;
-  if (await readIdem(OP, idempotencyKey)) return { claimId, status: "DELIVERED", replayed: true };
+  if (await readIdem(OP, idempotencyKey)) return { claimId, status: "VERIFIED", deleted: true, replayed: true };
 
   const nowMs = Date.now();
   const nowIso = new Date(nowMs).toISOString();
@@ -55,14 +55,23 @@ export const handler = async (ev: AppSyncEvent<{ claimId: string; otp: string; i
     const adminLog = {
       ...keys.adminLog(nowIso, claimId),
       entityType: "AdminLog",
+      logType: "DELIVERY_VERIFIED",
+      status: "VERIFIED",
+      refId: claimId,
       claimId,
       requestId: claim.requestId,
       shelterId: claim.shelterId,
       shelterName: claim.snapshot?.shelterName || "",
       volunteerId: sub,
       collectionPointId: claim.collectionPointId,
+      collectionPointName: claim.snapshot?.collectionPointName || "",
+      urgency: claim.snapshot?.urgency || "",
       items: claim.items,
       totalUnits: claim.totalUnits,
+      otpVerified: true,
+      ...(claim.createdAt ? { requestCreatedAt: claim.createdAt } : {}),
+      ...(claim.pickedUpAt ? { pickedUpAt: claim.pickedUpAt } : {}),
+      verifiedAt: nowIso,
       deliveredAt: nowIso,
       GSI1PK: `VOL#${sub}`,
       GSI1SK: `LOG#${nowIso}#${claimId}`,
@@ -70,12 +79,11 @@ export const handler = async (ev: AppSyncEvent<{ claimId: string; otp: string; i
       GSI2SK: `LOG#${nowIso}#${claimId}`,
     };
 
-    const deliveredSk = `CLAIM#DELIVERED#${claim.createdAt}#${claimId}`;
     return {
       items: [
         idemPut(OP, idempotencyKey, claimId, nowMs),
         {
-          Update: {
+          Delete: {
             TableName: TABLE,
             Key: keys.claim(claimId),
             UpdateExpression:
@@ -99,8 +107,8 @@ export const handler = async (ev: AppSyncEvent<{ claimId: string; otp: string; i
           Update: {
             TableName: TABLE,
             Key: keys.volunteer(sub),
-            UpdateExpression: "ADD remainingCapacity :t, activeClaims :neg SET updatedAt = :now",
-            ExpressionAttributeValues: { ":t": claim.totalUnits, ":neg": -1, ":now": nowIso },
+            UpdateExpression: "ADD activeClaims :neg SET updatedAt = :now",
+            ExpressionAttributeValues: { ":neg": -1, ":now": nowIso },
           },
         },
         { Put: { TableName: TABLE, Item: adminLog, ConditionExpression: "attribute_not_exists(PK)" } },

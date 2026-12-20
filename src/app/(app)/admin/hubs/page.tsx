@@ -188,15 +188,15 @@ function AdminHubsContent() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/20 pb-5">
         <div>
-          <p className="text-xs font-extrabold uppercase tracking-wider text-[#D9531E]">
+          <p className="text-xs font-medium uppercase tracking-wider text-[#DCEAF5]">
             Hub Management
           </p>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F2C2E]">
+          <h1 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(5,16,28,0.4)]">
             Collection Points &amp; Shelter Map
           </h1>
-          <p className="text-sm text-[#5B6472]">
+          <p className="mt-1 text-sm text-[#DCEAF5]/85">
             Add and manage active collection hubs. Donor pickups automatically
             route to the nearest hub using geo-coordinates.
           </p>
@@ -289,9 +289,6 @@ function AdminHubsContent() {
           <CardHeader className="flex-wrap gap-3">
             <div>
               <CardTitle>Active Collection Points</CardTitle>
-              <CardDescription>
-                Live hubs loaded directly from DynamoDB.
-              </CardDescription>
             </div>
             <Button
               size="sm"
@@ -315,11 +312,11 @@ function AdminHubsContent() {
               <CardSkeleton lines={2} />
             </div>
           ) : hubs.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#D6CFC4] bg-[#FAF7F2] p-8 text-center">
-              <p className="text-sm font-bold text-[#0F2C2E]">
+            <div className="rounded-xl border border-dashed border-[#A9BDCF] bg-[#EDF4FA]/40 p-8 text-center">
+              <p className="text-sm font-semibold text-[#102D49]">
                 No collection points added yet
               </p>
-              <p className="mt-1 text-xs text-[#64748B]">
+              <p className="mt-1 text-xs text-[#52677C]">
                 Add your first hub using the form on the left so Donors and
                 Volunteers can route pickups and claims.
               </p>
@@ -339,8 +336,8 @@ function AdminHubsContent() {
                     className={[
                       "rounded-xl border p-4 space-y-2 transition-colors",
                       active
-                        ? "border-[#DC2626] bg-[#FEF2F2]/60"
-                        : "border-[#E6DED3] bg-[#FAF7F2]",
+                        ? "border-[#102D49] bg-[#EDF4FA]"
+                        : "border-[#D8E3EC] bg-[#F8FBFF]",
                     ].join(" ")}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -350,10 +347,10 @@ function AdminHubsContent() {
                           aria-hidden="true"
                         />
                         <div>
-                          <p className="text-sm font-extrabold text-[#0F2C2E]">
+                          <p className="text-sm font-semibold text-[#102D49]">
                             {hub.name}
                           </p>
-                          <p className="text-xs font-mono text-[#64748B]">
+                          <p className="text-xs font-mono text-[#52677C]">
                             {hub.collectionPointId}
                           </p>
                         </div>
@@ -376,8 +373,8 @@ function AdminHubsContent() {
                         </Link>
                       </div>
                     </div>
-                    <p className="text-xs text-[#475569]">{hub.address}</p>
-                    <p className="text-[11px] text-[#64748B] tabular-nums">
+                    <p className="text-xs text-[#52677C]">{hub.address}</p>
+                    <p className="text-[11px] text-[#52677C] tabular-nums">
                       Coordinates: {hub.lat.toFixed(4)}, {hub.lng.toFixed(4)}
                     </p>
                   </div>
@@ -411,29 +408,29 @@ function AdminHubsContent() {
         }
       >
         {selectedShelter && (
-          <div className="space-y-2.5 text-sm text-[#334155]">
+          <div className="space-y-2.5 text-sm text-[#52677C]">
             <p>
-              <span className="font-semibold text-[#0F2C2E]">Email:</span>{" "}
+              <span className="font-semibold text-[#102D49]">Email:</span>{" "}
               {selectedShelter.email}
             </p>
             <p>
-              <span className="font-semibold text-[#0F2C2E]">Phone:</span>{" "}
+              <span className="font-semibold text-[#102D49]">Phone:</span>{" "}
               {selectedShelter.phone || "—"}
             </p>
             <p>
-              <span className="font-semibold text-[#0F2C2E]">Address:</span>{" "}
+              <span className="font-semibold text-[#102D49]">Address:</span>{" "}
               {selectedShelter.address || "—"}
             </p>
             {typeof selectedShelter.lat === "number" &&
               typeof selectedShelter.lng === "number" && (
-                <p className="tabular-nums text-xs text-[#64748B]">
+                <p className="tabular-nums text-xs text-[#52677C]">
                   Coordinates:{" "}
                   {formatCoordinates(selectedShelter.lat, selectedShelter.lng)}
                 </p>
               )}
-            <p className="text-xs text-[#64748B]">
+            <p className="text-xs text-[#52677C]">
               Status:{" "}
-              <span className="font-semibold text-[#0F2C2E]">
+              <span className="font-semibold text-[#102D49]">
                 {selectedShelter.userStatus === "CONFIRMED"
                   ? "Sign-In Ready"
                   : selectedShelter.userStatus}

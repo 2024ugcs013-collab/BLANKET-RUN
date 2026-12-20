@@ -104,14 +104,14 @@ function AdminStockContent() {
         <div>
           <Link
             href={`/admin?cp=${encodeURIComponent(cpId)}`}
-            className="text-xs font-bold text-[#0F3D3E] hover:underline"
+            className="text-xs font-medium text-[#DCEAF5] hover:text-white hover:underline"
           >
             ← Back to Hub Overview
           </Link>
-          <h1 className="mt-1 text-2xl font-extrabold text-[#0F2C2E]">
-            Stock Ledger & Adjustments
+          <h1 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(5,16,28,0.4)]">
+            Stock Ledger &amp; Adjustments
           </h1>
-          <p className="text-sm text-[#5B6472]">
+          <p className="mt-1 text-sm text-[#DCEAF5]/85">
             Enforces invariant: Available + Reserved + Dispatched = Total
             Received.
           </p>
@@ -144,11 +144,11 @@ function AdminStockContent() {
       {error && <Alert tone="error">{error}</Alert>}
 
       {hubsLoaded && hubOptions.length === 0 ? (
-        <Card className="border-dashed border-[#D6CFC4] text-center py-10 space-y-3">
-          <p className="text-base font-extrabold text-[#0F2C2E]">
+        <Card className="border-dashed border-white/60 bg-white/88 text-center py-10 space-y-3">
+          <p className="text-base font-semibold text-[#102D49]">
             No collection points added yet
           </p>
-          <p className="text-sm text-[#5B6472]">
+          <p className="text-sm text-[#52677C]">
             Add a collection point first to manage its inventory ledger.
           </p>
           <Link href="/admin/hubs" className="inline-block">
@@ -161,7 +161,12 @@ function AdminStockContent() {
         <Card>
           <CardHeader>
             <div>
-              <CardTitle>Hub Inventory Table ({cpId})</CardTitle>
+              <CardTitle>
+                Hub Inventory Table
+                {hubOptions.find((o) => o.value === cpId)?.label
+                  ? ` — ${hubOptions.find((o) => o.value === cpId)?.label}`
+                  : ""}
+              </CardTitle>
               <CardDescription>
                 Use Adjust Stock for manual walk-in donations or damaged write-offs.
               </CardDescription>
@@ -171,7 +176,7 @@ function AdminStockContent() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-[#E6DED3] text-xs uppercase text-[#64748B]">
+                <tr className="border-b border-[#D8E3EC] text-xs font-medium uppercase tracking-wider text-[#52677C]">
                   <th className="py-2.5 pr-3">Item</th>
                   <th className="py-2.5 px-2 text-right">Available</th>
                   <th className="py-2.5 px-2 text-right">Reserved</th>
@@ -182,7 +187,7 @@ function AdminStockContent() {
                   <th className="py-2.5 pl-2 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F0EAE0] tabular-nums">
+              <tbody className="divide-y divide-[#EDF4FA] tabular-nums">
                 {stockList.map((row) => {
                   const balanced =
                     row.availableQuantity +
@@ -191,35 +196,35 @@ function AdminStockContent() {
                     row.totalReceived;
 
                   return (
-                    <tr key={row.itemType}>
-                      <td className="py-3 pr-3 font-bold text-[#0F2C2E]">
+                    <tr key={row.itemType} className="hover:bg-[#F8FBFF]">
+                      <td className="py-3 pr-3 font-semibold text-[#102D49]">
                         {ITEM_META[row.itemType].pluralLabel}
                       </td>
-                      <td className="py-3 px-2 text-right font-extrabold text-[#15803D]">
+                      <td className="py-3 px-2 text-right font-semibold text-[#102D49]">
                         {row.availableQuantity}
                       </td>
-                      <td className="py-3 px-2 text-right font-semibold text-[#B45309]">
+                      <td className="py-3 px-2 text-right font-medium text-[#7A5616]">
                         {row.reservedQuantity}
                       </td>
-                      <td className="py-3 px-2 text-right font-semibold text-[#0F3D3E]">
+                      <td className="py-3 px-2 text-right font-medium text-[#52677C]">
                         {row.dispatchedQuantity}
                       </td>
-                      <td className="py-3 px-2 text-right font-bold">
+                      <td className="py-3 px-2 text-right font-semibold text-[#102D49]">
                         {row.totalReceived}
                       </td>
                       <td className="py-3 px-2 text-center">
                         <span
                           className={[
-                            "inline-flex rounded-full px-2 py-0.5 text-[11px] font-bold",
+                            "inline-flex rounded-full border px-2 py-0.5 text-[11px] font-medium",
                             balanced
-                              ? "bg-[#ECFDF5] text-[#065F46]"
-                              : "bg-[#FEF2F2] text-[#B91C1C]",
+                              ? "border-[#BBF7D0] bg-[#F2FBF5] text-[#165532]"
+                              : "border-[#F1C5C5] bg-[#FDF3F3] text-[#8A1F1F]",
                           ].join(" ")}
                         >
                           {balanced ? "Valid" : "Mismatch"}
                         </span>
                       </td>
-                      <td className="py-3 px-2 text-xs text-[#64748B]">
+                      <td className="py-3 px-2 text-xs text-[#52677C]">
                         {formatIstDateTime(row.updatedAt)}
                       </td>
                       <td className="py-3 pl-2 text-right">

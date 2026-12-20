@@ -101,7 +101,6 @@ export const handler = async (
 
     const failureMap: Record<number, string> = { 1: "EXCEEDS_REMAINING" };
     stockTxs.forEach((_, idx) => (failureMap[2 + idx] = "INSUFFICIENT_STOCK"));
-    failureMap[2 + stockTxs.length] = "INSUFFICIENT_VEHICLE_CAPACITY";
 
     return {
       items: [
@@ -112,9 +111,8 @@ export const handler = async (
           Update: {
             TableName: TABLE,
             Key: keys.volunteer(volunteerId),
-            UpdateExpression: "ADD remainingCapacity :neg, activeClaims :one SET updatedAt = :now",
-            ConditionExpression: "remainingCapacity >= :t",
-            ExpressionAttributeValues: { ":neg": -totalUnits, ":one": 1, ":t": totalUnits, ":now": now },
+            UpdateExpression: "ADD activeClaims :one SET updatedAt = :now",
+            ExpressionAttributeValues: { ":one": 1, ":now": now },
           },
         },
         { Put: { TableName: TABLE, Item: claimItem, ConditionExpression: "attribute_not_exists(PK)" } },

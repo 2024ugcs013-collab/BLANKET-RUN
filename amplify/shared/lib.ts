@@ -28,6 +28,25 @@ export const recalc = (l: Line) => {
   return l;
 };
 
+export interface ShelterNeedMap {
+  jackets: number;
+  sweaters: number;
+  blanket: number;
+  "socks(pairs)": number;
+}
+
+export function buildNeedMap(lines: Lines, cancelled = false): ShelterNeedMap {
+  if (cancelled) {
+    return { jackets: 0, sweaters: 0, blanket: 0, "socks(pairs)": 0 };
+  }
+  return {
+    jackets: lines.JACKET?.remaining ?? 0,
+    sweaters: lines.SWEATER?.remaining ?? 0,
+    blanket: lines.BLANKET?.remaining ?? 0,
+    "socks(pairs)": lines.SOCKS?.remaining ?? 0,
+  };
+}
+
 export function derive(lines: Lines, cancelled = false) {
   let rem = 0;
   let claimed = 0;
@@ -92,10 +111,18 @@ export function requestUpdate(
   cancelled = false
 ): TxItem {
   const { status, remainingTotal } = derive(lines, cancelled);
+  const need = buildNeedMap(lines, cancelled);
   const open = remainingTotal > 0 && (status === "OPEN" || status === "PARTIALLY_CLAIMED");
-  const names: Record<string, string> = { "#status": "status", "#v": "version", ...extra.names };
+  const names: Record<string, string> = {
+    "#lines": "lines",
+    "#need": "need",
+    "#status": "status",
+    "#v": "version",
+    ...extra.names,
+  };
   const values: Record<string, unknown> = {
     ":lines": lines,
+    ":need": need,
     ":rt": remainingTotal,
     ":st": status,
     ":v": req.version,
@@ -104,7 +131,7 @@ export function requestUpdate(
     ":g2": `REQ#${status}#${req.urgency}#${req.createdAt}#${req.requestId}`,
     ...extra.values,
   };
-  let expr = "SET lines = :lines, remainingTotal = :rt, #status = :st, #v = :next, updatedAt = :now, GSI2SK = :g2";
+  let expr = "SET #lines = :lines, #need = :need, remainingTotal = :rt, #status = :st, #v = :next, updatedAt = :now, GSI2SK = :g2";
   if (open) {
     values[":g4pk"] = `GEO#${req.geohash5}`;
     values[":g4sk"] = `REQ#${req.urgency}#${req.requestId}`;

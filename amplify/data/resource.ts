@@ -148,7 +148,6 @@ const schema = a.schema({
       address: a.string(),
       lat: a.float(),
       lng: a.float(),
-      vehicleCapacityUnits: a.integer(),
       collectionPointId: a.string(),
     })
     .returns(a.json())
@@ -166,7 +165,6 @@ const schema = a.schema({
       address: a.string(),
       lat: a.float(),
       lng: a.float(),
-      vehicleCapacityUnits: a.integer(),
       requirePasswordChange: a.boolean(),
       sendInviteEmail: a.boolean(),
     })

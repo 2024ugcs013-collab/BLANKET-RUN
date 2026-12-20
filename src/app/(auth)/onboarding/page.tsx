@@ -3,7 +3,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  DEFAULT_VEHICLE_CAPACITY,
   DELHI_CENTER,
   ROLE_LABELS,
   USE_MOCKS,
@@ -39,9 +38,6 @@ export default function OnboardingPage() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState(user?.email || "");
-  const [vehicleCapacityUnits, setVehicleCapacityUnits] = useState(
-    DEFAULT_VEHICLE_CAPACITY
-  );
   const [collectionPointId, setCollectionPointId] = useState("");
   const [location, setLocation] = useState<LocationValue>({
     address: DELHI_CENTER.address,
@@ -97,8 +93,6 @@ export default function OnboardingPage() {
         address: needsLocation ? location.address.trim() : undefined,
         lat: needsLocation ? location.lat : undefined,
         lng: needsLocation ? location.lng : undefined,
-        vehicleCapacityUnits:
-          role === "Volunteer" ? vehicleCapacityUnits : undefined,
         collectionPointId:
           role === "Admin" ? collectionPointId.trim() : undefined,
       });
@@ -145,12 +139,12 @@ export default function OnboardingPage() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && <Alert tone="error">{error}</Alert>}
-        <div className="rounded-xl border border-[#E6DED3] bg-[#FAF7F2] px-3.5 py-2.5">
+        <div className="rounded-xl border border-[#D8E3EC] bg-[#EDF4FA] px-3.5 py-2.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+            <span className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
               Account Role
             </span>
-            <span className="rounded-full bg-[#0F3D3E] px-2.5 py-0.5 text-xs font-bold text-white">
+            <span className="rounded-full bg-[#102D49] px-2.5 py-0.5 text-xs font-medium text-white">
               {ROLE_LABELS[role].label}
             </span>
           </div>
@@ -199,22 +193,6 @@ export default function OnboardingPage() {
             onChange={(e) => setEmail(e.target.value)}
           />
         </div>
-
-        {role === "Volunteer" && (
-          <Input
-            label="Vehicle Capacity (total units)"
-            type="number"
-            min={5}
-            max={200}
-            value={vehicleCapacityUnits}
-            hint="Used to guard against over-claiming beyond your vehicle space."
-            onChange={(e) =>
-              setVehicleCapacityUnits(
-                Math.max(1, Number.parseInt(e.target.value || "40", 10))
-              )
-            }
-          />
-        )}
 
         {role === "Admin" && (
           <Input

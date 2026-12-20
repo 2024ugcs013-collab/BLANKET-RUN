@@ -22,7 +22,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Modal } from "@/components/ui/Modal";
 import { CardSkeleton } from "@/components/ui/Skeleton";
-import type { Claim } from "@/types/api";
+import type { Claim, VerifyDeliveryOtpResult } from "@/types/api";
 
 function VolunteerClaimDetailContent() {
   const params = useParams<{ id: string }>();
@@ -31,6 +31,7 @@ function VolunteerClaimDetailContent() {
 
   const otpMetaStorageKey = `sheltersync_otp_meta_DELIVERY_${claimId}`;
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [departedChecked, setDepartedChecked] = useState(false);
   const [markingPickedUp, setMarkingPickedUp] = useState(false);
   const [sendingOtp, setSendingOtp] = useState(false);
   const [otpValue, setOtpValue] = useState("");
@@ -42,6 +43,7 @@ function VolunteerClaimDetailContent() {
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [verifiedResult, setVerifiedResult] = useState<VerifyDeliveryOtpResult | null>(null);
 
   useEffect(() => {
     try {
@@ -79,7 +81,7 @@ function VolunteerClaimDetailContent() {
   } = useRealtimeChannel<Claim | null>(
     claimId ? (`claim:${claimId}` as const) : null,
     fetcher,
-    { enabled: Boolean(claimId) }
+    { enabled: Boolean(claimId) && !verifiedResult }
   );
 
   useEffect(() => {
@@ -94,13 +96,20 @@ function VolunteerClaimDetailContent() {
 
   const handleMarkPickedUp = async () => {
     if (!claim) return;
+    if (!departedChecked) {
+      setActionError(
+        "Please tick the box confirming you have departed from the collection point first."
+      );
+      return;
+    }
     setMarkingPickedUp(true);
     setActionError(null);
     setActionNotice(null);
     try {
       await apiClient.markPickedUp({ claimId: claim.claimId });
+      setDepartedChecked(false);
       setActionNotice(
-        "Marked as picked up from hub! Deliver to the shelter and send the delivery OTP."
+        "Marked as departed from the collection point! The shelter is now restricted to decrease-only changes (cannot increase needs mid-delivery). Deliver to the shelter and send the delivery OTP."
       );
       await refresh();
     } catch (err) {
@@ -162,10 +171,10 @@ function VolunteerClaimDetailContent() {
       } catch {
         // ignore
       }
+      setVerifiedResult(res);
       setActionNotice(
-        "Delivery verified! Stock dispatched and shelter request updated."
+        "Delivery verified! Stock dispatched, all details logged for Admin, and active claim removed."
       );
-      await refresh();
     } else if (verifyDeliveryMutation.domainError?.code === "OTP_MISMATCH") {
       setAttemptsRemaining((a) => {
         const next = Math.max(0, a - 1);
@@ -199,6 +208,88 @@ function VolunteerClaimDetailContent() {
     }
   };
 
+  if (verifiedResult) {
+    const log = verifiedResult.adminLog;
+    return (
+      <div className="max-w-2xl mx-auto space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <Link
+              href="/volunteer"
+              className="text-xs font-bold text-[#0F3D3E] hover:underline"
+            >
+              ← Back to Volunteer Tasks
+            </Link>
+            <h1 className="mt-1 text-xl sm:text-2xl font-extrabold text-[#0F2C2E]">
+              Delivery Claim #{verifiedResult.claimId}
+            </h1>
+          </div>
+          <span className="rounded-full bg-[#DCFCE7] px-3 py-1 text-xs font-extrabold text-[#166534]">
+            VERIFIED & LOGGED
+          </span>
+        </div>
+
+        <Alert tone="success" title="Delivery Verified & Claim Completed">
+          The shelter delivery OTP was verified. Stock has been dispatched, all
+          delivery details have been recorded in the Admin Activity Logger, and
+          this active claim has been removed.
+        </Alert>
+
+        <Card>
+          <CardHeader>
+            <div>
+              <CardTitle>Logged Delivery Summary</CardTitle>
+              <CardDescription>
+                {log?.verifiedAt || log?.deliveredAt
+                  ? `Verified at ${formatIstDateTime(log.verifiedAt || log.deliveredAt)}`
+                  : "Saved in Admin Logs"}
+              </CardDescription>
+            </div>
+          </CardHeader>
+
+          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm">
+            <div>
+              <dt className="text-xs font-semibold text-[#64748B]">Claim ID</dt>
+              <dd className="mt-0.5 font-bold text-[#0F2C2E]">
+                {verifiedResult.claimId}
+              </dd>
+            </div>
+            {log?.shelterName && (
+              <div>
+                <dt className="text-xs font-semibold text-[#64748B]">Shelter</dt>
+                <dd className="mt-0.5 font-bold text-[#0F2C2E]">
+                  {log.shelterName}
+                </dd>
+              </div>
+            )}
+            <div>
+              <dt className="text-xs font-semibold text-[#64748B]">Delivered Items</dt>
+              <dd className="mt-0.5 font-bold text-[#0F2C2E]">
+                {formatItemsSummary(log?.items || verifiedResult.items || {})}
+              </dd>
+            </div>
+            {typeof log?.totalUnits === "number" && (
+              <div>
+                <dt className="text-xs font-semibold text-[#64748B]">Total Units</dt>
+                <dd className="mt-0.5 font-extrabold text-[#15803D] tabular-nums">
+                  {log.totalUnits}
+                </dd>
+              </div>
+            )}
+          </dl>
+
+          <div className="mt-5 pt-4 border-t border-[#F0EAE0]">
+            <Link href="/volunteer">
+              <Button variant="primary" fullWidth>
+                Back to My Tasks
+              </Button>
+            </Link>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
   if (loading) {
     return (
       <div className="max-w-2xl mx-auto space-y-4">
@@ -211,7 +302,7 @@ function VolunteerClaimDetailContent() {
   if (error || !claim) {
     return (
       <div className="max-w-2xl mx-auto space-y-4">
-        <Link href="/volunteer" className="text-xs font-bold text-[#0F3D3E]">
+        <Link href="/volunteer" className="text-xs font-medium text-[#DCEAF5] hover:text-white hover:underline">
           ← Back to My Tasks
         </Link>
         <Alert tone="error">{error || "Delivery claim not found."}</Alert>
@@ -228,11 +319,11 @@ function VolunteerClaimDetailContent() {
         <div>
           <Link
             href="/volunteer"
-            className="text-xs font-bold text-[#0F3D3E] hover:underline"
+            className="text-xs font-medium text-[#DCEAF5] hover:text-white hover:underline"
           >
             ← Back to Volunteer Tasks
           </Link>
-          <h1 className="mt-1 text-xl sm:text-2xl font-extrabold text-[#0F2C2E]">
+          <h1 className="mt-1 text-xl sm:text-2xl font-semibold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(5,16,28,0.4)]">
             Delivery Claim #{claim.claimId}
           </h1>
         </div>
@@ -279,54 +370,54 @@ function VolunteerClaimDetailContent() {
               Collection Hub: {claim.snapshot.collectionPointName}
             </CardDescription>
           </div>
-          <span className="rounded-full bg-[#F5EFE6] px-3 py-1 text-xs font-bold text-[#0F2C2E]">
+          <span className="rounded-full bg-[#DCEAF5] px-3 py-1 text-xs font-medium text-[#102D49] tabular-nums">
             {claim.totalUnits} total units
           </span>
         </CardHeader>
 
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm">
           <div>
-            <dt className="text-xs font-semibold text-[#64748B]">
+            <dt className="text-xs font-medium text-[#52677C]">
               Reserved Items
             </dt>
-            <dd className="mt-0.5 font-bold text-[#0F2C2E]">
+            <dd className="mt-0.5 font-semibold text-[#102D49]">
               {formatItemsSummary(claim.items)}
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-semibold text-[#64748B]">
+            <dt className="text-xs font-medium text-[#52677C]">
               Claimed At
             </dt>
-            <dd className="mt-0.5 text-[#1E293B]">
+            <dd className="mt-0.5 text-[#102D49]">
               {formatIstDateTime(claim.createdAt)}
             </dd>
           </div>
           {claim.pickedUpAt && (
             <div>
-              <dt className="text-xs font-semibold text-[#64748B]">
+              <dt className="text-xs font-medium text-[#52677C]">
                 Picked Up From Hub
               </dt>
-              <dd className="mt-0.5 text-[#1E293B]">
+              <dd className="mt-0.5 text-[#102D49]">
                 {formatIstDateTime(claim.pickedUpAt)}
               </dd>
             </div>
           )}
           {claim.deliveredAt && (
             <div>
-              <dt className="text-xs font-semibold text-[#64748B]">
+              <dt className="text-xs font-medium text-[#52677C]">
                 Delivered At
               </dt>
-              <dd className="mt-0.5 font-semibold text-[#15803D]">
+              <dd className="mt-0.5 font-semibold text-[#165532]">
                 {formatIstDateTime(claim.deliveredAt)}
               </dd>
             </div>
           )}
           {claim.cancelReason && (
             <div>
-              <dt className="text-xs font-semibold text-[#64748B]">
+              <dt className="text-xs font-medium text-[#52677C]">
                 Cancel Reason
               </dt>
-              <dd className="mt-0.5 text-[#B91C1C]">
+              <dd className="mt-0.5 text-[#991B1B]">
                 {CANCEL_REASON_LABELS[claim.cancelReason]}
               </dd>
             </div>
@@ -334,22 +425,75 @@ function VolunteerClaimDetailContent() {
         </dl>
 
         {claim.status === "CLAIMED" && (
-          <div className="mt-5 pt-4 border-t border-[#F0EAE0] flex flex-wrap gap-2">
-            <Button
-              variant="primary"
-              loading={markingPickedUp}
-              onClick={() => void handleMarkPickedUp()}
-            >
-              Mark Picked Up from Hub
-            </Button>
-            {canCancel && (
+          <div className="mt-5 pt-4 border-t border-[#EDF4FA] space-y-3">
+            <label className="flex items-start gap-3 rounded-xl border border-[#C6DAEB] bg-[#F8FBFF] p-3.5 cursor-pointer hover:bg-[#EDF4FA] transition-colors">
+              <input
+                type="checkbox"
+                checked={departedChecked}
+                onChange={(e) => {
+                  setDepartedChecked(e.target.checked);
+                  setActionError(null);
+                }}
+                className="mt-0.5 h-4 w-4 rounded border-[#94A3B8] text-[#102D49] focus:ring-[#102D49] accent-[#102D49] cursor-pointer shrink-0"
+              />
+              <span className="text-xs sm:text-sm leading-snug">
+                <span className="block font-semibold text-[#102D49]">
+                  I have departed from {claim.snapshot.collectionPointName} with
+                  these items
+                </span>
+                <span className="mt-0.5 block text-xs text-[#52677C]">
+                  Ticking this marks your departure and restricts the shelter
+                  from increasing their requested needs mid-delivery (decrease
+                  only).
+                </span>
+              </span>
+            </label>
+
+            <div className="flex flex-wrap gap-2">
               <Button
-                variant="outline"
-                onClick={() => setCancelModalOpen(true)}
+                variant="primary"
+                loading={markingPickedUp}
+                disabled={!departedChecked}
+                onClick={() => void handleMarkPickedUp()}
               >
-                Cancel Claim
+                Confirm Departure & Mark Picked Up
               </Button>
-            )}
+              {canCancel && (
+                <Button
+                  variant="outline"
+                  onClick={() => setCancelModalOpen(true)}
+                >
+                  Cancel Claim
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {claim.status === "PICKED_UP" && (
+          <div className="mt-5 pt-4 border-t border-[#EDF4FA]">
+            <div className="flex items-start gap-3 rounded-xl border border-[#F59E0B]/40 bg-[#FFFBEB] p-3.5">
+              <input
+                type="checkbox"
+                checked
+                disabled
+                readOnly
+                aria-label="Departed from collection point"
+                className="mt-0.5 h-4 w-4 rounded accent-[#B45309] shrink-0"
+              />
+              <div className="text-xs sm:text-sm leading-snug">
+                <p className="font-semibold text-[#92400E]">
+                  Departed from {claim.snapshot.collectionPointName}
+                  {claim.pickedUpAt
+                    ? ` · ${formatIstDateTime(claim.pickedUpAt)}`
+                    : ""}
+                </p>
+                <p className="mt-0.5 text-xs text-[#92400E]/90">
+                  Mid-delivery restriction active: the shelter can only decrease
+                  requested quantities and cannot increase needs.
+                </p>
+              </div>
+            </div>
           </div>
         )}
       </Card>
@@ -407,7 +551,7 @@ function VolunteerClaimDetailContent() {
             disabled={otpValue.trim().length !== OTP_CONFIG.length}
             onClick={() => void handleVerifyDeliveryOtp()}
           >
-            Verify Delivery OTP & Complete Run
+            Verify OTP, Log & Complete Delivery
           </Button>
         </Card>
       )}
@@ -416,7 +560,7 @@ function VolunteerClaimDetailContent() {
         open={cancelModalOpen}
         onClose={() => setCancelModalOpen(false)}
         title="Cancel Delivery Claim?"
-        description="Reserved stock will be returned to the collection hub and your vehicle capacity will be freed."
+        description="Reserved stock will be returned to the collection hub."
         footer={
           <>
             <Button
@@ -437,7 +581,7 @@ function VolunteerClaimDetailContent() {
           </>
         }
       >
-        <p className="text-sm text-[#475569]">
+        <p className="text-sm text-[#52677C]">
           Claim <strong>{claim.claimId}</strong> ({formatItemsSummary(claim.items)}) will be cancelled.
         </p>
       </Modal>

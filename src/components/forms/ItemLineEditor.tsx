@@ -44,10 +44,10 @@ export function ItemLineEditor({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <span className="text-sm font-semibold text-[#1E293B]">
+        <span className="text-sm font-medium text-[#102D49]">
           {helperLabel || "Winter Essentials"}
         </span>
-        <span className="rounded-full bg-[#F5EFE6] px-3 py-1 text-xs font-bold text-[#0F3D3E]">
+        <span className="rounded-full bg-[#DCEAF5] px-3 py-1 text-xs font-medium text-[#102D49] tabular-nums">
           Total: {total} {total === 1 ? "unit" : "units"}
         </span>
       </div>
@@ -61,13 +61,13 @@ export function ItemLineEditor({
           return (
             <div
               key={itemType}
-              className="flex items-center justify-between gap-3 rounded-xl border border-[#E6DED3] bg-[#FAF7F2]/60 p-3"
+              className="flex items-center justify-between gap-3 rounded-xl border border-[#D8E3EC] bg-[#F8FBFF] p-3"
             >
               <div className="min-w-0">
-                <p className="text-sm font-bold text-[#0F2C2E]">
+                <p className="text-sm font-semibold text-[#102D49]">
                   {meta.pluralLabel}
                 </p>
-                <p className="text-xs text-[#64748B] truncate">
+                <p className="text-xs text-[#52677C] truncate">
                   {max !== undefined ? `Max ${max} ${meta.unitLabel}` : meta.description}
                 </p>
               </div>
@@ -78,7 +78,7 @@ export function ItemLineEditor({
                   disabled={disabled || qty <= 0}
                   onClick={() => updateItem(itemType, qty - 1)}
                   aria-label={`Decrease ${meta.label}`}
-                  className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#D6CCC0] bg-white text-base font-bold text-[#0F2C2E] hover:bg-[#F5EFE6] disabled:opacity-40 cursor-pointer"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#D8E3EC] bg-white text-base font-medium text-[#102D49] hover:bg-[#EDF4FA] disabled:opacity-40 cursor-pointer transition-colors"
                 >
                   −
                 </button>
@@ -87,7 +87,7 @@ export function ItemLineEditor({
                   min={0}
                   max={max}
                   inputMode="numeric"
-                  disabled={disabled}
+                  disabled={disabled || max === 0}
                   value={qty === 0 ? "" : qty}
                   placeholder="0"
                   onChange={(e) => {
@@ -95,14 +95,14 @@ export function ItemLineEditor({
                     updateItem(itemType, Number.isNaN(parsed) ? 0 : parsed);
                   }}
                   aria-label={`${meta.pluralLabel} quantity`}
-                  className="h-10 w-14 rounded-lg border border-[#D6CCC0] bg-white text-center text-sm font-bold text-[#0F172A] focus:border-[#0F3D3E] focus:outline-none"
+                  className="h-9 w-14 rounded-lg border border-[#D8E3EC] bg-white text-center text-sm font-semibold text-[#102D49] tabular-nums focus:border-[#102D49] focus:outline-none focus:ring-2 focus:ring-[#102D49]/15 disabled:opacity-40 disabled:cursor-not-allowed"
                 />
                 <button
                   type="button"
                   disabled={disabled || (max !== undefined && qty >= max)}
                   onClick={() => updateItem(itemType, qty + 1)}
                   aria-label={`Increase ${meta.label}`}
-                  className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#D6CCC0] bg-white text-base font-bold text-[#0F2C2E] hover:bg-[#F5EFE6] disabled:opacity-40 cursor-pointer"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#D8E3EC] bg-white text-base font-medium text-[#102D49] hover:bg-[#EDF4FA] disabled:opacity-40 cursor-pointer transition-colors"
                 >
                   +
                 </button>
@@ -113,7 +113,7 @@ export function ItemLineEditor({
       </div>
 
       {error && (
-        <p className="text-xs font-medium text-[#DC2626]" role="alert">
+        <p className="text-xs font-medium text-[#B91C1C]" role="alert">
           {error}
         </p>
       )}

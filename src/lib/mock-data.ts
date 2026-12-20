@@ -4,7 +4,6 @@ import {
   CLAIM_WINDOW_SECONDS,
   DEFAULT_MAX_ACTIVE_PICKUPS,
   DEFAULT_RADIUS_KM,
-  DEFAULT_VEHICLE_CAPACITY,
   ITEM_TYPES,
   OTP_CONFIG,
 } from "@/lib/constants";
@@ -56,6 +55,7 @@ import type {
   SendOtpInput,
   SendOtpResult,
   Shelter,
+  ShelterNeedMap,
   ShelterRequest,
   ShelterRequestStatus,
   Stock,
@@ -64,7 +64,9 @@ import type {
   UpsertProfileInput,
   UserRole,
   VerifyDeliveryOtpInput,
+  VerifyDeliveryOtpResult,
   VerifyPickupOtpInput,
+  VerifyPickupOtpResult,
   Volunteer,
   VolunteerTasksData,
 } from "@/types/api";
@@ -252,10 +254,25 @@ function recalcLine(line: RequestLine): RequestLine {
   return line;
 }
 
+function buildNeedMap(
+  lines: Record<string, RequestLine>,
+  cancelled = false
+): ShelterNeedMap {
+  if (cancelled) {
+    return { jackets: 0, sweaters: 0, blanket: 0, "socks(pairs)": 0 };
+  }
+  return {
+    jackets: lines.JACKET?.remaining ?? 0,
+    sweaters: lines.SWEATER?.remaining ?? 0,
+    blanket: lines.BLANKET?.remaining ?? 0,
+    "socks(pairs)": lines.SOCKS?.remaining ?? 0,
+  };
+}
+
 function deriveRequestStatus(
   lines: Record<string, RequestLine>,
   cancelled = false
-): { status: ShelterRequestStatus; remainingTotal: number } {
+): { status: ShelterRequestStatus; remainingTotal: number; need: ShelterNeedMap } {
   let rem = 0;
   let claimed = 0;
   let delivered = 0;
@@ -281,7 +298,11 @@ function deriveRequestStatus(
   } else {
     status = claimed > 0 || delivered > 0 ? "PARTIALLY_CLAIMED" : "OPEN";
   }
-  return { status, remainingTotal: cancelled ? 0 : rem };
+  return {
+    status,
+    remainingTotal: cancelled ? 0 : rem,
+    need: buildNeedMap(lines, cancelled),
+  };
 }
 
 function createSeedDb(): MockDb {
@@ -377,8 +398,6 @@ function createSeedDb(): MockDb {
     volunteerId: "vol_01J9E",
     name: "Aarav Sharma",
     phone: "+91-98100-00199",
-    vehicleCapacityUnits: DEFAULT_VEHICLE_CAPACITY,
-    remainingCapacity: 24,
     activeClaims: 2,
     activePickups: 2,
     maxActivePickups: DEFAULT_MAX_ACTIVE_PICKUPS,
@@ -524,6 +543,7 @@ function createSeedDb(): MockDb {
       SWEATER: { requested: 0, claimed: 0, delivered: 0, remaining: 0 },
       SOCKS: { requested: 0, claimed: 0, delivered: 0, remaining: 0 },
     },
+    need: { jackets: 6, sweaters: 0, blanket: 8, "socks(pairs)": 0 },
     remainingTotal: 14,
     status: "PARTIALLY_CLAIMED",
     lat: 28.6675,
@@ -545,6 +565,7 @@ function createSeedDb(): MockDb {
       SWEATER: { requested: 16, claimed: 0, delivered: 0, remaining: 16 },
       SOCKS: { requested: 30, claimed: 0, delivered: 0, remaining: 30 },
     },
+    need: { jackets: 0, sweaters: 16, blanket: 0, "socks(pairs)": 30 },
     remainingTotal: 46,
     status: "OPEN",
     lat: 28.5916,
@@ -566,6 +587,7 @@ function createSeedDb(): MockDb {
       SWEATER: { requested: 0, claimed: 0, delivered: 0, remaining: 0 },
       SOCKS: { requested: 20, claimed: 0, delivered: 20, remaining: 0 },
     },
+    need: { jackets: 0, sweaters: 0, blanket: 0, "socks(pairs)": 0 },
     remainingTotal: 0,
     status: "FULFILLED",
     lat: 28.6675,
@@ -1017,18 +1039,18 @@ export const mockApi = {
   async getAdminLogsByDay(input: GetAdminLogsByDayInput): Promise<AdminLog[]> {
     const db = loadDb();
     return db.logs
-      .filter((log) => toIstDateInput(new Date(log.deliveredAt)) === input.date)
-      .sort((a, b) => b.deliveredAt.localeCompare(a.deliveredAt));
+      .filter((log) => toIstDateInput(new Date(log.verifiedAt || log.deliveredAt)) === input.date)
+      .sort((a, b) => (b.verifiedAt || b.deliveredAt).localeCompare(a.verifiedAt || a.deliveredAt));
   },
 
   async getAdminLogsRange(input: GetAdminLogsRangeInput): Promise<AdminLog[]> {
     const db = loadDb();
     return db.logs
       .filter((log) => {
-        const day = toIstDateInput(new Date(log.deliveredAt));
+        const day = toIstDateInput(new Date(log.verifiedAt || log.deliveredAt));
         return day >= input.startDate && day <= input.endDate;
       })
-      .sort((a, b) => b.deliveredAt.localeCompare(a.deliveredAt));
+      .sort((a, b) => (b.verifiedAt || b.deliveredAt).localeCompare(a.verifiedAt || a.deliveredAt));
   },
 
   async listNearby(input: ListNearbyInput): Promise<NearbyItem[]> {
@@ -1043,7 +1065,6 @@ export const mockApi = {
           entityType: "CollectionPoint" as const,
           distanceKm: haversineKm(input.lat, input.lng, cp.lat, cp.lng),
         }))
-        .filter((item) => item.distanceKm <= radiusKm)
         .sort((a, b) => a.distanceKm - b.distanceKm);
     }
 
@@ -1113,16 +1134,11 @@ export const mockApi = {
         : undefined;
 
     if (input.role === "Volunteer") {
-      const cap = input.vehicleCapacityUnits ?? DEFAULT_VEHICLE_CAPACITY;
       const existing = db.volunteers[sub];
       const item: Volunteer = {
         volunteerId: sub,
         name: input.name,
         phone: input.phone || "+91-98100-00199",
-        vehicleCapacityUnits: cap,
-        remainingCapacity: existing
-          ? Math.max(0, cap - (existing.vehicleCapacityUnits - existing.remainingCapacity))
-          : cap,
         activeClaims: existing?.activeClaims ?? 0,
         activePickups: existing?.activePickups ?? 0,
         maxActivePickups: existing?.maxActivePickups ?? DEFAULT_MAX_ACTIVE_PICKUPS,
@@ -1305,6 +1321,7 @@ export const mockApi = {
       shelterName: input.shelterName,
       urgency: input.urgency,
       lines,
+      need: buildNeedMap(lines),
       remainingTotal: sumItems(cleaned),
       status: "OPEN",
       lat: input.lat,
@@ -1495,15 +1512,18 @@ export const mockApi = {
     };
   },
 
-  async verifyPickupOtp(input: VerifyPickupOtpInput) {
+  async verifyPickupOtp(input: VerifyPickupOtpInput): Promise<VerifyPickupOtpResult> {
     const db = loadDb();
-    const cached = readIdem<PickupRequest>(db, "VERIFY_PICKUP", input.idempotencyKey);
-    if (cached) return db.pickups[cached.pickupId] ?? cached;
+    const cached = readIdem<VerifyPickupOtpResult>(db, "VERIFY_PICKUP", input.idempotencyKey);
+    if (cached) return { ...cached, replayed: true };
 
     const volId = activeActor().sub;
     const pickup = db.pickups[input.pickupId];
     if (!pickup) throw new DomainClientError("PICKUP_NOT_FOUND");
-    if (pickup.volunteerId !== volId || pickup.status !== "AWAITING_OTP") {
+    if (
+      pickup.volunteerId !== volId ||
+      (pickup.status !== "ACCEPTED" && pickup.status !== "AWAITING_OTP")
+    ) {
       throw new DomainClientError("OTP_EXPIRED_USED_OR_LOCKED");
     }
 
@@ -1527,11 +1547,8 @@ export const mockApi = {
     }
 
     const now = new Date().toISOString();
-    pickup.status = "CONFIRMED";
-    pickup.confirmedAt = now;
-    pickup.updatedAt = now;
-
-    const items = pickup.items;
+    const items = { ...pickup.items };
+    const totalUnits = sumItems(items);
     for (const [itemType, qty] of Object.entries(items)) {
       const stockKey = `${pickup.collectionPointId}#${itemType}`;
       const existing = db.stocks[stockKey] || {
@@ -1549,11 +1566,50 @@ export const mockApi = {
       db.stocks[stockKey] = existing;
     }
 
+    const vol = db.volunteers[volId];
+    if (vol && vol.activePickups > 0) {
+      vol.activePickups -= 1;
+      vol.updatedAt = now;
+    }
+
+    const cp = db.collectionPoints[pickup.collectionPointId];
+    const adminLog: AdminLog = {
+      logType: "PICKUP_VERIFIED",
+      status: "VERIFIED",
+      refId: pickup.pickupId,
+      pickupId: pickup.pickupId,
+      donorId: pickup.donorId,
+      pickupAddress: pickup.pickupAddress,
+      ...(pickup.availabilitySlot ? { availabilitySlot: pickup.availabilitySlot } : {}),
+      lat: pickup.lat,
+      lng: pickup.lng,
+      volunteerId: volId,
+      collectionPointId: pickup.collectionPointId,
+      collectionPointName: cp?.name ?? pickup.collectionPointId,
+      items,
+      totalUnits,
+      otpVerified: true,
+      requestCreatedAt: pickup.createdAt,
+      ...(pickup.acceptedAt ? { acceptedAt: pickup.acceptedAt } : {}),
+      verifiedAt: now,
+      deliveredAt: now,
+    };
+    db.logs.unshift(adminLog);
+
+    delete db.pickups[input.pickupId];
     delete db.internalOtps[otpKey];
     delete db.demoOtps[otpKey];
-    writeIdem(db, "VERIFY_PICKUP", input.idempotencyKey, pickup);
+
+    const res: VerifyPickupOtpResult = {
+      pickupId: pickup.pickupId,
+      status: "VERIFIED",
+      deleted: true,
+      items,
+      adminLog,
+    };
+    writeIdem(db, "VERIFY_PICKUP", input.idempotencyKey, res);
     saveDb(db);
-    return pickup;
+    return res;
   },
 
   async confirmDropOff(input: ConfirmDropOffInput) {
@@ -1595,9 +1651,6 @@ export const mockApi = {
     const cleaned = sanitizeItemMap(input.items);
     const totalUnits = sumItems(cleaned);
     if (totalUnits <= 0) throw new DomainClientError("NOTHING_TO_CLAIM");
-    if (vol.remainingCapacity < totalUnits) {
-      throw new DomainClientError("OVER_CAPACITY");
-    }
 
     const req = db.requests[input.requestId];
     if (!req) throw new DomainClientError("REQUEST_NOT_FOUND");
@@ -1628,11 +1681,11 @@ export const mockApi = {
 
     const derived = deriveRequestStatus(req.lines, false);
     req.status = derived.status;
+    req.need = derived.need;
     req.remainingTotal = derived.remainingTotal;
     req.version += 1;
     req.updatedAt = now;
 
-    vol.remainingCapacity -= totalUnits;
     vol.activeClaims += 1;
     vol.updatedAt = now;
 
@@ -1679,9 +1732,9 @@ export const mockApi = {
     return { claimId: claim.claimId, status: "PICKED_UP" };
   },
 
-  async verifyDeliveryOtp(input: VerifyDeliveryOtpInput) {
+  async verifyDeliveryOtp(input: VerifyDeliveryOtpInput): Promise<VerifyDeliveryOtpResult> {
     const db = loadDb();
-    const cached = readIdem<{ claimId: string; status: string; adminLog: AdminLog }>(
+    const cached = readIdem<VerifyDeliveryOtpResult>(
       db,
       "VERIFY_DELIVERY",
       input.idempotencyKey
@@ -1733,40 +1786,49 @@ export const mockApi = {
 
     const derived = deriveRequestStatus(req.lines, req.status === "CANCELLED");
     req.status = derived.status;
+    req.need = derived.need;
     req.remainingTotal = derived.remainingTotal;
     req.version += 1;
     req.updatedAt = nowIso;
 
     const vol = db.volunteers[volId];
     if (vol) {
-      vol.remainingCapacity = Math.min(
-        vol.vehicleCapacityUnits,
-        vol.remainingCapacity + claim.totalUnits
-      );
       vol.activeClaims = Math.max(0, vol.activeClaims - 1);
       vol.updatedAt = nowIso;
     }
 
-    claim.status = "DELIVERED";
-    claim.deliveredAt = nowIso;
-    claim.updatedAt = nowIso;
-
     const adminLog: AdminLog = {
+      logType: "DELIVERY_VERIFIED",
+      status: "VERIFIED",
+      refId: claim.claimId,
       claimId: claim.claimId,
       requestId: claim.requestId,
       shelterId: claim.shelterId,
       shelterName: claim.snapshot.shelterName,
       volunteerId: volId,
       collectionPointId: claim.collectionPointId,
-      items: claim.items,
+      collectionPointName: claim.snapshot.collectionPointName,
+      urgency: claim.snapshot.urgency,
+      items: { ...claim.items },
       totalUnits: claim.totalUnits,
+      otpVerified: true,
+      requestCreatedAt: claim.createdAt,
+      ...(claim.pickedUpAt ? { pickedUpAt: claim.pickedUpAt } : {}),
+      verifiedAt: nowIso,
       deliveredAt: nowIso,
     };
     db.logs.unshift(adminLog);
 
+    delete db.claims[input.claimId];
     delete db.internalOtps[otpKey];
     delete db.demoOtps[otpKey];
-    const res = { claimId: claim.claimId, status: "DELIVERED", adminLog };
+    const res: VerifyDeliveryOtpResult = {
+      claimId: claim.claimId,
+      status: "VERIFIED",
+      deleted: true,
+      items: { ...claim.items },
+      adminLog,
+    };
     writeIdem(db, "VERIFY_DELIVERY", input.idempotencyKey, res);
     saveDb(db);
     return res;
@@ -1796,6 +1858,7 @@ export const mockApi = {
       }
       const derived = deriveRequestStatus(req.lines, req.status === "CANCELLED");
       req.status = derived.status;
+      req.need = derived.need;
       req.remainingTotal = derived.remainingTotal;
       req.version += 1;
       req.updatedAt = nowIso;
@@ -1812,10 +1875,6 @@ export const mockApi = {
 
     const vol = db.volunteers[claim.volunteerId];
     if (vol) {
-      vol.remainingCapacity = Math.min(
-        vol.vehicleCapacityUnits,
-        vol.remainingCapacity + claim.totalUnits
-      );
       vol.activeClaims = Math.max(0, vol.activeClaims - 1);
       vol.updatedAt = nowIso;
     }
@@ -1873,6 +1932,28 @@ export const mockApi = {
         ...Object.keys(req.lines),
         ...Object.keys(targets),
       ])
+    if (!cancel) {
+      const hasPickedUp =
+        req.status === "REDUCED_OVERCLAIMED" ||
+        Object.values(db.claims).some(
+          (c) => c.requestId === req.requestId && c.status === "PICKED_UP"
+        );
+      if (hasPickedUp) {
+        const allKeys = new Set([
+          ...ITEM_TYPES,
+          ...Object.keys(req.lines),
+          ...Object.keys(targets),
+        ]);
+        for (const k of allKeys) {
+          if ((targets[k] ?? 0) > (req.lines[k]?.requested ?? 0)) {
+            throw new DomainClientError("CANNOT_INCREASE_AFTER_PICKUP");
+          }
+        }
+      }
+    }
+
+    const claimedForReq = Object.values(db.claims).filter(
+      (c) => c.requestId === req.requestId && c.status === "CLAIMED"
     );
 
     if (!cancel && hasPickedUp) {
@@ -1979,6 +2060,7 @@ export const mockApi = {
 
     const derived = deriveRequestStatus(req.lines, cancel);
     req.status = derived.status;
+    req.need = derived.need;
     req.remainingTotal = derived.remainingTotal;
     req.version += 1;
     req.updatedAt = nowIso;
@@ -2034,8 +2116,6 @@ export const mockApi = {
           role: "Volunteer",
           name: vol.name,
           phone: vol.phone,
-          vehicleCapacityUnits: vol.vehicleCapacityUnits,
-          remainingCapacity: vol.remainingCapacity,
           userStatus: "CONFIRMED",
           enabled: true,
           createdAt: vol.createdAt ?? new Date(0).toISOString(),
@@ -2082,14 +2162,11 @@ export const mockApi = {
     const now = new Date().toISOString();
     if (input.role === "Volunteer") {
       const sub = `vol_mock_${ulid()}`;
-      const cap = input.vehicleCapacityUnits ?? DEFAULT_VEHICLE_CAPACITY;
       const item: Volunteer = {
         volunteerId: sub,
         name: input.name.trim(),
         phone: input.phone?.trim() || "+91-98100-00199",
         email: normalizedEmail,
-        vehicleCapacityUnits: cap,
-        remainingCapacity: cap,
         activeClaims: 0,
         activePickups: 0,
         maxActivePickups: DEFAULT_MAX_ACTIVE_PICKUPS,
@@ -2105,8 +2182,6 @@ export const mockApi = {
           role: "Volunteer",
           name: item.name,
           phone: item.phone,
-          vehicleCapacityUnits: cap,
-          remainingCapacity: cap,
           userStatus: input.requirePasswordChange
             ? "FORCE_CHANGE_PASSWORD"
             : "CONFIRMED",

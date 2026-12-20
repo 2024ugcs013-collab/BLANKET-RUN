@@ -36,7 +36,6 @@ export type KnownDomainErrorCode =
   | "REQUEST_NOT_OPEN"
   | "NOTHING_TO_CLAIM"
   | "EXCEEDS_REMAINING"
-  | "OVER_CAPACITY"
   | "INSUFFICIENT_STOCK"
   | "OTP_RESEND_LIMIT"
   | "OTP_EXPIRED_USED_OR_LOCKED"
@@ -49,6 +48,7 @@ export type KnownDomainErrorCode =
   | "CLAIM_STATE_CHANGED"
   | "RESERVATION_MISSING"
   | "INCONSISTENT_REQUEST"
+  | "CANNOT_INCREASE_AFTER_PICKUP"
   | "NOT_EXPIRED"
   | "FORBIDDEN"
   | "CONFLICT"
@@ -108,12 +108,20 @@ export interface RequestLine {
   remaining: number;
 }
 
+export interface ShelterNeedMap {
+  jackets: number;
+  sweaters: number;
+  blanket: number;
+  "socks(pairs)": number;
+}
+
 export interface ShelterRequest {
   requestId: string;
   shelterId: string;
   shelterName: string;
   urgency: Urgency;
   lines: Record<string, RequestLine>;
+  need?: ShelterNeedMap;
   remainingTotal: number;
   status: ShelterRequestStatus;
   lat: number;
@@ -129,8 +137,6 @@ export interface Volunteer {
   name: string;
   phone: string;
   email?: string;
-  vehicleCapacityUnits: number;
-  remainingCapacity: number;
   activeClaims: number;
   activePickups: number;
   maxActivePickups: number;
@@ -209,15 +215,33 @@ export interface Claim {
   deliveredAt?: string;
 }
 
+export type AdminLogType = "PICKUP_VERIFIED" | "DELIVERY_VERIFIED";
+
 export interface AdminLog {
-  claimId: string;
-  requestId: string;
-  shelterId: string;
-  shelterName: string;
+  logType?: AdminLogType;
+  status?: string;
+  refId?: string;
+  pickupId?: string;
+  donorId?: string;
+  pickupAddress?: string;
+  availabilitySlot?: string;
+  lat?: number;
+  lng?: number;
+  claimId?: string;
+  requestId?: string;
+  shelterId?: string;
+  shelterName?: string;
   volunteerId: string;
   collectionPointId: string;
+  collectionPointName?: string;
+  urgency?: Urgency | string;
   items: Record<string, number>;
   totalUnits: number;
+  otpVerified?: boolean;
+  requestCreatedAt?: string;
+  acceptedAt?: string;
+  pickedUpAt?: string;
+  verifiedAt?: string;
   deliveredAt: string;
 }
 
@@ -359,7 +383,6 @@ export interface UpsertProfileInput {
   address?: string;
   lat?: number;
   lng?: number;
-  vehicleCapacityUnits?: number;
   collectionPointId?: string;
 }
 
@@ -374,8 +397,6 @@ export interface ManagedUserRecord {
   address?: string;
   lat?: number;
   lng?: number;
-  vehicleCapacityUnits?: number;
-  remainingCapacity?: number;
   userStatus: string;
   enabled: boolean;
   createdAt: string;
@@ -398,7 +419,6 @@ export interface AdminRegisterUserInput {
   address?: string;
   lat?: number;
   lng?: number;
-  vehicleCapacityUnits?: number;
   requirePasswordChange?: boolean;
   sendInviteEmail?: boolean;
 }
@@ -469,6 +489,15 @@ export interface VerifyPickupOtpInput {
   idempotencyKey: string;
 }
 
+export interface VerifyPickupOtpResult {
+  pickupId: string;
+  status: string;
+  deleted?: boolean;
+  items?: Record<string, number>;
+  adminLog?: AdminLog;
+  replayed?: boolean;
+}
+
 export interface ConfirmDropOffInput {
   donorId: string;
   pickupId: string;
@@ -490,6 +519,15 @@ export interface VerifyDeliveryOtpInput {
   claimId: string;
   otp: string;
   idempotencyKey: string;
+}
+
+export interface VerifyDeliveryOtpResult {
+  claimId: string;
+  status: string;
+  deleted?: boolean;
+  items?: Record<string, number>;
+  adminLog?: AdminLog;
+  replayed?: boolean;
 }
 
 export interface CancelClaimInput {
