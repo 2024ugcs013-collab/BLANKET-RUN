@@ -1911,6 +1911,26 @@ export const mockApi = {
     const targets = cancel ? {} : sanitizeItemMap(input.requestedItems || {});
     const nowIso = new Date().toISOString();
 
+    if (!cancel) {
+      const hasPickedUp =
+        req.status === "REDUCED_OVERCLAIMED" ||
+        Object.values(db.claims).some(
+          (c) => c.requestId === req.requestId && c.status === "PICKED_UP"
+        );
+      if (hasPickedUp) {
+        const allKeys = new Set([
+          ...ITEM_TYPES,
+          ...Object.keys(req.lines),
+          ...Object.keys(targets),
+        ]);
+        for (const k of allKeys) {
+          if ((targets[k] ?? 0) > (req.lines[k]?.requested ?? 0)) {
+            throw new DomainClientError("CANNOT_INCREASE_AFTER_PICKUP");
+          }
+        }
+      }
+    }
+
     const claimedForReq = Object.values(db.claims).filter(
       (c) => c.requestId === req.requestId && c.status === "CLAIMED"
     );

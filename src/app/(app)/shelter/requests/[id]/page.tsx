@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { apiClient } from "@/lib/amplify-client";
-import { ITEM_META } from "@/lib/constants";
+import { ITEM_META, ITEM_TYPES } from "@/lib/constants";
 import { formatIstDateTime, formatItemsSummary, sumItems } from "@/lib/format";
 import { useAuthRole } from "@/hooks/useAuthRole";
 import { useIdempotentMutation } from "@/hooks/useIdempotentMutation";
@@ -46,6 +46,24 @@ function ShelterRequestDetailContent() {
 
   const req = data?.request;
   const claims = data?.claims ?? [];
+  const hasPickedUp = useMemo(
+    () =>
+      Boolean(
+        req &&
+          (req.status === "REDUCED_OVERCLAIMED" ||
+            claims.some((c) => c.status === "PICKED_UP"))
+      ),
+    [req, claims]
+  );
+
+  const decreaseOnlyMaxByItem = useMemo(() => {
+    if (!req || !hasPickedUp) return undefined;
+    const map: Partial<Record<ItemType, number>> = {};
+    for (const itemType of ITEM_TYPES) {
+      map[itemType] = req.lines[itemType]?.requested ?? 0;
+    }
+    return map;
+  }, [req, hasPickedUp]);
 
   useEffect(() => {
     if (req && !initialized) {
@@ -57,6 +75,21 @@ function ShelterRequestDetailContent() {
       setInitialized(true);
     }
   }, [req, initialized]);
+
+  useEffect(() => {
+    if (!req || !hasPickedUp) return;
+    setEditItems((prev) => {
+      let changed = false;
+      const next: Record<string, number> = {};
+      for (const [k, qty] of Object.entries(prev)) {
+        const max = req.lines[k]?.requested ?? 0;
+        const clamped = Math.min(qty, max);
+        if (clamped !== qty) changed = true;
+        if (clamped > 0) next[k] = clamped;
+      }
+      return changed ? next : prev;
+    });
+  }, [req, hasPickedUp]);
 
   const updateMutation = useIdempotentMutation(apiClient.updateShelterRequest);
 
@@ -73,6 +106,18 @@ function ShelterRequestDetailContent() {
       return;
     }
 
+    if (hasPickedUp) {
+      const hasIncrease = Object.entries(editItems).some(
+        ([k, qty]) => qty > (req.lines[k]?.requested ?? 0)
+      );
+      if (hasIncrease) {
+        setFormError(
+          "A volunteer has already departed from the collection point with your order. You can only decrease quantities now — increasing or adding items is disabled."
+        );
+        return;
+      }
+    }
+
     const res = await updateMutation.mutate({
       requestId: req.requestId,
       requestedItems: editItems,
@@ -80,7 +125,9 @@ function ShelterRequestDetailContent() {
     });
     if (res) {
       setNotice(
-        "Requested quantities updated. Any unclaimed or conflicting reservations were reconciled."
+        hasPickedUp
+          ? "Requested quantities decreased. Un-picked-up reservations were reconciled; in-transit deliveries will continue cleanly."
+          : "Requested quantities updated. Any unclaimed or conflicting reservations were reconciled."
       );
       await refresh();
     }
@@ -212,22 +259,47 @@ function ShelterRequestDetailContent() {
         <Card>
           <CardHeader>
             <div>
-              <CardTitle>Adjust Quantities Mid-Route</CardTitle>
+              <CardTitle>
+                {hasPickedUp
+                  ? "Adjust Quantities Mid-Route (Decrease Only)"
+                  : "Adjust Quantities Mid-Route"}
+              </CardTitle>
               <CardDescription>
-                Increasing adds new open demand; reducing releases unclaimed or
-                un-picked-up reservations safely.
+                {hasPickedUp
+                  ? "A volunteer has departed from the collection point with items for this request. You may only decrease quantities now."
+                  : "Increasing adds new open demand; reducing releases unclaimed or un-picked-up reservations safely."}
               </CardDescription>
             </div>
           </CardHeader>
 
           <form onSubmit={handleSaveQuantities} className="space-y-4">
+            {hasPickedUp ? (
+              <Alert tone="warning" title="Decrease-only mode active">
+                Because a volunteer has picked up items and departed from the
+                collection point, increasing quantities or adding new item types
+                is locked. You can only reduce your requested quantities (or
+                cancel remaining un-picked-up needs).
+              </Alert>
+            ) : (
+              <Alert tone="info" title="Increase or decrease allowed">
+                No volunteer has departed from the collection point yet. You can
+                increase or decrease your requested quantities freely until
+                pickup.
+              </Alert>
+            )}
+
             <ItemLineEditor
               value={editItems}
               onChange={(next) => {
                 setEditItems(next);
                 setFormError(null);
               }}
-              helperLabel="Updated Target Quantities"
+              maxByItem={decreaseOnlyMaxByItem}
+              helperLabel={
+                hasPickedUp
+                  ? "Final Quantities (Decrease Only)"
+                  : "Updated Target Quantities"
+              }
             />
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
@@ -244,7 +316,9 @@ function ShelterRequestDetailContent() {
                 variant="primary"
                 loading={updateMutation.loading}
               >
-                Save Updated Quantities
+                {hasPickedUp
+                  ? "Save Decreased Quantities"
+                  : "Save Updated Quantities"}
               </Button>
             </div>
           </form>

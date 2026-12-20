@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -50,6 +50,9 @@ function ShelterDashboardContent() {
   const requests = data?.requests ?? [];
   const claims = data?.claims ?? [];
   const incomingCount = claims.filter((c) => c.status === "PICKED_UP").length;
+  const pickedUpRequestIds = new Set(
+    claims.filter((c) => c.status === "PICKED_UP").map((c) => c.requestId)
+  );
   const remainingUnits = requests
     .filter((r) => r.status !== "CANCELLED")
     .reduce((acc, r) => acc + r.remainingTotal, 0);
@@ -146,6 +149,14 @@ function ShelterDashboardContent() {
                       </span>
                       <StatusBadge kind="urgency" value={req.urgency} />
                       <StatusBadge kind="request" value={req.status} />
+                      {(pickedUpRequestIds.has(req.requestId) ||
+                        req.status === "REDUCED_OVERCLAIMED") &&
+                        req.status !== "CANCELLED" &&
+                        req.status !== "FULFILLED" && (
+                          <span className="rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-medium text-[#92400E] border border-[#F59E0B]/30">
+                            Decrease only (in transit)
+                          </span>
+                        )}
                     </div>
                     <p className="text-xs text-[#52677C]">
                       {Object.entries(req.lines)
