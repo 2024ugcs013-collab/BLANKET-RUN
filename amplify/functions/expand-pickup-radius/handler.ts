@@ -5,7 +5,6 @@ import { getPickup } from "../../shared/queries";
 import {
   getNextPickupRadius,
   INITIAL_PICKUP_RADIUS_KM,
-  MAX_PICKUP_RADIUS_KM,
 } from "../../shared/escalation";
 import { deletePickupRadiusExpansion } from "../../shared/scheduler";
 
@@ -39,8 +38,7 @@ export const handler = async (ev: { donorId: string; pickupId: string }) => {
   const nextRadius = getNextPickupRadius(currentRadius);
 
   if (nextRadius === null) {
-    await deletePickupRadiusExpansion(pickupId);
-    return { stopped: true, reason: "MAX_RADIUS_REACHED", searchRadiusKm: currentRadius };
+    return { holdingAtMaxRadius: true, searchRadiusKm: currentRadius };
   }
 
   const nowIso = new Date(nowMs).toISOString();
@@ -73,10 +71,6 @@ export const handler = async (ev: { donorId: string; pickupId: string }) => {
       return { skipped: true, reason: "CONCURRENT_STATE_CHANGE" };
     }
     throw err;
-  }
-
-  if (nextRadius >= MAX_PICKUP_RADIUS_KM) {
-    await deletePickupRadiusExpansion(pickupId);
   }
 
   return { pickupId, previousRadiusKm: currentRadius, searchRadiusKm: nextRadius };

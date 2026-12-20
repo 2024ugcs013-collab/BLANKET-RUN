@@ -1,10 +1,6 @@
 import { unmarshall } from "@aws-sdk/util-dynamodb";
 import { publishAppSyncEvent } from "../../shared/appsync-signer";
 import {
-  INITIAL_PICKUP_RADIUS_KM,
-  MAX_PICKUP_RADIUS_KM,
-} from "../../shared/escalation";
-import {
   deletePickupRadiusExpansion,
   schedulePickupRadiusExpansion,
 } from "../../shared/scheduler";
@@ -53,24 +49,12 @@ export const handler = async (ev: { Records: any[] }) => {
           const nowActiveOpen = item.status === "OPEN" && item.isActivate === true;
           const wasActiveOpen =
             oldItem?.status === "OPEN" && oldItem?.isActivate === true;
-          const curRadius =
-            typeof item.searchRadiusKm === "number"
-              ? item.searchRadiusKm
-              : INITIAL_PICKUP_RADIUS_KM;
           const notExpired =
             !item.slotEndAt || Date.parse(item.slotEndAt) > Date.now();
 
-          if (
-            nowActiveOpen &&
-            !wasActiveOpen &&
-            curRadius < MAX_PICKUP_RADIUS_KM &&
-            notExpired
-          ) {
+          if (nowActiveOpen && !wasActiveOpen && notExpired) {
             tasks.push(schedulePickupRadiusExpansion(item.pickupId, item.donorId));
-          } else if (
-            wasActiveOpen &&
-            (!nowActiveOpen || curRadius >= MAX_PICKUP_RADIUS_KM || !notExpired)
-          ) {
+          } else if (wasActiveOpen && (!nowActiveOpen || !notExpired)) {
             tasks.push(deletePickupRadiusExpansion(item.pickupId));
           }
         }
