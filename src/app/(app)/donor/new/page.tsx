@@ -20,7 +20,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/Ca
 import { Input } from "@/components/ui/Input";
 
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
-const ESCALATION_WINDOW_MS = 18 * 60 * 60 * 1000;
+const ESCALATION_WINDOW_MS = 2 * 60 * 60 * 1000;
 
 function getCurrentIstHour(): number {
   return new Date(Date.now() + IST_OFFSET_MS).getUTCHours();
@@ -276,7 +276,7 @@ function DonorNewPickupContent() {
                 Selected meetup window: {formattedPreview}
                 {isImmediateEscalation && (
                   <span className="ml-1.5 text-[#C2410C]">
-                    (Within 18h — raised immediately for nearby volunteers)
+                    (Within 2h — raised immediately for nearby volunteers)
                   </span>
                 )}
               </p>

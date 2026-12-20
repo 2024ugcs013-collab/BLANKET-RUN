@@ -1,6 +1,6 @@
 import { DomainError } from "./lib";
 
-export const ESCALATION_WINDOW_MS = 18 * 60 * 60 * 1000;
+export const ESCALATION_WINDOW_MS = 2 * 60 * 60 * 1000;
 const DEFAULT_SLOT_DURATION_MS = 2 * 60 * 60 * 1000;
 
 export function parseOptionalIsoTimestamp(raw: unknown): string | undefined {

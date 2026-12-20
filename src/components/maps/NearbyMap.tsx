@@ -169,7 +169,7 @@ export function NearbyMap({
                         )}
                         {isRaisedPickup && (
                           <span className="rounded-full border border-[#FCA5A5] bg-[#FEF2F2] px-2 py-0.5 text-[10px] font-extrabold text-[#B91C1C]">
-                            Urgent · Within 18h
+                            Urgent · Within 2h
                           </span>
                         )}
                         {item.entityType === "PickupRequest" && (

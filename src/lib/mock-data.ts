@@ -70,7 +70,7 @@ import type {
 
 const STORAGE_KEY = "sheltersync_mock_db_v1";
 const MOCK_ROLE_KEY = "sheltersync_mock_role_v1";
-const ESCALATION_WINDOW_MS = 18 * 60 * 60 * 1000;
+const ESCALATION_WINDOW_MS = 2 * 60 * 60 * 1000;
 
 function isWithinEscalationWindow(
   slotStartAt?: string,
@@ -356,8 +356,8 @@ function createSeedDb(): MockDb {
     totalItems: 20,
     pickupAddress: "C-22, Hauz Khas Enclave, New Delhi 110016",
     availabilitySlot: `${todayLabel} · 6:00 PM – 8:00 PM IST`,
-    slotStartAt: new Date(nowMs + 4 * 60 * 60_000).toISOString(),
-    slotEndAt: new Date(nowMs + 6 * 60 * 60_000).toISOString(),
+    slotStartAt: new Date(nowMs + 1 * 60 * 60_000).toISOString(),
+    slotEndAt: new Date(nowMs + 3 * 60 * 60_000).toISOString(),
     isEscalated: true,
     escalatedAt: isoAgo(25),
     lat: 28.5494,
