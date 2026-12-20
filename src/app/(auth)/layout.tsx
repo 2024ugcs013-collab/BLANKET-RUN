@@ -9,20 +9,31 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="relative min-h-screen flex flex-col bg-gradient-to-b from-[#EDF4FA] via-[#F8FBFF] to-[#F8FBFF]">
-      <Snowfall intensity="subtle" scope="fixed" tone="light" />
+    <div className="relative min-h-screen flex flex-col bg-[#0B1F35] overflow-x-clip">
+      {/* Continuous snowy pine forest backdrop matching the landing page */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 bg-cover bg-center bg-no-repeat"
+        style={{ backgroundImage: "url('/images/winter-forest-hero.jpg')" }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 bg-gradient-to-b from-[#0B1F35]/68 via-[#0B1F35]/58 to-[#0B1F35]/84"
+      />
 
-      <header className="relative z-20 border-b border-[#D8E3EC] bg-white/95 backdrop-blur-md">
+      <Snowfall intensity="subtle" scope="fixed" tone="dark" className="z-10" />
+
+      <header className="relative z-20 border-b border-white/15 bg-[#0B1F35]/45 backdrop-blur-xl">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#102D49] text-xs font-semibold text-white">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-xs font-semibold text-[#102D49] shadow-xs">
               SS
             </span>
-            <span className="text-base font-semibold tracking-tight text-[#102D49]">
+            <span className="text-base font-semibold tracking-tight text-white">
               {APP_NAME}
             </span>
           </Link>
-          <span className="rounded-full border border-[#C6DAEB] bg-[#EDF4FA] px-3 py-1 text-[11px] font-medium text-[#102D49]">
+          <span className="rounded-full border border-white/25 bg-white/12 px-3 py-1 text-[11px] font-medium text-[#DCEAF5]">
             Delhi NCR Winter Relief
           </span>
         </div>

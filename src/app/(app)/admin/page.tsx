@@ -89,9 +89,9 @@ function AdminOverviewContent() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#D8E3EC] pb-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/20 pb-5">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#102D49]">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(5,16,28,0.4)]">
             Dashboard
           </h1>
         </div>
@@ -129,7 +129,7 @@ function AdminOverviewContent() {
       </div>
 
       {hubsLoaded && hubOptions.length === 0 && (
-        <Card className="border-dashed border-[#A9BDCF] bg-[#EDF4FA]/40 text-center py-12 space-y-3">
+        <Card className="border-dashed border-white/60 bg-white/88 text-center py-12 space-y-3">
           <p className="text-base font-semibold text-[#102D49]">
             No collection points configured yet
           </p>
@@ -146,7 +146,7 @@ function AdminOverviewContent() {
 
       {/* Summary Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-        <Card className="p-4 sm:p-5 bg-[#EDF4FA]/65 border-[#C6DAEB]">
+        <Card className="p-4 sm:p-5 bg-[#DCEAF5]/90 border-white/60">
           <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
             Total Available
           </p>
@@ -185,7 +185,7 @@ function AdminOverviewContent() {
       {/* Per-item Live Stock Cards */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-[#102D49]">
+          <h2 className="text-base font-semibold text-white">
             Inventory
           </h2>
           <div className="flex flex-wrap gap-2">

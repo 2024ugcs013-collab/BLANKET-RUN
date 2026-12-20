@@ -112,7 +112,7 @@ function ShelterRequestDetailContent() {
   if (error || !req) {
     return (
       <div className="max-w-3xl mx-auto space-y-4">
-        <Link href="/shelter" className="text-xs font-medium text-[#102D49] hover:underline">
+        <Link href="/shelter" className="text-xs font-medium text-[#DCEAF5] hover:text-white hover:underline">
           ← Back to Shelter Requests
         </Link>
         <Alert tone="error">{error || "Request not found."}</Alert>
@@ -128,14 +128,14 @@ function ShelterRequestDetailContent() {
         <div>
           <Link
             href="/shelter"
-            className="text-xs font-medium text-[#52677C] hover:text-[#102D49] hover:underline"
+            className="text-xs font-medium text-[#DCEAF5] hover:text-white hover:underline"
           >
             ← Back to Shelter Requests
           </Link>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#102D49]">
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(5,16,28,0.4)]">
             Request #{req.requestId}
           </h1>
-          <p className="text-xs text-[#52677C]">
+          <p className="text-xs text-[#DCEAF5]/85">
             Updated {formatIstDateTime(req.updatedAt)} · Version {req.version}
           </p>
         </div>

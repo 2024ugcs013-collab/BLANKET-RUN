@@ -113,7 +113,7 @@ function DonorPickupDetailContent() {
   if (error || !pickup) {
     return (
       <div className="max-w-2xl mx-auto space-y-4">
-        <Link href="/donor" className="text-xs font-medium text-[#102D49] hover:underline">
+        <Link href="/donor" className="text-xs font-medium text-[#DCEAF5] hover:text-white hover:underline">
           ← Back to My Pickups
         </Link>
         <Alert tone="error">{error || "Pickup request not found."}</Alert>
@@ -140,11 +140,11 @@ function DonorPickupDetailContent() {
         <div>
           <Link
             href="/donor"
-            className="text-xs font-medium text-[#52677C] hover:text-[#102D49] hover:underline"
+            className="text-xs font-medium text-[#DCEAF5] hover:text-white hover:underline"
           >
             ← Back to My Pickups
           </Link>
-          <h1 className="mt-1 text-xl sm:text-2xl font-semibold tracking-tight text-[#102D49]">
+          <h1 className="mt-1 text-xl sm:text-2xl font-semibold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(5,16,28,0.4)]">
             Pickup #{pickup.pickupId}
           </h1>
         </div>

@@ -15,10 +15,10 @@ export function Card({
   return (
     <div
       className={[
-        "rounded-2xl border border-[#D8E3EC] bg-white transition-[box-shadow,border-color,transform] duration-200",
+        "rounded-2xl border border-white/55 bg-white/92 backdrop-blur-xl transition-[box-shadow,border-color,transform] duration-200",
         elevated
-          ? "shadow-[0_18px_42px_-16px_rgba(16,45,73,0.16),0_2px_6px_rgba(16,45,73,0.04)]"
-          : "shadow-[0_8px_24px_-14px_rgba(16,45,73,0.12),0_1px_3px_rgba(16,45,73,0.03)]",
+          ? "shadow-[0_24px_56px_-20px_rgba(5,16,28,0.55),inset_0_1px_0_rgba(255,255,255,0.75)]"
+          : "shadow-[0_14px_34px_-18px_rgba(5,16,28,0.42),inset_0_1px_0_rgba(255,255,255,0.65)]",
         padded ? "p-4 sm:p-6" : "",
         className,
       ]
@@ -39,7 +39,7 @@ export function CardHeader({
   return (
     <div
       className={[
-        "flex flex-wrap items-start justify-between gap-3 border-b border-[#EDF4FA] pb-3.5 mb-4",
+        "flex flex-wrap items-start justify-between gap-3 border-b border-[#D8E3EC]/80 pb-3.5 mb-4",
         className,
       ]
         .filter(Boolean)

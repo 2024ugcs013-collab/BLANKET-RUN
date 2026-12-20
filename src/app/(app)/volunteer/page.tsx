@@ -61,9 +61,9 @@ function VolunteerDashboardContent() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#D8E3EC] pb-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/20 pb-5">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#102D49]">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(5,16,28,0.4)]">
             {volunteer?.name ? `Hi, ${volunteer.name}` : "My Field Runs"}
           </h1>
         </div>
@@ -84,7 +84,7 @@ function VolunteerDashboardContent() {
 
       {/* Vehicle Capacity & Active Pickups Meter */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <Card className="md:col-span-2 space-y-3 bg-[#EDF4FA]/60 border-[#C6DAEB]">
+        <Card className="md:col-span-2 space-y-3 bg-[#DCEAF5]/90 border-white/60">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
@@ -195,19 +195,19 @@ function VolunteerDashboardContent() {
           {/* Active Donor Pickups */}
           <section className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-[#102D49]">
+              <h2 className="text-base font-semibold text-white">
                 My Pickups ({activePickups.length})
               </h2>
               <Link
                 href="/volunteer/discover?tab=PICKUP"
-                className="text-xs font-medium text-[#102D49] hover:underline"
+                className="text-xs font-medium text-[#DCEAF5] hover:text-white hover:underline"
               >
                 Find pickups →
               </Link>
             </div>
 
             {activePickups.length === 0 ? (
-              <Card className="text-center py-8 text-sm text-[#52677C] border-dashed border-[#A9BDCF] bg-[#EDF4FA]/35">
+              <Card className="text-center py-8 text-sm text-[#52677C] border-dashed border-white/60 bg-white/88">
                 No active pickups.
               </Card>
             ) : (
@@ -247,19 +247,19 @@ function VolunteerDashboardContent() {
           {/* Active Shelter Claims */}
           <section className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-[#102D49]">
+              <h2 className="text-base font-semibold text-white">
                 My Deliveries ({activeClaims.length})
               </h2>
               <Link
                 href="/volunteer/discover?tab=REQ"
-                className="text-xs font-medium text-[#102D49] hover:underline"
+                className="text-xs font-medium text-[#DCEAF5] hover:text-white hover:underline"
               >
                 Find requests →
               </Link>
             </div>
 
             {activeClaims.length === 0 ? (
-              <Card className="text-center py-8 text-sm text-[#52677C] border-dashed border-[#A9BDCF] bg-[#EDF4FA]/35">
+              <Card className="text-center py-8 text-sm text-[#52677C] border-dashed border-white/60 bg-white/88">
                 No active deliveries.
               </Card>
             ) : (

@@ -93,14 +93,14 @@ function ShelterDeliveriesContent() {
         <div>
           <Link
             href="/shelter"
-            className="text-xs font-medium text-[#52677C] hover:text-[#102D49] hover:underline"
+            className="text-xs font-medium text-[#DCEAF5] hover:text-white hover:underline"
           >
             ← Back to Requests
           </Link>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#102D49]">
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(5,16,28,0.4)]">
             Incoming Deliveries & Recipient OTPs
           </h1>
-          <p className="mt-1 text-sm text-[#52677C]">
+          <p className="mt-1 text-sm text-[#DCEAF5]/85">
             Share the 6-digit OTP below with the arriving volunteer only after
             checking physical items.
           </p>
@@ -122,12 +122,12 @@ function ShelterDeliveriesContent() {
       ) : (
         <>
           <section className="space-y-3">
-            <h2 className="text-base font-semibold text-[#102D49]">
+            <h2 className="text-base font-semibold text-white">
               Out for Delivery ({enRouteClaims.length})
             </h2>
 
             {enRouteClaims.length === 0 ? (
-              <Card className="text-center py-8 text-sm text-[#52677C] border-dashed border-[#A9BDCF] bg-[#EDF4FA]/35">
+              <Card className="text-center py-8 text-sm text-[#52677C] border-dashed border-white/60 bg-white/88">
                 No deliveries are currently out for handover.
               </Card>
             ) : (
@@ -186,12 +186,12 @@ function ShelterDeliveriesContent() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-base font-semibold text-[#102D49]">
+            <h2 className="text-base font-semibold text-white">
               Reserved & Completed Deliveries ({otherClaims.length})
             </h2>
 
             {otherClaims.length === 0 ? (
-              <Card className="text-center py-6 text-sm text-[#52677C] border-dashed border-[#A9BDCF] bg-[#EDF4FA]/35">
+              <Card className="text-center py-6 text-sm text-[#52677C] border-dashed border-white/60 bg-white/88">
                 No reserved or past delivery logs yet.
               </Card>
             ) : (

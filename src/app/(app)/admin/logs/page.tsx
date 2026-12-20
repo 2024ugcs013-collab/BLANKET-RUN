@@ -55,14 +55,14 @@ function AdminLogsContent() {
         <div>
           <Link
             href="/admin"
-            className="text-xs font-medium text-[#52677C] hover:text-[#102D49] hover:underline"
+            className="text-xs font-medium text-[#DCEAF5] hover:text-white hover:underline"
           >
             ← Back to Hub Overview
           </Link>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-[#102D49]">
+          <h1 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(5,16,28,0.4)]">
             Verified Delivery Logs (IST)
           </h1>
-          <p className="mt-1 text-sm text-[#52677C]">
+          <p className="mt-1 text-sm text-[#DCEAF5]/85">
             Audit trail of shelter handovers verified by 6-digit OTP.
           </p>
         </div>
@@ -147,7 +147,7 @@ function AdminLogsContent() {
             {logs.length}
           </p>
         </Card>
-        <Card className="p-4 sm:p-5 bg-[#EDF4FA]/65 border-[#C6DAEB]">
+        <Card className="p-4 sm:p-5 bg-[#DCEAF5]/90 border-white/60">
           <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
             Units Dispatched
           </p>
@@ -162,7 +162,7 @@ function AdminLogsContent() {
       {loading ? (
         <CardSkeleton lines={5} />
       ) : logs.length === 0 ? (
-        <Card className="text-center py-10 text-sm text-[#52677C] border-dashed border-[#A9BDCF] bg-[#EDF4FA]/35">
+        <Card className="text-center py-10 text-sm text-[#52677C] border-dashed border-white/60 bg-white/88">
           No verified deliveries recorded for the selected IST window.
         </Card>
       ) : (

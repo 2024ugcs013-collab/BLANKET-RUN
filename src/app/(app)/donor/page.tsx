@@ -46,9 +46,9 @@ function DonorDashboardContent() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#D8E3EC] pb-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/20 pb-5">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#102D49]">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(5,16,28,0.4)]">
             {data?.donor?.name ? `Welcome, ${data.donor.name}` : "My Donation Pickups"}
           </h1>
         </div>
@@ -70,7 +70,7 @@ function DonorDashboardContent() {
 
       {/* Summary Stats */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
-        <Card className="p-4 sm:p-5 bg-[#EDF4FA]/65 border-[#C6DAEB]">
+        <Card className="p-4 sm:p-5 bg-[#DCEAF5]/90 border-white/60">
           <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
             Active Pickups
           </p>
@@ -104,7 +104,7 @@ function DonorDashboardContent() {
           <CardSkeleton lines={3} />
         </div>
       ) : pickups.length === 0 ? (
-        <Card className="text-center py-12 space-y-3 border-dashed border-[#A9BDCF] bg-[#EDF4FA]/40">
+        <Card className="text-center py-12 space-y-3 border-dashed border-white/60 bg-white/88">
           <p className="text-base font-semibold text-[#102D49]">
             No pickup requests yet
           </p>

@@ -146,15 +146,15 @@ function AdminUsersContent() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#D8E3EC] pb-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/20 pb-5">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
+          <p className="text-xs font-medium uppercase tracking-wider text-[#DCEAF5]">
             Admin User Provisioning
           </p>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-[#102D49]">
+          <h1 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(5,16,28,0.4)]">
             Volunteers &amp; Night Shelters
           </h1>
-          <p className="mt-1 text-sm text-[#52677C]">
+          <p className="mt-1 text-sm text-[#DCEAF5]/85">
             Register Volunteer Runner and Night Shelter Home accounts. Only
             Donors self-register publicly; Admin, Volunteer, and Shelter accounts
             are sign-in only.

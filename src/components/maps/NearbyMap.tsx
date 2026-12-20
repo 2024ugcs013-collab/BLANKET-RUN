@@ -84,7 +84,7 @@ export function NearbyMap({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-medium text-[#52677C]">
+        <p className="text-xs font-medium text-[#DCEAF5]">
           Showing {items.length} nearby Delhi {items.length === 1 ? "match" : "matches"}
         </p>
         <div className="inline-flex rounded-xl border border-[#D8E3EC] bg-white p-0.5">
@@ -107,7 +107,7 @@ export function NearbyMap({
       </div>
 
       {items.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#A9BDCF] bg-[#EDF4FA]/60 p-8 text-center text-sm text-[#52677C]">
+        <div className="rounded-2xl border border-dashed border-white/50 bg-white/88 backdrop-blur-md p-8 text-center text-sm text-[#52677C]">
           {emptyText}
         </div>
       ) : (

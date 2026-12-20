@@ -172,7 +172,7 @@ function VolunteerRequestDetailContent() {
   if (error || !req) {
     return (
       <div className="max-w-3xl mx-auto space-y-4">
-        <Link href="/volunteer/discover" className="text-xs font-medium text-[#102D49] hover:underline">
+        <Link href="/volunteer/discover" className="text-xs font-medium text-[#DCEAF5] hover:text-white hover:underline">
           ← Back to Discover
         </Link>
         <Alert tone="error">{error || "Shelter request not found."}</Alert>
@@ -190,14 +190,14 @@ function VolunteerRequestDetailContent() {
         <div>
           <Link
             href="/volunteer/discover"
-            className="text-xs font-medium text-[#52677C] hover:text-[#102D49] hover:underline"
+            className="text-xs font-medium text-[#DCEAF5] hover:text-white hover:underline"
           >
             ← Back to Discover
           </Link>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#102D49]">
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(5,16,28,0.4)]">
             {req.shelterName}
           </h1>
-          <p className="text-xs text-[#52677C]">
+          <p className="text-xs text-[#DCEAF5]/85">
             Request #{req.requestId} · Posted {formatIstDateTime(req.createdAt)}
           </p>
         </div>

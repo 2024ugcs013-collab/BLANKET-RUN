@@ -56,13 +56,13 @@ function ShelterDashboardContent() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#D8E3EC] pb-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/20 pb-5">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#102D49]">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(5,16,28,0.4)]">
             {shelter?.name || "Shelter Supply Requests"}
           </h1>
           {shelter?.address && (
-            <p className="mt-1 text-sm text-[#52677C]">{shelter.address}</p>
+            <p className="mt-1 text-sm text-[#DCEAF5]/85">{shelter.address}</p>
           )}
         </div>
 
@@ -95,7 +95,7 @@ function ShelterDashboardContent() {
             {requests.length}
           </p>
         </Card>
-        <Card className="p-4 sm:p-5 bg-[#EDF4FA]/65 border-[#C6DAEB]">
+        <Card className="p-4 sm:p-5 bg-[#DCEAF5]/90 border-white/60">
           <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
             Units Needed
           </p>
@@ -121,7 +121,7 @@ function ShelterDashboardContent() {
           <CardSkeleton lines={3} />
         </div>
       ) : requests.length === 0 ? (
-        <Card className="text-center py-12 space-y-3 border-dashed border-[#A9BDCF] bg-[#EDF4FA]/40">
+        <Card className="text-center py-12 space-y-3 border-dashed border-white/60 bg-white/88">
           <p className="text-base font-semibold text-[#102D49]">
             No winter requests posted yet
           </p>

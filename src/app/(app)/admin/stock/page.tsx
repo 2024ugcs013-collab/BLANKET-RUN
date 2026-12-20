@@ -104,14 +104,14 @@ function AdminStockContent() {
         <div>
           <Link
             href={`/admin?cp=${encodeURIComponent(cpId)}`}
-            className="text-xs font-medium text-[#52677C] hover:text-[#102D49] hover:underline"
+            className="text-xs font-medium text-[#DCEAF5] hover:text-white hover:underline"
           >
             ← Back to Hub Overview
           </Link>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-[#102D49]">
+          <h1 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(5,16,28,0.4)]">
             Stock Ledger &amp; Adjustments
           </h1>
-          <p className="mt-1 text-sm text-[#52677C]">
+          <p className="mt-1 text-sm text-[#DCEAF5]/85">
             Enforces invariant: Available + Reserved + Dispatched = Total
             Received.
           </p>
@@ -144,7 +144,7 @@ function AdminStockContent() {
       {error && <Alert tone="error">{error}</Alert>}
 
       {hubsLoaded && hubOptions.length === 0 ? (
-        <Card className="border-dashed border-[#A9BDCF] bg-[#EDF4FA]/40 text-center py-10 space-y-3">
+        <Card className="border-dashed border-white/60 bg-white/88 text-center py-10 space-y-3">
           <p className="text-base font-semibold text-[#102D49]">
             No collection points added yet
           </p>

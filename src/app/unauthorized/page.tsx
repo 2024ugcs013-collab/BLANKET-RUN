@@ -13,8 +13,17 @@ export default function UnauthorizedPage() {
   const home = role ? getRoleHomeRoute(role) : "/login";
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center bg-[#F8FBFF] px-4 py-12">
-      <Snowfall intensity="minimal" scope="fixed" tone="light" />
+    <div className="relative min-h-screen flex items-center justify-center bg-[#0B1F35] px-4 py-12 overflow-x-clip">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 bg-cover bg-center bg-no-repeat"
+        style={{ backgroundImage: "url('/images/winter-forest-hero.jpg')" }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 bg-gradient-to-b from-[#0B1F35]/68 via-[#0B1F35]/58 to-[#0B1F35]/84"
+      />
+      <Snowfall intensity="minimal" scope="fixed" tone="dark" className="z-10" />
       <Card elevated className="relative z-20 max-w-md w-full text-center space-y-4">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#F1C5C5] bg-[#FDF3F3] text-[#991B1B] font-semibold text-lg">
           !

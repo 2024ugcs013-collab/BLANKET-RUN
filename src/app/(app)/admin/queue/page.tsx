@@ -114,14 +114,14 @@ function AdminQueueContent() {
         <div>
           <Link
             href={`/admin?cp=${encodeURIComponent(cpId)}`}
-            className="text-xs font-medium text-[#52677C] hover:text-[#102D49] hover:underline"
+            className="text-xs font-medium text-[#DCEAF5] hover:text-white hover:underline"
           >
             ← Back to Hub Overview
           </Link>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-[#102D49]">
+          <h1 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(5,16,28,0.4)]">
             Collection Point Queue (CPQ)
           </h1>
-          <p className="mt-1 text-sm text-[#52677C]">
+          <p className="mt-1 text-sm text-[#DCEAF5]/85">
             Check in incoming donor pickups and hand over reserved shelter
             claims.
           </p>
@@ -156,7 +156,7 @@ function AdminQueueContent() {
       )}
 
       {hubsLoaded && hubOptions.length === 0 ? (
-        <Card className="border-dashed border-[#A9BDCF] bg-[#EDF4FA]/40 text-center py-10 space-y-3">
+        <Card className="border-dashed border-white/60 bg-white/88 text-center py-10 space-y-3">
           <p className="text-base font-semibold text-[#102D49]">
             No collection points added yet
           </p>
@@ -176,12 +176,12 @@ function AdminQueueContent() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Incoming CONFIRMED pickups */}
           <section className="space-y-3">
-            <h2 className="text-base font-semibold text-[#102D49]">
+            <h2 className="text-base font-semibold text-white">
               Incoming Drop-Offs ({pickups.length})
             </h2>
 
             {pickups.length === 0 ? (
-              <Card className="text-center py-8 text-sm text-[#52677C] border-dashed border-[#A9BDCF] bg-[#EDF4FA]/35">
+              <Card className="text-center py-8 text-sm text-[#52677C] border-dashed border-white/60 bg-white/88">
                 No confirmed pickups awaiting hub check-in.
               </Card>
             ) : (
@@ -222,12 +222,12 @@ function AdminQueueContent() {
 
           {/* Outgoing CLAIMED handovers */}
           <section className="space-y-3">
-            <h2 className="text-base font-semibold text-[#102D49]">
+            <h2 className="text-base font-semibold text-white">
               Reserved Claims for Dispatch ({claims.length})
             </h2>
 
             {claims.length === 0 ? (
-              <Card className="text-center py-8 text-sm text-[#52677C] border-dashed border-[#A9BDCF] bg-[#EDF4FA]/35">
+              <Card className="text-center py-8 text-sm text-[#52677C] border-dashed border-white/60 bg-white/88">
                 No reserved shelter claims waiting at this hub.
               </Card>
             ) : (
