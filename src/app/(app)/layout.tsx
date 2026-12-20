@@ -196,7 +196,7 @@ export default function AppShellLayout({
       <main
         className={
           isAdminOverview
-            ? "page-surface w-full flex-1 p-0"
+            ? "page-surface mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8"
             : "page-surface page-surface-glass mx-auto my-5 w-full max-w-6xl flex-1 rounded-3xl border border-white/20 bg-slate-900/50 px-4 py-5 shadow-xl backdrop-blur-2xl sm:my-7 sm:px-6 sm:py-7"
         }
       >

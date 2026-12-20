@@ -159,16 +159,6 @@ button {
   background-color: rgba(11, 30, 51, 0.82);
 }
 
-.page-surface-glass :is(
-    [class~="text-[#0F2C2E]"],
-    [class~="text-[#0F172A]"],
-    [class~="text-[#1E293B]"],
-    [class~="text-[#334155]"],
-    [class~="text-[#475569]"],
-    [class~="text-[#5B6472]"],
-    [class~="text-[#64748B]"],
-    [class~="text-[#0F3D3E]"]
-  ):not(.status-badge),
 .glass-card :is(
     [class~="text-[#0F2C2E]"],
     [class~="text-[#0F172A]"],
@@ -195,12 +185,6 @@ button {
   color: #fdba74;
 }
 
-.page-surface-glass :is(
-    [class*="bg-white"],
-    [class*="bg-[#FAF7F2]"],
-    [class*="bg-[#F5EFE6]"],
-    [class*="bg-[#EFE8DC]"]
-  ):not(.glass-card):not(.map-canvas),
 .glass-card :is(
     [class*="bg-white"],
     [class*="bg-[#FAF7F2]"],
@@ -211,15 +195,6 @@ button {
   backdrop-filter: blur(18px);
 }
 
-.page-surface-glass [class*="bg-[#F0F7F6]"][class*="border-[#0F3D3E]"] {
-  border-color: rgba(94, 234, 212, 0.5);
-  background-color: rgba(15, 61, 62, 0.45);
-}
-
-.page-surface-glass [class*="border-[#E6DED3]"]:not(input):not(select):not(textarea),
-.page-surface-glass [class*="border-[#D6CCC0]"]:not(input):not(select):not(textarea),
-.page-surface-glass [class*="border-[#D6CFC4]"]:not(input):not(select):not(textarea),
-.page-surface-glass [class*="border-[#F0EAE0]"]:not(input):not(select):not(textarea),
 .glass-card [class*="border-[#E6DED3]"]:not(input):not(select):not(textarea),
 .glass-card [class*="border-[#D6CCC0]"]:not(input):not(select):not(textarea),
 .glass-card [class*="border-[#D6CFC4]"]:not(input):not(select):not(textarea),

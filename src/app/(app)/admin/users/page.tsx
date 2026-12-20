@@ -154,11 +154,6 @@ function AdminUsersContent() {
           <h1 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(5,16,28,0.4)]">
             Volunteers &amp; Night Shelters
           </h1>
-          <p className="mt-1 text-sm text-[#DCEAF5]/85">
-            Register Volunteer Runner and Night Shelter Home accounts. Only
-            Donors self-register publicly; Admin, Volunteer, and Shelter accounts
-            are sign-in only.
-          </p>
         </div>
 
         <Link href="/admin">
@@ -169,7 +164,6 @@ function AdminUsersContent() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
-        {/* Registration Form */}
         <Card elevated className="lg:col-span-5">
           <CardHeader>
             <div>
@@ -276,15 +270,6 @@ function AdminUsersContent() {
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
-                  checked={requirePasswordChange}
-                  onChange={(e) => setRequirePasswordChange(e.target.checked)}
-                  className="h-4 w-4 rounded border-[#A9BDCF] accent-[#102D49]"
-                />
-                <span>Require password change on first sign-in</span>
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
                   checked={sendInviteEmail}
                   onChange={(e) => setSendInviteEmail(e.target.checked)}
                   className="h-4 w-4 rounded border-[#A9BDCF] accent-[#102D49]"
@@ -304,14 +289,10 @@ function AdminUsersContent() {
           <CardHeader className="flex-wrap gap-3">
             <div>
               <CardTitle>Registered Accounts</CardTitle>
-              <CardDescription>
-                Active Volunteers and Night Shelters provisioned in Cognito &amp;
-                DynamoDB.
-              </CardDescription>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              {(["All", "Volunteer", "Shelter"] as RoleFilter[]).map((tab) => (
+              {(["Volunteer", "Shelter"] as RoleFilter[]).map((tab) => (
                 <Button
                   key={tab}
                   size="sm"
@@ -321,14 +302,6 @@ function AdminUsersContent() {
                   {tab === "All" ? "All" : `${tab}s`}
                 </Button>
               ))}
-              <Button
-                size="sm"
-                variant="outline"
-                loading={listLoading}
-                onClick={() => void loadUsers()}
-              >
-                Refresh
-              </Button>
             </div>
           </CardHeader>
 

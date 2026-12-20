@@ -117,10 +117,6 @@ function VolunteerDiscoverContent() {
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(5,16,28,0.4)]">
             Discover Nearby Runs
           </h1>
-          <p className="mt-1 text-sm text-[#DCEAF5]/85">
-            View night shelters in purple and collection hubs in red. Hover any
-            pin for its name and click to open its profile.
-          </p>
         </div>
 
         <div className="flex items-center gap-2">

@@ -174,7 +174,7 @@ function AdminLogsContent() {
             </Button>
           </div>
 
-          <div className="flex gap-1.5 rounded-xl border border-[#D6CCC0] bg-[#FAF7F2] p-1">
+          <div className="flex gap-1.5 rounded-xl border border-[#D8E3EC] bg-[#EDF4FA] p-1">
             {(
               [
                 { value: "ALL", label: `All (${logs.length})` },
@@ -190,10 +190,10 @@ function AdminLogsContent() {
                 type="button"
                 onClick={() => setTypeFilter(opt.value)}
                 className={[
-                  "rounded-lg px-2.5 py-1 text-xs font-bold cursor-pointer",
+                  "rounded-lg px-2.5 py-1 text-xs font-semibold cursor-pointer transition-colors",
                   typeFilter === opt.value
-                    ? "bg-[#0F3D3E] text-white"
-                    : "text-[#475569] hover:bg-white",
+                    ? "bg-[#102D49] text-white"
+                    : "text-[#52677C] hover:bg-white hover:text-[#102D49]",
                 ].join(" ")}
               >
                 {opt.label}

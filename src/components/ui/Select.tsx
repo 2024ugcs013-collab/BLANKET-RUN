@@ -57,6 +57,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
                   key={opt.value}
                   value={opt.value}
                   disabled={opt.disabled}
+                  className="bg-white text-[#102D49]"
                 >
                   {opt.label}
                 </option>
