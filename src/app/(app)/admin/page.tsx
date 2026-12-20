@@ -41,7 +41,7 @@ function AdminOverviewContent() {
         );
         const options = cps.map((cp) => ({
           value: cp.collectionPointId,
-          label: `${cp.name} (${cp.collectionPointId})`,
+          label: cp.name,
         }));
         setHubOptions(options);
         setCpId((prev) =>
@@ -96,20 +96,24 @@ function AdminOverviewContent() {
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/15 bg-slate-950/30 p-2 backdrop-blur-xl">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-white/15 bg-slate-950/30 p-1.5 backdrop-blur-xl">
           {hubOptions.length > 0 && (
-            <div className="w-64">
+            <div className="w-auto min-w-[140px] max-w-[220px]">
               <Select
                 aria-label="Collection Point"
                 value={cpId}
                 onChange={(e) => setCpId(e.target.value)}
                 options={hubOptions}
-                className="!border-white/15 !bg-white/10 !text-white"
+                className="!min-h-[30px] !rounded-lg !border-white/15 !bg-white/10 !py-1 !pl-2.5 !pr-7 !text-xs !text-white"
               />
             </div>
           )}
           <Link href="/admin/hubs">
-            <Button variant="primary" size="sm">
+            <Button
+              variant="primary"
+              size="sm"
+              className="!min-h-[30px] !rounded-lg !px-2.5 !py-1 !text-xs"
+            >
               + Add Hub
             </Button>
           </Link>
@@ -118,7 +122,7 @@ function AdminOverviewContent() {
               variant="outline"
               size="sm"
               loading={stockRefreshing}
-              className="!border-white/20 !bg-white/10 !text-white hover:!bg-white/20"
+              className="!min-h-[30px] !rounded-lg !border-white/20 !bg-white/10 !px-2.5 !py-1 !text-xs !text-white hover:!bg-white/20"
               onClick={() => {
                 void refreshStock();
                 void refreshQueue();

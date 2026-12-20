@@ -161,7 +161,12 @@ function AdminStockContent() {
         <Card>
           <CardHeader>
             <div>
-              <CardTitle>Hub Inventory Table ({cpId})</CardTitle>
+              <CardTitle>
+                Hub Inventory Table
+                {hubOptions.find((o) => o.value === cpId)?.label
+                  ? ` — ${hubOptions.find((o) => o.value === cpId)?.label}`
+                  : ""}
+              </CardTitle>
               <CardDescription>
                 Use Adjust Stock for manual walk-in donations or damaged write-offs.
               </CardDescription>
