@@ -31,6 +31,7 @@ function VolunteerClaimDetailContent() {
 
   const otpMetaStorageKey = `sheltersync_otp_meta_DELIVERY_${claimId}`;
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [departedChecked, setDepartedChecked] = useState(false);
   const [markingPickedUp, setMarkingPickedUp] = useState(false);
   const [sendingOtp, setSendingOtp] = useState(false);
   const [otpValue, setOtpValue] = useState("");
@@ -95,13 +96,20 @@ function VolunteerClaimDetailContent() {
 
   const handleMarkPickedUp = async () => {
     if (!claim) return;
+    if (!departedChecked) {
+      setActionError(
+        "Please tick the box confirming you have departed from the collection point first."
+      );
+      return;
+    }
     setMarkingPickedUp(true);
     setActionError(null);
     setActionNotice(null);
     try {
       await apiClient.markPickedUp({ claimId: claim.claimId });
+      setDepartedChecked(false);
       setActionNotice(
-        "Marked as picked up from hub! Deliver to the shelter and send the delivery OTP."
+        "Marked as departed from the collection point! The shelter is now restricted to decrease-only changes (cannot increase needs mid-delivery). Deliver to the shelter and send the delivery OTP."
       );
       await refresh();
     } catch (err) {
@@ -407,22 +415,75 @@ function VolunteerClaimDetailContent() {
         </dl>
 
         {claim.status === "CLAIMED" && (
-          <div className="mt-5 pt-4 border-t border-[#EDF4FA] flex flex-wrap gap-2">
-            <Button
-              variant="primary"
-              loading={markingPickedUp}
-              onClick={() => void handleMarkPickedUp()}
-            >
-              Mark Picked Up from Hub
-            </Button>
-            {canCancel && (
+          <div className="mt-5 pt-4 border-t border-[#EDF4FA] space-y-3">
+            <label className="flex items-start gap-3 rounded-xl border border-[#C6DAEB] bg-[#F8FBFF] p-3.5 cursor-pointer hover:bg-[#EDF4FA] transition-colors">
+              <input
+                type="checkbox"
+                checked={departedChecked}
+                onChange={(e) => {
+                  setDepartedChecked(e.target.checked);
+                  setActionError(null);
+                }}
+                className="mt-0.5 h-4 w-4 rounded border-[#94A3B8] text-[#102D49] focus:ring-[#102D49] accent-[#102D49] cursor-pointer shrink-0"
+              />
+              <span className="text-xs sm:text-sm leading-snug">
+                <span className="block font-semibold text-[#102D49]">
+                  I have departed from {claim.snapshot.collectionPointName} with
+                  these items
+                </span>
+                <span className="mt-0.5 block text-xs text-[#52677C]">
+                  Ticking this marks your departure and restricts the shelter
+                  from increasing their requested needs mid-delivery (decrease
+                  only).
+                </span>
+              </span>
+            </label>
+
+            <div className="flex flex-wrap gap-2">
               <Button
-                variant="outline"
-                onClick={() => setCancelModalOpen(true)}
+                variant="primary"
+                loading={markingPickedUp}
+                disabled={!departedChecked}
+                onClick={() => void handleMarkPickedUp()}
               >
-                Cancel Claim
+                Confirm Departure & Mark Picked Up
               </Button>
-            )}
+              {canCancel && (
+                <Button
+                  variant="outline"
+                  onClick={() => setCancelModalOpen(true)}
+                >
+                  Cancel Claim
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {claim.status === "PICKED_UP" && (
+          <div className="mt-5 pt-4 border-t border-[#EDF4FA]">
+            <div className="flex items-start gap-3 rounded-xl border border-[#F59E0B]/40 bg-[#FFFBEB] p-3.5">
+              <input
+                type="checkbox"
+                checked
+                disabled
+                readOnly
+                aria-label="Departed from collection point"
+                className="mt-0.5 h-4 w-4 rounded accent-[#B45309] shrink-0"
+              />
+              <div className="text-xs sm:text-sm leading-snug">
+                <p className="font-semibold text-[#92400E]">
+                  Departed from {claim.snapshot.collectionPointName}
+                  {claim.pickedUpAt
+                    ? ` · ${formatIstDateTime(claim.pickedUpAt)}`
+                    : ""}
+                </p>
+                <p className="mt-0.5 text-xs text-[#92400E]/90">
+                  Mid-delivery restriction active: the shelter can only decrease
+                  requested quantities and cannot increase needs.
+                </p>
+              </div>
+            </div>
           </div>
         )}
       </Card>
