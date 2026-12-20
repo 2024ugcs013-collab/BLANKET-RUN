@@ -108,7 +108,7 @@ test("mockApi.updateShelterRequest allows increase/decrease before pickup and on
     (err: any) => err?.code === "CANNOT_INCREASE_AFTER_PICKUP"
   );
 
-  // After PICKED_UP: decreasing quantities is allowed; conflicting un-picked-up claim2 is released
+  // After PICKED_UP: decreasing quantities is allowed; conflicting un-picked-up claim2 is trimmed to the new target
   const decreasedAfterPickup = (await mockApi.updateShelterRequest({
     requestId: req.requestId,
     requestedItems: { BLANKET: 7, JACKET: 2 },
@@ -118,9 +118,10 @@ test("mockApi.updateShelterRequest allows increase/decrease before pickup and on
   assert.equal(decreasedAfterPickup.lines.JACKET.requested, 2);
 
   const claim1StillInTransit = await mockApi.getClaimById({ claimId: claim1.claimId });
-  const claim2Released = await mockApi.getClaimById({ claimId: claim2.claimId });
+  const claim2Trimmed = await mockApi.getClaimById({ claimId: claim2.claimId });
   assert.equal(claim1StillInTransit?.status, "PICKED_UP");
-  assert.equal(claim2Released?.status, "CANCELLED");
+  assert.equal(claim2Trimmed?.status, "CLAIMED");
+  assert.equal(claim2Trimmed?.items.JACKET, 2);
 
   // After decreasing from 10 -> 7 while PICKED_UP, re-increasing back to 8 must fail
   await assert.rejects(
@@ -133,13 +134,13 @@ test("mockApi.updateShelterRequest allows increase/decrease before pickup and on
     (err: any) => err?.code === "CANNOT_INCREASE_AFTER_PICKUP"
   );
 
-  // After PICKED_UP: decreasing below PICKED_UP units sets REDUCED_OVERCLAIMED
-  const overclaimed = (await mockApi.updateShelterRequest({
+  // After PICKED_UP: decreasing below PICKED_UP units trims the in-transit claim to match target
+  const trimmedInTransit = (await mockApi.updateShelterRequest({
     requestId: req.requestId,
     requestedItems: { BLANKET: 2 },
     cancel: false,
   })) as UpdateResult;
-  assert.equal(overclaimed.lines.BLANKET.requested, 2);
-  assert.equal(overclaimed.lines.BLANKET.claimed, 4);
-  assert.equal(overclaimed.lines.BLANKET.remaining, 0);
+  assert.equal(trimmedInTransit.lines.BLANKET.requested, 2);
+  assert.equal(trimmedInTransit.lines.BLANKET.claimed, 2);
+  assert.equal(trimmedInTransit.lines.BLANKET.remaining, 0);
 });

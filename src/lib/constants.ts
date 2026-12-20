@@ -259,8 +259,6 @@ export const DOMAIN_ERROR_MESSAGES: Record<DomainErrorCode, string> = {
     "This reservation could not be found or has already been released.",
   INCONSISTENT_REQUEST:
     "Requested item counts are inconsistent with active claims or deliveries.",
-  CANNOT_INCREASE_AFTER_PICKUP:
-    "A volunteer has already departed from the collection point with items for this request. You can only decrease quantities now — increasing or adding items is no longer allowed.",
   NOT_EXPIRED:
     "This reservation window has not expired yet.",
   FORBIDDEN:

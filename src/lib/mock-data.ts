@@ -1925,35 +1925,15 @@ export const mockApi = {
         return rank(a.status) - rank(b.status);
       });
 
-    const hasPickedUp = activeClaims.some((c) => c.status === "PICKED_UP");
+    const hasPickedUp =
+      req.status === "REDUCED_OVERCLAIMED" ||
+      activeClaims.some((c) => c.status === "PICKED_UP");
     const allKeys = Array.from(
       new Set([
         ...ITEM_TYPES,
         ...Object.keys(req.lines),
         ...Object.keys(targets),
       ])
-    if (!cancel) {
-      const hasPickedUp =
-        req.status === "REDUCED_OVERCLAIMED" ||
-        Object.values(db.claims).some(
-          (c) => c.requestId === req.requestId && c.status === "PICKED_UP"
-        );
-      if (hasPickedUp) {
-        const allKeys = new Set([
-          ...ITEM_TYPES,
-          ...Object.keys(req.lines),
-          ...Object.keys(targets),
-        ]);
-        for (const k of allKeys) {
-          if ((targets[k] ?? 0) > (req.lines[k]?.requested ?? 0)) {
-            throw new DomainClientError("CANNOT_INCREASE_AFTER_PICKUP");
-          }
-        }
-      }
-    }
-
-    const claimedForReq = Object.values(db.claims).filter(
-      (c) => c.requestId === req.requestId && c.status === "CLAIMED"
     );
 
     if (!cancel && hasPickedUp) {
@@ -2017,10 +1997,6 @@ export const mockApi = {
 
       const vol = db.volunteers[c.volunteerId];
       if (vol) {
-        vol.remainingCapacity = Math.min(
-          vol.vehicleCapacityUnits,
-          vol.remainingCapacity + returnedTotal
-        );
         if (claimCancelled) {
           vol.activeClaims = Math.max(0, vol.activeClaims - 1);
         }

@@ -46,7 +46,9 @@ function ShelterRequestDetailContent() {
 
   const req = data?.request;
   const claims = data?.claims ?? [];
-  const hasPickedUpClaim = claims.some((c) => c.status === "PICKED_UP");
+  const hasPickedUpClaim =
+    req?.status === "REDUCED_OVERCLAIMED" ||
+    claims.some((c) => c.status === "PICKED_UP");
   const maxByItemWhileInTransit = hasPickedUpClaim
     ? (Object.fromEntries(
         Object.entries(req?.lines ?? {}).map(([k, l]) => [k, l.requested])
@@ -65,7 +67,7 @@ function ShelterRequestDetailContent() {
   }, [req, initialized]);
 
   useEffect(() => {
-    if (!req || !hasPickedUp) return;
+    if (!req || !hasPickedUpClaim) return;
     setEditItems((prev) => {
       let changed = false;
       const next: Record<string, number> = {};
@@ -77,7 +79,7 @@ function ShelterRequestDetailContent() {
       }
       return changed ? next : prev;
     });
-  }, [req, hasPickedUp]);
+  }, [req, hasPickedUpClaim]);
 
   const updateMutation = useIdempotentMutation(apiClient.updateShelterRequest);
 
@@ -102,18 +104,6 @@ function ShelterRequestDetailContent() {
           );
           return;
         }
-      }
-    }
-
-    if (hasPickedUp) {
-      const hasIncrease = Object.entries(editItems).some(
-        ([k, qty]) => qty > (req.lines[k]?.requested ?? 0)
-      );
-      if (hasIncrease) {
-        setFormError(
-          "A volunteer has already departed from the collection point with your order. You can only decrease quantities now — increasing or adding items is disabled."
-        );
-        return;
       }
     }
 
@@ -260,7 +250,7 @@ function ShelterRequestDetailContent() {
           <CardHeader>
             <div>
               <CardTitle>
-                {hasPickedUp
+                {hasPickedUpClaim
                   ? "Adjust Quantities Mid-Route (Decrease Only)"
                   : "Adjust Quantities Mid-Route"}
               </CardTitle>
@@ -310,7 +300,7 @@ function ShelterRequestDetailContent() {
                 variant="primary"
                 loading={updateMutation.loading}
               >
-                {hasPickedUp
+                {hasPickedUpClaim
                   ? "Save Decreased Quantities"
                   : "Save Updated Quantities"}
               </Button>
