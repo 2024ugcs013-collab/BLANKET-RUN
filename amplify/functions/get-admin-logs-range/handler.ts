@@ -36,5 +36,11 @@ export const handler = async (ev: AppSyncEvent<{ startDate: string; endDate: str
     )
   );
 
-  return pages.flatMap((p) => p.Items || []).sort((a, b) => b.deliveredAt.localeCompare(a.deliveredAt));
+  return pages
+    .flatMap((p) => p.Items || [])
+    .sort((a, b) =>
+      String(b.verifiedAt || b.deliveredAt || "").localeCompare(
+        String(a.verifiedAt || a.deliveredAt || "")
+      )
+    );
 };

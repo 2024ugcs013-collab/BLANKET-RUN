@@ -51,7 +51,9 @@ import type {
   UpdateVolunteerLocationInput,
   UpsertProfileInput,
   VerifyDeliveryOtpInput,
+  VerifyDeliveryOtpResult,
   VerifyPickupOtpInput,
+  VerifyPickupOtpResult,
   Volunteer,
   VolunteerTasksData,
 } from "@/types/api";
@@ -310,9 +312,9 @@ export const apiClient = {
     return callOperation<SendOtpResult>("mutations", "sendOtp", { ...input });
   },
 
-  verifyPickupOtp(input: VerifyPickupOtpInput) {
+  verifyPickupOtp(input: VerifyPickupOtpInput): Promise<VerifyPickupOtpResult> {
     if (USE_MOCKS) return mockApi.verifyPickupOtp(input);
-    return callOperation("mutations", "verifyPickupOtp", { ...input });
+    return callOperation<VerifyPickupOtpResult>("mutations", "verifyPickupOtp", { ...input });
   },
 
   confirmDropOff(input: ConfirmDropOffInput) {
@@ -330,9 +332,9 @@ export const apiClient = {
     return callOperation("mutations", "markPickedUp", { ...input });
   },
 
-  verifyDeliveryOtp(input: VerifyDeliveryOtpInput) {
+  verifyDeliveryOtp(input: VerifyDeliveryOtpInput): Promise<VerifyDeliveryOtpResult> {
     if (USE_MOCKS) return mockApi.verifyDeliveryOtp(input);
-    return callOperation("mutations", "verifyDeliveryOtp", { ...input });
+    return callOperation<VerifyDeliveryOtpResult>("mutations", "verifyDeliveryOtp", { ...input });
   },
 
   cancelClaim(input: CancelClaimInput) {

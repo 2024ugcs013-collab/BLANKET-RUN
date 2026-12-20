@@ -116,7 +116,15 @@ function DonorPickupDetailContent() {
         <Link href="/donor" className="text-xs font-bold text-[#0F3D3E]">
           ← Back to My Pickups
         </Link>
-        <Alert tone="error">{error || "Pickup request not found."}</Alert>
+        {error ? (
+          <Alert tone="error">{error}</Alert>
+        ) : (
+          <Alert tone="info" title="Pickup Not Active">
+            This pickup request is no longer active. If your volunteer just
+            verified the OTP, it has been logged for the admin and removed from
+            the active queue.
+          </Alert>
+        )}
       </div>
     );
   }

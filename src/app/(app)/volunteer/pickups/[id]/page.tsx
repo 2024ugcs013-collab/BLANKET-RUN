@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Modal } from "@/components/ui/Modal";
 import { CardSkeleton } from "@/components/ui/Skeleton";
-import type { PickupRequest } from "@/types/api";
+import type { PickupRequest, VerifyPickupOtpResult } from "@/types/api";
 
 function VolunteerPickupDetailContent() {
   const params = useParams<{ id: string }>();
@@ -43,6 +43,7 @@ function VolunteerPickupDetailContent() {
   const [releaseModalOpen, setReleaseModalOpen] = useState(false);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [verifiedResult, setVerifiedResult] = useState<VerifyPickupOtpResult | null>(null);
 
   useEffect(() => {
     try {
@@ -80,7 +81,7 @@ function VolunteerPickupDetailContent() {
   } = useRealtimeChannel<PickupRequest | null>(
     pickupId ? (`pickup:${pickupId}` as const) : null,
     fetcher,
-    { enabled: Boolean(pickupId) }
+    { enabled: Boolean(pickupId) && !verifiedResult }
   );
 
   useEffect(() => {
@@ -169,10 +170,10 @@ function VolunteerPickupDetailContent() {
       } catch {
         // ignore
       }
+      setVerifiedResult(res);
       setActionNotice(
-        "Pickup confirmed! Items are credited to the hub. Deliver them to the hub for drop-off check-in."
+        "Pickup OTP verified! All details have been logged for the Admin and this pickup request has been removed from the active queue."
       );
-      await refresh();
     } else if (verifyOtpMutation.domainError?.code === "OTP_MISMATCH") {
       setAttemptsRemaining((a) => {
         const next = Math.max(0, a - 1);
@@ -210,6 +211,100 @@ function VolunteerPickupDetailContent() {
       setReleasing(false);
     }
   };
+
+  if (verifiedResult) {
+    const log = verifiedResult.adminLog;
+    return (
+      <div className="max-w-2xl mx-auto space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <Link
+              href="/volunteer"
+              className="text-xs font-bold text-[#0F3D3E] hover:underline"
+            >
+              ← Back to Volunteer Tasks
+            </Link>
+            <h1 className="mt-1 text-xl sm:text-2xl font-extrabold text-[#0F2C2E]">
+              Pickup #{verifiedResult.pickupId}
+            </h1>
+          </div>
+          <span className="rounded-full bg-[#DCFCE7] px-3 py-1 text-xs font-extrabold text-[#166534]">
+            VERIFIED & LOGGED
+          </span>
+        </div>
+
+        <Alert tone="success" title="Handover Verified & Request Completed">
+          The donor OTP was verified. Hub stock has been updated, all pickup details
+          have been recorded in the Admin Activity Logger, and this active pickup
+          request has been deleted from the queue.
+        </Alert>
+
+        <Card>
+          <CardHeader>
+            <div>
+              <CardTitle>Logged Handover Summary</CardTitle>
+              <CardDescription>
+                {log?.verifiedAt
+                  ? `Verified at ${formatIstDateTime(log.verifiedAt)}`
+                  : "Saved in Admin Logs"}
+              </CardDescription>
+            </div>
+          </CardHeader>
+
+          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm">
+            <div>
+              <dt className="text-xs font-semibold text-[#64748B]">Pickup ID</dt>
+              <dd className="mt-0.5 font-bold text-[#0F2C2E]">
+                {verifiedResult.pickupId}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold text-[#64748B]">Verified Items</dt>
+              <dd className="mt-0.5 font-bold text-[#0F2C2E]">
+                {formatItemsSummary(log?.items || verifiedResult.items || {})}
+              </dd>
+            </div>
+            {log?.pickupAddress && (
+              <div>
+                <dt className="text-xs font-semibold text-[#64748B]">Pickup Address</dt>
+                <dd className="mt-0.5 text-[#1E293B]">{log.pickupAddress}</dd>
+              </div>
+            )}
+            {log?.collectionPointId && (
+              <div>
+                <dt className="text-xs font-semibold text-[#64748B]">Collection Hub</dt>
+                <dd className="mt-0.5 font-semibold text-[#0F2C2E]">
+                  {log.collectionPointId}
+                </dd>
+              </div>
+            )}
+            {log?.donorId && (
+              <div>
+                <dt className="text-xs font-semibold text-[#64748B]">Donor ID</dt>
+                <dd className="mt-0.5 text-[#1E293B]">{log.donorId}</dd>
+              </div>
+            )}
+            {typeof log?.totalUnits === "number" && (
+              <div>
+                <dt className="text-xs font-semibold text-[#64748B]">Total Units</dt>
+                <dd className="mt-0.5 font-extrabold text-[#15803D] tabular-nums">
+                  {log.totalUnits}
+                </dd>
+              </div>
+            )}
+          </dl>
+
+          <div className="mt-5 pt-4 border-t border-[#F0EAE0]">
+            <Link href="/volunteer">
+              <Button variant="primary" fullWidth>
+                Back to My Tasks
+              </Button>
+            </Link>
+          </div>
+        </Card>
+      </div>
+    );
+  }
 
   if (loading) {
     return (
@@ -326,69 +421,71 @@ function VolunteerPickupDetailContent() {
         <Card className="space-y-5">
           <CardHeader>
             <div>
-              <CardTitle>Verify Collected Items & Handover OTP</CardTitle>
+              <CardTitle>Enter Handover OTP to Verify & Complete</CardTitle>
               <CardDescription>
-                Count the actual items handed over by the donor, then send the
-                OTP. Changing item counts invalidates any previous OTP.
+                Ask the donor for the 6-digit Pickup Verification OTP shown on
+                their screen. Upon verification, all details are saved to Admin
+                Logs and this active request is removed. If the item count
+                changes, send a fresh OTP first.
               </CardDescription>
             </div>
           </CardHeader>
 
-          <ItemLineEditor
-            value={verifiedItems}
-            onChange={(next) => {
-              setVerifiedItems(next);
-              verifyOtpMutation.resetKey();
-            }}
-            helperLabel="Actual Collected Item Counts"
-          />
+          <div className="space-y-3">
+            <OtpInput
+              value={otpValue}
+              onChange={setOtpValue}
+              expiresAtMs={otpExpiresAt}
+              resendCount={resendCount}
+              attemptsRemaining={attemptsRemaining}
+              onResend={handleSendOtp}
+              resendLoading={sendingOtp}
+              error={verifyOtpMutation.error}
+            />
 
-          <div className="flex flex-wrap gap-2">
             <Button
               type="button"
-              variant="secondary"
-              loading={sendingOtp}
-              disabled={resendCount >= OTP_CONFIG.maxResends}
-              onClick={() => void handleSendOtp()}
+              variant="primary"
+              fullWidth
+              loading={verifyOtpMutation.loading}
+              disabled={otpValue.trim().length !== OTP_CONFIG.length}
+              onClick={() => void handleVerifyOtp()}
             >
-              {pickup.status === "AWAITING_OTP"
-                ? "Re-send Pickup OTP to Donor"
-                : "Send Pickup OTP to Donor"}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setReleaseModalOpen(true)}
-            >
-              Release Pickup
+              Verify OTP, Log & Complete Pickup
             </Button>
           </div>
 
-          {pickup.status === "AWAITING_OTP" && (
-            <div className="space-y-3 pt-2 border-t border-[#F0EAE0]">
-              <OtpInput
-                value={otpValue}
-                onChange={setOtpValue}
-                expiresAtMs={otpExpiresAt}
-                resendCount={resendCount}
-                attemptsRemaining={attemptsRemaining}
-                onResend={handleSendOtp}
-                resendLoading={sendingOtp}
-                error={verifyOtpMutation.error}
-              />
+          <div className="space-y-3 pt-4 border-t border-[#F0EAE0]">
+            <ItemLineEditor
+              value={verifiedItems}
+              onChange={(next) => {
+                setVerifiedItems(next);
+                verifyOtpMutation.resetKey();
+              }}
+              helperLabel="Adjust Collected Item Counts (optional — re-send OTP if changed)"
+            />
 
+            <div className="flex flex-wrap gap-2">
               <Button
                 type="button"
-                variant="primary"
-                fullWidth
-                loading={verifyOtpMutation.loading}
-                disabled={otpValue.trim().length !== OTP_CONFIG.length}
-                onClick={() => void handleVerifyOtp()}
+                variant="secondary"
+                loading={sendingOtp}
+                disabled={resendCount >= OTP_CONFIG.maxResends}
+                onClick={() => void handleSendOtp()}
               >
-                Verify OTP & Confirm Pickup
+                {pickup.status === "AWAITING_OTP"
+                  ? "Re-send Pickup OTP to Donor"
+                  : "Refresh & Re-send OTP"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setReleaseModalOpen(true)}
+              >
+                Release Pickup
               </Button>
             </div>
-          )}
+          </div>
         </Card>
       )}
 
