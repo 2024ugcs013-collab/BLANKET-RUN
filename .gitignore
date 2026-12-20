@@ -1,5 +1,6 @@
 # Dependencies
 node_modules/
+.npm/
 .pnp
 .pnp.*
 
@@ -9,6 +10,7 @@ out/
 build/
 dist/
 next-env.d.ts
+AGENTS.md
 
 # Amplify Gen 2
 .amplify/

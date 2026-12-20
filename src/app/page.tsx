@@ -58,6 +58,15 @@ const ROLE_CARDS: Array<{
   },
 ];
 
+const RELIEF_TERMS = [
+  "Donor pickups",
+  "Local hub matching",
+  "Verified handovers",
+  "Volunteer runs",
+  "Shelter deliveries",
+  "Warm essentials",
+];
+
 export default function LandingPage() {
   const router = useRouter();
   const { user, role, switchMockRole } = useAuthRole();
@@ -68,19 +77,19 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF7F2]">
+    <div className="page-surface relative flex min-h-screen flex-col bg-transparent">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-[#E6DED3] bg-white/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#07192D]/65 text-white backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0F3D3E] text-sm font-black text-white">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-sm font-black text-white">
               SS
             </span>
             <div>
-              <span className="text-lg font-extrabold tracking-tight text-[#0F2C2E]">
+              <span className="text-lg font-extrabold tracking-tight text-white">
                 {APP_NAME}
               </span>
-              <span className="hidden sm:inline-block ml-2 rounded-full bg-[#FFF7ED] px-2 py-0.5 text-[11px] font-bold text-[#D9531E]">
+              <span className="ml-2 hidden rounded-full border border-white/15 bg-white/10 px-2 py-0.5 text-[11px] font-bold text-sky-100 sm:inline-block">
                 Delhi NCR Winter Drive
               </span>
             </div>
@@ -89,7 +98,11 @@ export default function LandingPage() {
           <div className="flex items-center gap-2">
             {user && role ? (
               <Link href={getRoleHomeRoute(role)}>
-                <Button size="sm" variant="secondary">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="!border-white/20 !bg-white/10 !text-white hover:!bg-white/20"
+                >
                   Open {role} Workspace
                 </Button>
               </Link>
@@ -112,21 +125,19 @@ export default function LandingPage() {
       </header>
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-[#0F3D3E] text-white">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:items-center">
-          <div className="lg:col-span-7 space-y-5">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1 text-xs font-semibold text-[#FDE68A]">
-              <span className="h-2 w-2 rounded-full bg-[#F97316]" />
+      <section className="relative overflow-hidden text-white">
+        <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-6xl gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-7 space-y-5" data-scroll-reveal>
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-semibold text-amber-100 backdrop-blur-xl">
+              <span className="motion-safe:animate-pulse h-2 w-2 rounded-full bg-[#F97316]" />
               Live Winter Relief Network · Delhi NCR
             </span>
-            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.12]">
+            <h1 className="hover-pop text-3xl font-extrabold leading-[1.12] tracking-tight sm:text-5xl">
               Every warm blanket tracked from doorstep to night shelter.
             </h1>
-            <p className="max-w-2xl text-sm sm:text-base text-[#D1E3E2] leading-relaxed">
-              {APP_NAME} connects generous Delhi donors, field volunteers,
-              collection hubs, and night shelters through real-time stock
-              reservations and verified 6-digit OTP handovers—zero waste, zero
-              double-claiming.
+            <p className="hover-pop max-w-2xl text-sm leading-relaxed text-slate-200 sm:text-base">
+              One live Delhi network for donors, volunteers, hubs, and shelters—
+              with verified pickups and deliveries.
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link href={user ? getRoleHomeRoute(role) : "/signup"}>
@@ -138,7 +149,7 @@ export default function LandingPage() {
                 <Button
                   size="lg"
                   variant="outline"
-                  className="border-white/30 bg-white/10 text-white hover:bg-white/20"
+                  className="!border-white/25 !bg-white/10 !text-white backdrop-blur-xl hover:!bg-white/20"
                 >
                   Admin / Volunteer / Shelter Sign In
                 </Button>
@@ -148,43 +159,38 @@ export default function LandingPage() {
 
           {/* Impact Snapshot Card */}
           <div className="lg:col-span-5">
-            <div className="rounded-2xl border border-white/15 bg-white/10 p-5 sm:p-6 backdrop-blur-sm space-y-4">
+            <div
+              className="space-y-4 rounded-2xl border border-white/20 bg-white/10 p-5 shadow-2xl backdrop-blur-2xl transition-all duration-300 hover:-translate-y-1 hover:bg-white/15 sm:p-6"
+              data-scroll-reveal
+            >
               <div className="flex items-center justify-between">
                 <p className="text-xs font-bold uppercase tracking-wider text-[#FDE68A]">
-                  Network Commitments
+                  At a glance
                 </p>
                 <span className="rounded-full bg-[#15803D] px-2.5 py-0.5 text-[11px] font-bold text-white">
                   100% Verified
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-xl bg-[#0A2E2F] p-3.5">
+                <div className="rounded-xl border border-white/10 bg-slate-950/35 p-3.5">
                   <p className="text-2xl font-extrabold text-white">4 Items</p>
-                  <p className="text-xs text-[#B6D0CE]">
-                    Blankets, Jackets, Sweaters, Socks
-                  </p>
+                  <p className="text-xs text-slate-300">Blankets to warm essentials</p>
                 </div>
-                <div className="rounded-xl bg-[#0A2E2F] p-3.5">
+                <div className="rounded-xl border border-white/10 bg-slate-950/35 p-3.5">
                   <p className="text-2xl font-extrabold text-[#FDBA74]">
                     OTP Lock
                   </p>
-                  <p className="text-xs text-[#B6D0CE]">
-                    Payload-bound pickup & delivery codes
-                  </p>
+                  <p className="text-xs text-slate-300">Verified handovers</p>
                 </div>
-                <div className="rounded-xl bg-[#0A2E2F] p-3.5">
+                <div className="rounded-xl border border-white/10 bg-slate-950/35 p-3.5">
                   <p className="text-2xl font-extrabold text-white">15 km</p>
-                  <p className="text-xs text-[#B6D0CE]">
-                    Geohash-indexed Delhi NCR matching
-                  </p>
+                  <p className="text-xs text-slate-300">Local hub matching</p>
                 </div>
-                <div className="rounded-xl bg-[#0A2E2F] p-3.5">
-                  <p className="text-2xl font-extrabold text-[#86EFAC]">
+                <div className="rounded-xl border border-white/10 bg-slate-950/35 p-3.5">
+                  <p className="text-2xl font-extrabold text-sky-200">
                     2h Hold
                   </p>
-                  <p className="text-xs text-[#B6D0CE]">
-                    Auto-released stock reservations
-                  </p>
+                  <p className="text-xs text-slate-300">Timed reservations</p>
                 </div>
               </div>
             </div>
@@ -192,17 +198,33 @@ export default function LandingPage() {
         </div>
       </section>
 
+      <section
+        className="relief-marquee border-y border-white/10 bg-slate-950/25 py-4 backdrop-blur-xl"
+        aria-label="ShelterSync relief network"
+      >
+        <p className="sr-only">{RELIEF_TERMS.join(" · ")}</p>
+        <div className="relief-marquee-viewport">
+          <div className="relief-marquee-track" aria-hidden="true">
+            {[0, 1].map((group) => (
+              <div className="relief-marquee-group" key={group}>
+                {RELIEF_TERMS.map((term) => (
+                  <span className="relief-marquee-item" key={term}>
+                    {term}
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Mock Mode Quick Explorer */}
       {USE_MOCKS && (
-        <section className="border-b border-[#E6DED3] bg-[#FFF7ED]">
+        <section className="border-y border-white/10 bg-slate-950/25 backdrop-blur-xl">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
             <div>
-              <p className="text-xs font-extrabold uppercase tracking-wider text-[#C2410C]">
-                Mock Mode Active (Delhi Demo Data)
-              </p>
-              <p className="text-xs text-[#7C2D12]">
-                Jump straight into any role workspace with pre-seeded Connaught
-                Place & Yamuna Pushta data:
+              <p className="text-xs font-extrabold uppercase tracking-wider text-amber-200">
+                Demo mode
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -214,7 +236,7 @@ export default function LandingPage() {
                     variant={role === r ? "secondary" : "outline"}
                     onClick={() => handleQuickDemo(r)}
                   >
-                    Enter as {r}
+                    {r}
                   </Button>
                 )
               )}
@@ -224,18 +246,14 @@ export default function LandingPage() {
       )}
 
       {/* Role Journeys */}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 sm:py-14 space-y-8">
-        <div className="max-w-2xl space-y-2">
+      <main className="page-surface-glass mx-auto my-8 w-full max-w-6xl flex-1 space-y-8 rounded-3xl border border-white/20 bg-slate-900/50 px-4 py-8 shadow-2xl backdrop-blur-2xl sm:px-6 sm:py-10">
+        <div className="max-w-2xl space-y-2" data-scroll-reveal>
           <p className="text-xs font-extrabold uppercase tracking-wider text-[#D9531E]">
             Community Roles
           </p>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0F2C2E]">
-            One coordinated journey from warmth donated to lives protected
+          <h2 className="hover-pop text-2xl font-extrabold text-[#0F2C2E] sm:text-3xl">
+            One network. Four roles.
           </h2>
-          <p className="text-sm text-[#5B6472]">
-            Designed for field donors and volunteer runners on mobile, and hub
-            admins and night shelter coordinators on desktop.
-          </p>
         </div>
 
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -245,7 +263,7 @@ export default function LandingPage() {
               <Card key={card.role} className="flex flex-col justify-between gap-4">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-lg font-extrabold text-[#0F2C2E]">
+                    <h3 className="hover-pop text-lg font-extrabold text-[#0F2C2E]">
                       {meta.label}
                     </h3>
                     <span
@@ -254,9 +272,8 @@ export default function LandingPage() {
                       {card.badge}
                     </span>
                   </div>
-                  <p className="text-sm text-[#5B6472]">{meta.description}</p>
                   <ul className="space-y-1.5 text-sm text-[#334155]">
-                    {card.highlights.map((item) => (
+                    {card.highlights.slice(0, 2).map((item) => (
                       <li key={item} className="flex items-start gap-2">
                         <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#D9531E]" />
                         <span>{item}</span>
@@ -294,8 +311,8 @@ export default function LandingPage() {
         </div>
       </main>
 
-      <footer className="border-t border-[#E6DED3] bg-white py-6 text-center text-xs text-[#64748B]">
-        {APP_NAME} · Delhi NCR Winter Relief Logistics · All timestamps displayed in IST
+      <footer className="border-t border-white/10 bg-[#07192D]/65 py-5 text-center text-xs text-slate-300 backdrop-blur-xl">
+        {APP_NAME} · Delhi NCR Winter Relief
       </footer>
     </div>
   );

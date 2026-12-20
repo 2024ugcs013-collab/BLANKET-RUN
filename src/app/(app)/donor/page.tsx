@@ -54,10 +54,6 @@ function DonorDashboardContent() {
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F2C2E]">
             {data?.donor?.name ? `Welcome, ${data.donor.name}` : "My Donation Pickups"}
           </h1>
-          <p className="text-sm text-[#5B6472]">
-            Schedule doorstep pickups and share handover OTPs with verified
-            volunteers.
-          </p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -108,10 +104,6 @@ function DonorDashboardContent() {
         <Card className="text-center py-10 space-y-3">
           <p className="text-base font-bold text-[#0F2C2E]">
             No pickup requests yet
-          </p>
-          <p className="text-sm text-[#5B6472] max-w-md mx-auto">
-            Ready to donate blankets, jackets, sweaters, or warm socks? Create
-            a pickup request and a nearby volunteer will collect it.
           </p>
           <Link href="/donor/new" className="inline-block pt-1">
             <Button variant="primary">Schedule Your First Pickup</Button>
