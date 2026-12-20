@@ -34,7 +34,7 @@ const ROLE_NAV: Record<UserRole, NavItem[]> = {
     { href: "/admin/hubs", label: "Hubs" },
     { href: "/admin/queue", label: "CPQ Queue" },
     { href: "/admin/stock", label: "Stock Ledger" },
-    { href: "/admin/logs", label: "Dispatch Logs" },
+    { href: "/admin/logs", label: "Activity Logs" },
     { href: "/admin/users", label: "Users" },
   ],
 };

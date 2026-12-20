@@ -19,11 +19,11 @@ const OP = "VERIFY_DELIVERY";
 export const handler = async (ev: AppSyncEvent<{ claimId: string; otp: string; idempotencyKey: string }>) => {
   const sub = assertGroup(ev, "Volunteer");
   const { claimId, otp, idempotencyKey } = ev.arguments;
-  if (await readIdem(OP, idempotencyKey)) return { claimId, status: "DELIVERED", replayed: true };
+  if (await readIdem(OP, idempotencyKey)) return { claimId, status: "VERIFIED", deleted: true, replayed: true };
 
   const nowMs = Date.now();
   const nowIso = new Date(nowMs).toISOString();
-  const claim = await checkInlineOtp(keys.claim(claimId), "DELIVERY", claimId, otp, sub, "PICKED_UP", nowMs);
+  const claim = await checkInlineOtp(keys.claim(claimId), "DELIVERY", claimId, otp.trim(), sub, "PICKED_UP", nowMs);
 
   return transactWithRetry(async () => {
     const req = await getRequest(claim.shelterId, claim.requestId);
@@ -42,14 +42,23 @@ export const handler = async (ev: AppSyncEvent<{ claimId: string; otp: string; i
     const adminLog = {
       ...keys.adminLog(nowIso, claimId),
       entityType: "AdminLog",
+      logType: "DELIVERY_VERIFIED",
+      status: "VERIFIED",
+      refId: claimId,
       claimId,
       requestId: claim.requestId,
       shelterId: claim.shelterId,
       shelterName: claim.snapshot?.shelterName || "",
       volunteerId: sub,
       collectionPointId: claim.collectionPointId,
+      collectionPointName: claim.snapshot?.collectionPointName || "",
+      urgency: claim.snapshot?.urgency || "",
       items: claim.items,
       totalUnits: claim.totalUnits,
+      otpVerified: true,
+      ...(claim.createdAt ? { requestCreatedAt: claim.createdAt } : {}),
+      ...(claim.pickedUpAt ? { pickedUpAt: claim.pickedUpAt } : {}),
+      verifiedAt: nowIso,
       deliveredAt: nowIso,
       GSI1PK: `VOL#${sub}`,
       GSI1SK: `LOG#${nowIso}#${claimId}`,
@@ -57,19 +66,22 @@ export const handler = async (ev: AppSyncEvent<{ claimId: string; otp: string; i
       GSI2SK: `LOG#${nowIso}#${claimId}`,
     };
 
-    const deliveredSk = `CLAIM#DELIVERED#${claim.createdAt}#${claimId}`;
     return {
       items: [
         idemPut(OP, idempotencyKey, claimId, nowMs),
         {
-          Update: {
+          Delete: {
             TableName: TABLE,
             Key: keys.claim(claimId),
-            UpdateExpression:
-              "SET #status = :d, deliveredAt = :now, updatedAt = :now, GSI1SK = :s, GSI2SK = :s, GSI3SK = :s REMOVE GSI4PK, GSI4SK, otp",
             ConditionExpression: "#status = :p AND volunteerId = :vol",
             ExpressionAttributeNames: { "#status": "status" },
-            ExpressionAttributeValues: { ":d": "DELIVERED", ":p": "PICKED_UP", ":vol": sub, ":now": nowIso, ":s": deliveredSk },
+            ExpressionAttributeValues: { ":p": "PICKED_UP", ":vol": sub },
+          },
+        },
+        {
+          Delete: {
+            TableName: TABLE,
+            Key: keys.notif(claim.shelterId, claimId),
           },
         },
         requestUpdate(req, lines, nowIso, guards, req.status === "CANCELLED"),
@@ -85,10 +97,10 @@ export const handler = async (ev: AppSyncEvent<{ claimId: string; otp: string; i
         { Put: { TableName: TABLE, Item: adminLog, ConditionExpression: "attribute_not_exists(PK)" } },
       ],
       idemIndex: 0,
-      retryIndices: [2],
-      failureMap: { 1: "CLAIM_ALREADY_COMPLETED", 2: "REQUEST_VERSION_CONFLICT" },
-      result: { claimId, status: "DELIVERED", adminLog },
-      replay: async () => ({ claimId, status: "DELIVERED", adminLog }),
+      retryIndices: [3],
+      failureMap: { 1: "CLAIM_ALREADY_COMPLETED", 3: "REQUEST_VERSION_CONFLICT" },
+      result: { claimId, status: "VERIFIED", deleted: true, items: claim.items, adminLog },
+      replay: async () => ({ claimId, status: "VERIFIED", deleted: true, items: claim.items, adminLog, replayed: true }),
     };
   });
 };

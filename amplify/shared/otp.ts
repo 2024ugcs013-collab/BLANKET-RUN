@@ -23,9 +23,21 @@ export async function checkInlineOtp(
   _refId: string,
   otp: string,
   volunteerId: string,
-  requiredStatus: string,
+  requiredStatus: string | string[],
   nowMs: number
 ) {
+  const statuses = Array.isArray(requiredStatus) ? requiredStatus : [requiredStatus];
+  const statusValues: Record<string, unknown> = {};
+  const statusExpr =
+    statuses.length === 1
+      ? ((statusValues[":st"] = statuses[0]), "#status = :st")
+      : `(${statuses
+          .map((st, idx) => {
+            statusValues[`:st${idx}`] = st;
+            return `#status = :st${idx}`;
+          })
+          .join(" OR ")})`;
+
   let rec: any;
   try {
     rec = (
@@ -35,9 +47,9 @@ export async function checkInlineOtp(
           Key: key,
           UpdateExpression: "ADD otp.attempts :one",
           ConditionExpression:
-            "volunteerId = :vol AND #status = :st AND attribute_exists(otp) AND otp.attempts < otp.maxAttempts AND otp.expiresAt > :now",
+            `volunteerId = :vol AND ${statusExpr} AND attribute_exists(otp) AND otp.attempts < otp.maxAttempts AND otp.expiresAt > :now`,
           ExpressionAttributeNames: { "#status": "status" },
-          ExpressionAttributeValues: { ":one": 1, ":vol": volunteerId, ":st": requiredStatus, ":now": nowMs },
+          ExpressionAttributeValues: { ":one": 1, ":vol": volunteerId, ":now": nowMs, ...statusValues },
           ReturnValues: "ALL_NEW",
         })
       )
