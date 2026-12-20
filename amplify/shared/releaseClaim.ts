@@ -1,7 +1,79 @@
 import { keys } from "./keys";
 import { getClaim, getRequest } from "./queries";
-import { lineGuards, recalc, releaseStock, requestUpdate, transactWithRetry, DomainError, TxItem } from "./lib";
+import { lineGuards, recalc, releaseStock, requestUpdate, sum, transactWithRetry, DomainError, TxItem } from "./lib";
 import { deleteClaimTimeout } from "./scheduler";
+
+export function buildClaimReductionUpdate(params: {
+  claim: Record<string, any>;
+  returnedItems: Record<string, number>;
+  reason: "VOLUNTEER_CANCEL" | "TIMEOUT" | "SHELTER_REDUCED";
+  nowIso: string;
+}): { txItem: TxItem; cancelled: boolean; returnedTotal: number } {
+  const { claim, returnedItems, reason, nowIso } = params;
+  const nextItems: Record<string, number> = {};
+  for (const [k, qty] of Object.entries((claim.items || {}) as Record<string, number>)) {
+    const remainingQty = qty - (returnedItems[k] ?? 0);
+    if (remainingQty > 0) nextItems[k] = remainingQty;
+  }
+
+  const returnedTotal = sum(returnedItems);
+  const nextTotal = Math.max(0, (claim.totalUnits ?? sum(claim.items || {})) - returnedTotal);
+  const cancelled = nextTotal === 0 || Object.keys(nextItems).length === 0;
+
+  const hasVersion = typeof claim.version === "number";
+  const verCond = hasVersion ? "#cv = :cv" : "attribute_not_exists(#cv)";
+  const nextVer = hasVersion ? claim.version + 1 : 1;
+
+  if (cancelled) {
+    const cancelledSk = `CLAIM#CANCELLED#${claim.createdAt}#${claim.claimId}`;
+    return {
+      cancelled: true,
+      returnedTotal,
+      txItem: {
+        Update: {
+          TableName: process.env.TABLE_NAME!,
+          Key: keys.claim(claim.claimId),
+          UpdateExpression:
+            "SET #status = :can, cancelReason = :reason, #cv = :nextCv, updatedAt = :now, GSI1SK = :s, GSI2SK = :s, GSI3SK = :s REMOVE GSI4PK, GSI4SK, otp",
+          ConditionExpression: `#status = :curStatus AND ${verCond}`,
+          ExpressionAttributeNames: { "#status": "status", "#cv": "version" },
+          ExpressionAttributeValues: {
+            ":curStatus": claim.status,
+            ...(hasVersion ? { ":cv": claim.version } : {}),
+            ":can": "CANCELLED",
+            ":reason": reason,
+            ":nextCv": nextVer,
+            ":now": nowIso,
+            ":s": cancelledSk,
+          },
+        },
+      },
+    };
+  }
+
+  return {
+    cancelled: false,
+    returnedTotal,
+    txItem: {
+      Update: {
+        TableName: process.env.TABLE_NAME!,
+        Key: keys.claim(claim.claimId),
+        UpdateExpression:
+          "SET items = :nextItems, totalUnits = :nextTotal, #cv = :nextCv, updatedAt = :now",
+        ConditionExpression: `#status = :curStatus AND ${verCond}`,
+        ExpressionAttributeNames: { "#status": "status", "#cv": "version" },
+        ExpressionAttributeValues: {
+          ":curStatus": claim.status,
+          ...(hasVersion ? { ":cv": claim.version } : {}),
+          ":nextItems": nextItems,
+          ":nextTotal": nextTotal,
+          ":nextCv": nextVer,
+          ":now": nowIso,
+        },
+      },
+    },
+  };
+}
 
 export async function releaseClaim(params: {
   claimId: string;
@@ -9,7 +81,7 @@ export async function releaseClaim(params: {
   actorVolunteerId?: string;
 }) {
   const { claimId, reason, actorVolunteerId } = params;
-  const allowPickedUp = reason === "VOLUNTEER_CANCEL";
+  const allowPickedUp = reason === "VOLUNTEER_CANCEL" || reason === "SHELTER_REDUCED";
 
   const res = await transactWithRetry(async () => {
     const claim = await getClaim(claimId);
@@ -31,33 +103,16 @@ export async function releaseClaim(params: {
       releaseStock(claim.collectionPointId, k, q, nowIso)
     );
 
-    const claimCond = allowPickedUp
-      ? "(#status = :c OR #status = :p)"
-      : "#status = :c";
-    const claimVals: Record<string, unknown> = allowPickedUp
-      ? { ":c": "CLAIMED", ":p": "PICKED_UP" }
-      : { ":c": "CLAIMED" };
+    const { txItem: claimUpdateTx } = buildClaimReductionUpdate({
+      claim,
+      returnedItems: claim.items as Record<string, number>,
+      reason,
+      nowIso,
+    });
 
-    const cancelledSk = `CLAIM#CANCELLED#${claim.createdAt}#${claimId}`;
     return {
       items: [
-        {
-          Update: {
-            TableName: process.env.TABLE_NAME!,
-            Key: keys.claim(claimId),
-            UpdateExpression:
-              "SET #status = :can, cancelReason = :reason, updatedAt = :now, GSI1SK = :s, GSI2SK = :s, GSI3SK = :s REMOVE GSI4PK, GSI4SK, otp",
-            ConditionExpression: claimCond,
-            ExpressionAttributeNames: { "#status": "status" },
-            ExpressionAttributeValues: {
-              ...claimVals,
-              ":can": "CANCELLED",
-              ":reason": reason,
-              ":now": nowIso,
-              ":s": cancelledSk,
-            },
-          },
-        },
+        claimUpdateTx,
         requestUpdate(req, lines, nowIso, guards, req.status === "CANCELLED"),
         ...stockReturns,
         {
@@ -65,7 +120,8 @@ export async function releaseClaim(params: {
             TableName: process.env.TABLE_NAME!,
             Key: keys.volunteer(claim.volunteerId),
             UpdateExpression: "ADD remainingCapacity :t, activeClaims :neg SET updatedAt = :now",
-            ExpressionAttributeValues: { ":t": claim.totalUnits, ":neg": -1, ":now": nowIso },
+            ConditionExpression: "activeClaims >= :one",
+            ExpressionAttributeValues: { ":t": claim.totalUnits, ":neg": -1, ":one": 1, ":now": nowIso },
           },
         },
       ],

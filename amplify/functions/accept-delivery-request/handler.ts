@@ -47,6 +47,9 @@ export const handler = async (
 
   const result = await transactWithRetry(async () => {
     const req = await getRequest(shelterId, requestId);
+    if (req.status !== "OPEN" && req.status !== "PARTIALLY_CLAIMED") {
+      throw new DomainError("REQUEST_NOT_OPEN");
+    }
     const lines = structuredClone(req.lines);
     for (const [k, q] of Object.entries(items)) {
       if (!lines[k] || lines[k].remaining < q) throw new DomainError("EXCEEDS_REMAINING");
@@ -54,7 +57,16 @@ export const handler = async (
       recalc(lines[k]);
     }
 
-    const guards = lineGuards(items, "remaining");
+    const baseGuards = lineGuards(items, "remaining");
+    const guards = {
+      expr: `(#status = :sOpen OR #status = :sPartial) AND ${baseGuards.expr}`,
+      names: baseGuards.names,
+      values: {
+        ...baseGuards.values,
+        ":sOpen": "OPEN",
+        ":sPartial": "PARTIALLY_CLAIMED",
+      },
+    };
     const stockTxs = Object.entries(items).map(([k, q]) => reserveStock(collectionPointId, k, q, now));
     const claimItem = {
       ...keys.claim(claimId),

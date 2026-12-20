@@ -1,8 +1,9 @@
 import { assertGroup } from "../../shared/auth";
 import { keys } from "../../shared/keys";
-import { getRequest } from "../../shared/queries";
+import { getClaim, getRequest } from "../../shared/queries";
 import {
   TABLE,
+  DomainError,
   readIdem,
   idemPut,
   lineGuards,
@@ -23,9 +24,17 @@ export const handler = async (ev: AppSyncEvent<{ claimId: string; otp: string; i
 
   const nowMs = Date.now();
   const nowIso = new Date(nowMs).toISOString();
-  const claim = await checkInlineOtp(keys.claim(claimId), "DELIVERY", claimId, otp, sub, "PICKED_UP", nowMs);
+  const initialClaim = await checkInlineOtp(keys.claim(claimId), "DELIVERY", claimId, otp, sub, "PICKED_UP", nowMs);
+  let useInitial = true;
 
   return transactWithRetry(async () => {
+    const claim = useInitial ? initialClaim : await getClaim(claimId);
+    useInitial = false;
+
+    if (claim.volunteerId !== sub || claim.status !== "PICKED_UP") {
+      throw new DomainError("CLAIM_NOT_RELEASABLE");
+    }
+
     const req = await getRequest(claim.shelterId, claim.requestId);
     const lines = structuredClone(req.lines);
     for (const [k, q] of Object.entries(claim.items as Record<string, number>)) {
@@ -38,6 +47,10 @@ export const handler = async (ev: AppSyncEvent<{ claimId: string; otp: string; i
     const stockTxs = Object.entries(claim.items as Record<string, number>).map(([k, q]) =>
       dispatchStock(claim.collectionPointId, k, q, nowIso)
     );
+
+    const hasVersion = typeof claim.version === "number";
+    const nextClaimVer = hasVersion ? claim.version + 1 : 1;
+    const claimVerCond = hasVersion ? "#cv = :cv" : "attribute_not_exists(#cv)";
 
     const adminLog = {
       ...keys.adminLog(nowIso, claimId),
@@ -66,10 +79,18 @@ export const handler = async (ev: AppSyncEvent<{ claimId: string; otp: string; i
             TableName: TABLE,
             Key: keys.claim(claimId),
             UpdateExpression:
-              "SET #status = :d, deliveredAt = :now, updatedAt = :now, GSI1SK = :s, GSI2SK = :s, GSI3SK = :s REMOVE GSI4PK, GSI4SK, otp",
-            ConditionExpression: "#status = :p AND volunteerId = :vol",
-            ExpressionAttributeNames: { "#status": "status" },
-            ExpressionAttributeValues: { ":d": "DELIVERED", ":p": "PICKED_UP", ":vol": sub, ":now": nowIso, ":s": deliveredSk },
+              "SET #status = :d, deliveredAt = :now, #cv = :nextCv, updatedAt = :now, GSI1SK = :s, GSI2SK = :s, GSI3SK = :s REMOVE GSI4PK, GSI4SK, otp",
+            ConditionExpression: `#status = :p AND volunteerId = :vol AND ${claimVerCond}`,
+            ExpressionAttributeNames: { "#status": "status", "#cv": "version" },
+            ExpressionAttributeValues: {
+              ":d": "DELIVERED",
+              ":p": "PICKED_UP",
+              ":vol": sub,
+              ...(hasVersion ? { ":cv": claim.version } : {}),
+              ":nextCv": nextClaimVer,
+              ":now": nowIso,
+              ":s": deliveredSk,
+            },
           },
         },
         requestUpdate(req, lines, nowIso, guards, req.status === "CANCELLED"),
@@ -85,7 +106,7 @@ export const handler = async (ev: AppSyncEvent<{ claimId: string; otp: string; i
         { Put: { TableName: TABLE, Item: adminLog, ConditionExpression: "attribute_not_exists(PK)" } },
       ],
       idemIndex: 0,
-      retryIndices: [2],
+      retryIndices: [1, 2],
       failureMap: { 1: "CLAIM_ALREADY_COMPLETED", 2: "REQUEST_VERSION_CONFLICT" },
       result: { claimId, status: "DELIVERED", adminLog },
       replay: async () => ({ claimId, status: "DELIVERED", adminLog }),

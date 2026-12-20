@@ -31,3 +31,35 @@ export async function queryClaimIds(requestId: string, status = "CLAIMED"): Prom
   );
   return (Items || []).map((i) => i.claimId);
 }
+
+export async function queryActiveClaimsForRequest(
+  requestId: string
+): Promise<Record<string, any>[]> {
+  const claims: Record<string, any>[] = [];
+  let exclusiveStartKey: Record<string, any> | undefined;
+
+  do {
+    const page = await ddb.send(
+      new QueryCommand({
+        TableName: TABLE,
+        IndexName: "GSI3_Ref",
+        KeyConditionExpression: "GSI3PK = :pk AND begins_with(GSI3SK, :sk)",
+        ExpressionAttributeValues: { ":pk": `REQ#${requestId}`, ":sk": "CLAIM#" },
+        ScanIndexForward: false,
+        ExclusiveStartKey: exclusiveStartKey,
+      })
+    );
+    for (const item of page.Items || []) {
+      if (item.status === "CLAIMED" || item.status === "PICKED_UP") {
+        claims.push(item);
+      }
+    }
+    exclusiveStartKey = page.LastEvaluatedKey;
+  } while (exclusiveStartKey);
+
+  // Release/trim un-picked-up CLAIMED holds before adjusting PICKED_UP runs in transit.
+  return claims.sort((a, b) => {
+    const rank = (s: string) => (s === "CLAIMED" ? 0 : 1);
+    return rank(a.status) - rank(b.status);
+  });
+}

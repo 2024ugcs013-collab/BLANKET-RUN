@@ -46,6 +46,12 @@ function ShelterRequestDetailContent() {
 
   const req = data?.request;
   const claims = data?.claims ?? [];
+  const hasPickedUpClaim = claims.some((c) => c.status === "PICKED_UP");
+  const maxByItemWhileInTransit = hasPickedUpClaim
+    ? (Object.fromEntries(
+        Object.entries(req?.lines ?? {}).map(([k, l]) => [k, l.requested])
+      ) as Partial<Record<ItemType, number>>)
+    : undefined;
 
   useEffect(() => {
     if (req && !initialized) {
@@ -72,6 +78,17 @@ function ShelterRequestDetailContent() {
       );
       return;
     }
+    if (hasPickedUpClaim) {
+      for (const [k, q] of Object.entries(editItems)) {
+        const currentReq = req.lines[k]?.requested ?? 0;
+        if (q > currentReq) {
+          setFormError(
+            "A volunteer has already picked up items from the hub. You can only decrease quantities here—raise a new request if you need more items."
+          );
+          return;
+        }
+      }
+    }
 
     const res = await updateMutation.mutate({
       requestId: req.requestId,
@@ -79,8 +96,9 @@ function ShelterRequestDetailContent() {
       cancel: false,
     });
     if (res) {
+      setInitialized(false);
       setNotice(
-        "Requested quantities updated. Any unclaimed or conflicting reservations were reconciled."
+        "Requested quantities updated. Any decreased units from volunteer claims have been returned to hub inventory."
       );
       await refresh();
     }
@@ -95,7 +113,9 @@ function ShelterRequestDetailContent() {
     });
     if (res) {
       setCancelModalOpen(false);
-      setNotice("Shelter request cancelled and active hub holds released.");
+      setNotice(
+        "Shelter request cancelled and reserved/in-transit hub units returned to hub inventory."
+      );
       await refresh();
     }
   };
@@ -214,19 +234,34 @@ function ShelterRequestDetailContent() {
             <div>
               <CardTitle>Adjust Quantities Mid-Route</CardTitle>
               <CardDescription>
-                Increasing adds new open demand; reducing releases unclaimed or
-                un-picked-up reservations safely.
+                {hasPickedUpClaim
+                  ? "A volunteer has already departed from the hub. You can decrease quantities (returning excess to hub inventory) or cancel; raise a new request if you need more."
+                  : "Increasing adds open demand; decreasing releases excess claims back to hub inventory."}
               </CardDescription>
             </div>
           </CardHeader>
 
           <form onSubmit={handleSaveQuantities} className="space-y-4">
+            {hasPickedUpClaim && (
+              <Alert tone="info" title="Volunteer En Route — Decrease or Cancel Only">
+                Items have already been picked up from the collection hub, so
+                quantities cannot be increased here. Decreasing adds excess
+                units back to that hub&apos;s available stock, or you can{" "}
+                <Link href="/shelter/new" className="underline font-bold">
+                  create a new request
+                </Link>{" "}
+                for additional items.
+              </Alert>
+            )}
+
             <ItemLineEditor
               value={editItems}
               onChange={(next) => {
                 setEditItems(next);
                 setFormError(null);
+                updateMutation.clearError();
               }}
+              maxByItem={maxByItemWhileInTransit}
               helperLabel="Updated Target Quantities"
             />
 

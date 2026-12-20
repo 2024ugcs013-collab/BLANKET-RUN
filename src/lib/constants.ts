@@ -253,6 +253,8 @@ export const DOMAIN_ERROR_MESSAGES: Record<DomainErrorCode, string> = {
     "The shelter updated this request while you were submitting. Review the updated counts.",
   REQUEST_CLOSED:
     "This shelter request has already been fulfilled or cancelled.",
+  CANNOT_INCREASE_AFTER_PICKUP:
+    "A volunteer has already picked up items from the hub. You can only decrease or cancel this request—raise a new request for additional items.",
   CLAIM_STATE_CHANGED:
     "This claim's status changed before your action completed. Refresh to continue.",
   RESERVATION_MISSING:
