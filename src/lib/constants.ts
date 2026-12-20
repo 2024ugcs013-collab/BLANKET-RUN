@@ -342,6 +342,7 @@ export const PICKUP_TIME_SLOTS: readonly PickupTimeSlot[] = [
   { id: "16_18", label: "4:00 PM – 6:00 PM", startHour: 16, endHour: 18 },
   { id: "18_20", label: "6:00 PM – 8:00 PM", startHour: 18, endHour: 20 },
   { id: "20_22", label: "8:00 PM – 10:00 PM", startHour: 20, endHour: 22 },
+  { id: "22_24", label: "10:00 PM – 12:00 AM", startHour: 22, endHour: 24 },
 ] as const;
 
 export interface DelhiLocationPreset {
