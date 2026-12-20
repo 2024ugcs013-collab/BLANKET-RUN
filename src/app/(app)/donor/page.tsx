@@ -132,9 +132,21 @@ function DonorDashboardContent() {
                     <p className="text-xs text-[#52677C] truncate">
                       {pickup.pickupAddress}
                     </p>
-                    <p className="text-[11px] text-[#52677C] tabular-nums">
-                      {formatIstDateTime(pickup.createdAt)} ·{" "}
-                      <span className="font-medium text-[#102D49]">
+                    {pickup.availabilitySlot && (
+                      <p className="text-xs font-semibold text-[#0F3D3E]">
+                        Meetup: {pickup.availabilitySlot}
+                        {pickup.status === "OPEN" && (
+                          <span className="ml-1.5 text-[#64748B]">
+                            {pickup.isActivate === false
+                              ? "· Scheduled (activates 2h before)"
+                              : `· Active (${pickup.searchRadiusKm ?? 5} km)`}
+                          </span>
+                        )}
+                      </p>
+                    )}
+                    <p className="text-[11px] text-[#64748B]">
+                      Created {formatIstDateTime(pickup.createdAt)} · Hub{" "}
+                      <span className="font-semibold text-[#0F2C2E]">
                         {pickup.collectionPointId}
                       </span>
                     </p>

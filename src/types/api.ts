@@ -30,6 +30,7 @@ export type NearbyPrefix = "CP#" | "REQ#" | "PICKUP#";
 
 export type KnownDomainErrorCode =
   | "ALREADY_ACCEPTED"
+  | "PICKUP_NOT_ACTIVATED"
   | "TOO_MANY_ACTIVE_PICKUPS"
   | "REQUEST_NOT_OPEN"
   | "NOTHING_TO_CLAIM"
@@ -162,8 +163,11 @@ export interface PickupRequest {
   availabilitySlot?: string;
   slotStartAt?: string;
   slotEndAt?: string;
-  isEscalated?: boolean;
-  escalatedAt?: string;
+  isActivate?: boolean;
+  activatedAt?: string;
+  searchRadiusKm?: number;
+  lastExpandedAt?: string;
+  expansionCount?: number;
   lat: number;
   lng: number;
   geohash5?: string;

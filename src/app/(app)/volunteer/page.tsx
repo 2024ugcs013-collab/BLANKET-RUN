@@ -77,7 +77,7 @@ function VolunteerDashboardContent() {
     (item): item is NearbyPickupRequest =>
       item.entityType === "PickupRequest" &&
       item.status === "OPEN" &&
-      Boolean(item.isEscalated) &&
+      item.isActivate === true &&
       (!item.slotEndAt || Date.parse(item.slotEndAt) > nowMs)
   );
 
@@ -230,10 +230,10 @@ function VolunteerDashboardContent() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-xs font-extrabold uppercase tracking-wider text-[#B91C1C]">
-                Urgent Pickup Queue · Within 18 Hours
+                Active Pickup Queue · Within 2 Hours
               </p>
               <h2 className="text-base sm:text-lg font-extrabold text-[#0F2C2E]">
-                Raised Donor Pickups ({urgentPickups.length})
+                Activated Donor Pickups ({urgentPickups.length})
               </h2>
             </div>
             <Link
@@ -256,7 +256,7 @@ function VolunteerDashboardContent() {
                     <div className="space-y-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="rounded-full border border-[#FCA5A5] bg-[#FEF2F2] px-2 py-0.5 text-[11px] font-extrabold text-[#B91C1C]">
-                          Urgent · Within 18h
+                          Active · {pickup.searchRadiusKm ?? 5} km
                         </span>
                         <span className="text-sm font-bold text-[#0F2C2E]">
                           {formatItemsSummary(pickup.items)}

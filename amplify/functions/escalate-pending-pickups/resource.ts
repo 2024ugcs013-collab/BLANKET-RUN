@@ -5,5 +5,5 @@ export const escalatePendingPickups = defineFunction({
   entry: "./handler.ts",
   runtime: 20,
   timeoutSeconds: 30,
-  schedule: "every 4h",
+  schedule: "every 30m",
 });

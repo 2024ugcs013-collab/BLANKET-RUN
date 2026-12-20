@@ -7,7 +7,8 @@ import { assertGroup } from "../../shared/auth";
 import { generateOtp, saveOtpNotification } from "../../shared/otp";
 import { parseItemsJson } from "../../shared/validation";
 import {
-  isPickupWithinEscalationWindow,
+  INITIAL_PICKUP_RADIUS_KM,
+  isPickupWithinActivationWindow,
   parseOptionalIsoTimestamp,
 } from "../../shared/escalation";
 import { AppSyncEvent } from "../../shared/types";
@@ -116,7 +117,9 @@ export const handler = async (ev: AppSyncEvent<any>) => {
   const now = new Date(nowMs).toISOString();
   const geohash5 = encodeGeo(lat, lng);
   const otpCode = generateOtp();
-  const shouldEscalate = isPickupWithinEscalationWindow(slotStartAt, slotEndAt, nowMs);
+  const isActivate = slotStartAt
+    ? isPickupWithinActivationWindow(slotStartAt, slotEndAt, nowMs)
+    : true;
 
   const item = {
     ...keys.pickup(donorId, pickupId),
@@ -130,7 +133,15 @@ export const handler = async (ev: AppSyncEvent<any>) => {
     ...(availabilitySlot ? { availabilitySlot } : {}),
     ...(slotStartAt ? { slotStartAt } : {}),
     ...(slotEndAt ? { slotEndAt } : {}),
-    ...(shouldEscalate ? { isEscalated: true, escalatedAt: now } : {}),
+    isActivate,
+    ...(isActivate
+      ? {
+          activatedAt: now,
+          searchRadiusKm: INITIAL_PICKUP_RADIUS_KM,
+          lastExpandedAt: now,
+          expansionCount: 0,
+        }
+      : {}),
     lat,
     lng,
     geohash5,
@@ -145,8 +156,12 @@ export const handler = async (ev: AppSyncEvent<any>) => {
     },
     GSI3PK: `PICKUP#${pickupId}`,
     GSI3SK: "METADATA",
-    GSI4PK: `GEO#${geohash5}`,
-    GSI4SK: `PICKUP#${now}#${pickupId}`,
+    ...(isActivate
+      ? {
+          GSI4PK: `GEO#${geohash5}`,
+          GSI4SK: `PICKUP#${now}#${pickupId}`,
+        }
+      : {}),
     version: 1,
     createdAt: now,
     updatedAt: now,

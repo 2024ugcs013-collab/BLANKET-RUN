@@ -2,26 +2,27 @@ import { ScanCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, TABLE } from "../../shared/lib";
 import { keys } from "../../shared/keys";
 import {
-  ESCALATION_WINDOW_MS,
-  isPickupWithinEscalationWindow,
+  ACTIVATION_WINDOW_MS,
+  INITIAL_PICKUP_RADIUS_KM,
+  isPickupWithinActivationWindow,
 } from "../../shared/escalation";
 
-export interface EscalationSummary {
+export interface ActivationSummary {
   scanned: number;
   eligible: number;
-  escalated: number;
+  activated: number;
   skipped: number;
   cutoffIso: string;
 }
 
-export const handler = async (): Promise<EscalationSummary> => {
+export const handler = async (): Promise<ActivationSummary> => {
   const nowMs = Date.now();
   const nowIso = new Date(nowMs).toISOString();
-  const cutoffIso = new Date(nowMs + ESCALATION_WINDOW_MS).toISOString();
+  const cutoffIso = new Date(nowMs + ACTIVATION_WINDOW_MS).toISOString();
 
   let scanned = 0;
   let eligible = 0;
-  let escalated = 0;
+  let activated = 0;
   let skipped = 0;
   let exclusiveStartKey: Record<string, any> | undefined;
 
@@ -30,14 +31,16 @@ export const handler = async (): Promise<EscalationSummary> => {
       new ScanCommand({
         TableName: TABLE,
         FilterExpression:
-          "entityType = :et AND #status = :open AND attribute_not_exists(escalatedAt) AND attribute_exists(slotStartAt) AND slotStartAt <= :cutoff",
+          "entityType = :et AND #status = :open AND (isActivate = :false OR attribute_not_exists(isActivate)) AND attribute_exists(slotStartAt) AND slotStartAt <= :cutoff",
         ExpressionAttributeNames: { "#status": "status" },
         ExpressionAttributeValues: {
           ":et": "PickupRequest",
           ":open": "OPEN",
+          ":false": false,
           ":cutoff": cutoffIso,
         },
-        ProjectionExpression: "donorId, pickupId, slotStartAt, slotEndAt",
+        ProjectionExpression:
+          "donorId, pickupId, slotStartAt, slotEndAt, geohash5, createdAt",
         ExclusiveStartKey: exclusiveStartKey,
       })
     );
@@ -49,30 +52,43 @@ export const handler = async (): Promise<EscalationSummary> => {
       if (
         typeof item.donorId !== "string" ||
         typeof item.pickupId !== "string" ||
-        !isPickupWithinEscalationWindow(item.slotStartAt, item.slotEndAt, nowMs)
+        !isPickupWithinActivationWindow(item.slotStartAt, item.slotEndAt, nowMs)
       ) {
         continue;
       }
 
       eligible += 1;
+      const hasGeo =
+        typeof item.geohash5 === "string" && typeof item.createdAt === "string";
+
       try {
         await ddb.send(
           new UpdateCommand({
             TableName: TABLE,
             Key: keys.pickup(item.donorId, item.pickupId),
-            UpdateExpression:
-              "SET isEscalated = :true, escalatedAt = :now, updatedAt = :now",
+            UpdateExpression: hasGeo
+              ? "SET isActivate = :true, activatedAt = :now, searchRadiusKm = :r, lastExpandedAt = :now, expansionCount = :zero, updatedAt = :now, GSI4PK = :g4pk, GSI4SK = :g4sk"
+              : "SET isActivate = :true, activatedAt = :now, searchRadiusKm = :r, lastExpandedAt = :now, expansionCount = :zero, updatedAt = :now",
             ConditionExpression:
-              "#status = :open AND attribute_not_exists(escalatedAt)",
+              "#status = :open AND (isActivate = :false OR attribute_not_exists(isActivate))",
             ExpressionAttributeNames: { "#status": "status" },
             ExpressionAttributeValues: {
               ":true": true,
+              ":false": false,
               ":now": nowIso,
+              ":r": INITIAL_PICKUP_RADIUS_KM,
+              ":zero": 0,
               ":open": "OPEN",
+              ...(hasGeo
+                ? {
+                    ":g4pk": `GEO#${item.geohash5}`,
+                    ":g4sk": `PICKUP#${item.createdAt}#${item.pickupId}`,
+                  }
+                : {}),
             },
           })
         );
-        escalated += 1;
+        activated += 1;
       } catch (err: any) {
         if (err?.name === "ConditionalCheckFailedException") {
           skipped += 1;
@@ -85,5 +101,5 @@ export const handler = async (): Promise<EscalationSummary> => {
     exclusiveStartKey = page.LastEvaluatedKey;
   } while (exclusiveStartKey);
 
-  return { scanned, eligible, escalated, skipped, cutoffIso };
+  return { scanned, eligible, activated, skipped, cutoffIso };
 };

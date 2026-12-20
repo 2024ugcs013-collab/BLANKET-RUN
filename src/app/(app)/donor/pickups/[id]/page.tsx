@@ -232,6 +232,18 @@ function DonorPickupDetailContent() {
             </dt>
             <dd className="mt-0.5 text-[#102D49]">{pickup.pickupAddress}</dd>
           </div>
+          {pickup.status === "OPEN" && (
+            <div>
+              <dt className="text-xs font-semibold text-[#64748B]">
+                Pickup Broadcast Status
+              </dt>
+              <dd className="mt-0.5 font-semibold text-[#1E293B]">
+                {pickup.isActivate === false
+                  ? "Scheduled — activates 2h before meetup"
+                  : `Active — searching within ${pickup.searchRadiusKm ?? 5} km`}
+              </dd>
+            </div>
+          )}
           <div>
             <dt className="text-xs font-medium text-[#52677C]">
               Collection Hub
