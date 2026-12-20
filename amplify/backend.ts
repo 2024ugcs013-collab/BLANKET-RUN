@@ -32,6 +32,7 @@ import { publishEvent } from "./functions/publish-event/resource";
 import { adminRegisterUser } from "./functions/admin-register-user/resource";
 import { listManagedUsers } from "./functions/list-managed-users/resource";
 import { escalatePendingPickups } from "./functions/escalate-pending-pickups/resource";
+import { expandPickupRadius } from "./functions/expand-pickup-radius/resource";
 
 const backend = defineBackend({
   auth,
@@ -59,6 +60,7 @@ const backend = defineBackend({
   adminRegisterUser,
   listManagedUsers,
   escalatePendingPickups,
+  expandPickupRadius,
 });
 
 const stack = backend.createStack("BlanketRunStack");
@@ -120,6 +122,7 @@ const allFunctions = [
   backend.adminRegisterUser,
   backend.listManagedUsers,
   backend.escalatePendingPickups,
+  backend.expandPickupRadius,
 ];
 
 backend.sendOtp.resources.lambda.addToRolePolicy(
@@ -227,3 +230,37 @@ for (const fn of [backend.markPickedUp, backend.cancelClaim, backend.updateShelt
     })
   );
 }
+
+// EventBridge Scheduler for progressive 5-minute pickup radius expansion once activated
+const expandSchedulerStack = Stack.of(backend.expandPickupRadius.resources.lambda);
+const expandSchedulerRole = new iam.Role(expandSchedulerStack, "PickupExpandSchedulerRole", {
+  assumedBy: new iam.ServicePrincipal("scheduler.amazonaws.com"),
+});
+backend.expandPickupRadius.resources.lambda.grantInvoke(expandSchedulerRole);
+
+backend.streamPublisher.addEnvironment(
+  "EXPAND_RADIUS_ARN",
+  backend.expandPickupRadius.resources.lambda.functionArn
+);
+backend.streamPublisher.addEnvironment(
+  "EXPAND_SCHEDULER_ROLE_ARN",
+  expandSchedulerRole.roleArn
+);
+backend.streamPublisher.resources.lambda.addToRolePolicy(
+  new iam.PolicyStatement({
+    actions: ["scheduler:CreateSchedule", "scheduler:DeleteSchedule"],
+    resources: ["arn:aws:scheduler:*:*:schedule/default/pickup-expand-*"],
+  })
+);
+backend.streamPublisher.resources.lambda.addToRolePolicy(
+  new iam.PolicyStatement({
+    actions: ["iam:PassRole"],
+    resources: [expandSchedulerRole.roleArn],
+  })
+);
+backend.expandPickupRadius.resources.lambda.addToRolePolicy(
+  new iam.PolicyStatement({
+    actions: ["scheduler:DeleteSchedule"],
+    resources: ["arn:aws:scheduler:*:*:schedule/default/pickup-expand-*"],
+  })
+);

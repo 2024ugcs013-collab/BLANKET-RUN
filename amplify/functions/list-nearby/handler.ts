@@ -33,26 +33,25 @@ export const handler = async (
 
   const seen = new Set<string>();
   const out: Array<Record<string, any>> = [];
+  const nowMs = Date.now();
   for (const raw of rawItems) {
     const key = `${raw.PK}#${raw.SK}`;
     if (seen.has(key)) continue;
     seen.add(key);
     const { otp: _removedOtp, ...safe } = raw;
+    if (safe.entityType === "PickupRequest") {
+      if (safe.isActivate !== true) continue;
+      if (safe.slotEndAt && Date.parse(safe.slotEndAt) <= nowMs) continue;
+    }
     const distanceKm = haversineKm(lat, lng, safe.lat, safe.lng);
-    if (distanceKm <= radiusKm) {
+    const allowedRadius =
+      safe.entityType === "PickupRequest" && typeof safe.searchRadiusKm === "number"
+        ? Math.min(radiusKm, safe.searchRadiusKm)
+        : radiusKm;
+    if (distanceKm <= allowedRadius) {
       out.push({ ...safe, distanceKm });
     }
   }
 
-  const nowMs = Date.now();
-  const isActivelyRaised = (item: Record<string, any>) =>
-    item.entityType === "PickupRequest" &&
-    Boolean(item.isEscalated) &&
-    (!item.slotEndAt || Date.parse(item.slotEndAt) > nowMs);
-
-  return out.sort((a, b) => {
-    const urgDiff = (isActivelyRaised(b) ? 1 : 0) - (isActivelyRaised(a) ? 1 : 0);
-    if (urgDiff !== 0) return urgDiff;
-    return a.distanceKm - b.distanceKm;
-  });
+  return out.sort((a, b) => a.distanceKm - b.distanceKm);
 };

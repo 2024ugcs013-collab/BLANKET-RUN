@@ -70,9 +70,12 @@ import type {
 
 const STORAGE_KEY = "sheltersync_mock_db_v1";
 const MOCK_ROLE_KEY = "sheltersync_mock_role_v1";
-const ESCALATION_WINDOW_MS = 2 * 60 * 60 * 1000;
+const ACTIVATION_WINDOW_MS = 2 * 60 * 60 * 1000;
+const INITIAL_PICKUP_RADIUS_KM = 5;
+const PICKUP_RADIUS_STEPS_KM = [5, 10, 15, 25, 35] as const;
+const RADIUS_EXPANSION_INTERVAL_MS = 5 * 60 * 1000;
 
-function isWithinEscalationWindow(
+function isWithinActivationWindow(
   slotStartAt?: string,
   slotEndAt?: string,
   nowMs: number = Date.now()
@@ -81,22 +84,54 @@ function isWithinEscalationWindow(
   const startMs = Date.parse(slotStartAt);
   const endMs = slotEndAt ? Date.parse(slotEndAt) : startMs + 2 * 60 * 60 * 1000;
   if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return false;
-  return startMs <= nowMs + ESCALATION_WINDOW_MS && endMs > nowMs;
+  return startMs <= nowMs + ACTIVATION_WINDOW_MS && endMs > nowMs;
 }
 
-function escalateMockPendingPickups(db: MockDb, nowMs: number = Date.now()): void {
+function syncMockPickupActivationAndRadius(
+  db: MockDb,
+  nowMs: number = Date.now()
+): void {
   const nowIso = new Date(nowMs).toISOString();
   let changed = false;
   for (const p of Object.values(db.pickups)) {
+    if (p.status !== "OPEN") continue;
     if (
-      p.status === "OPEN" &&
-      !p.escalatedAt &&
-      isWithinEscalationWindow(p.slotStartAt, p.slotEndAt, nowMs)
+      p.isActivate !== true &&
+      isWithinActivationWindow(p.slotStartAt, p.slotEndAt, nowMs)
     ) {
-      p.isEscalated = true;
-      p.escalatedAt = nowIso;
+      p.isActivate = true;
+      p.activatedAt = nowIso;
+      p.searchRadiusKm = INITIAL_PICKUP_RADIUS_KM;
+      p.lastExpandedAt = nowIso;
+      p.expansionCount = 0;
       p.updatedAt = nowIso;
       changed = true;
+      continue;
+    }
+
+    if (
+      p.isActivate === true &&
+      (!p.slotEndAt || Date.parse(p.slotEndAt) > nowMs) &&
+      p.lastExpandedAt
+    ) {
+      const elapsed = nowMs - Date.parse(p.lastExpandedAt);
+      const stepsDue = Math.floor(elapsed / RADIUS_EXPANSION_INTERVAL_MS);
+      if (stepsDue > 0) {
+        const curRadius = p.searchRadiusKm ?? INITIAL_PICKUP_RADIUS_KM;
+        const curIdx = PICKUP_RADIUS_STEPS_KM.findIndex((r) => r >= curRadius);
+        const startIdx = curIdx === -1 ? 0 : curIdx;
+        const nextIdx = Math.min(
+          PICKUP_RADIUS_STEPS_KM.length - 1,
+          startIdx + stepsDue
+        );
+        if (nextIdx > startIdx) {
+          p.searchRadiusKm = PICKUP_RADIUS_STEPS_KM[nextIdx];
+          p.expansionCount = (p.expansionCount ?? 0) + (nextIdx - startIdx);
+          p.lastExpandedAt = nowIso;
+          p.updatedAt = nowIso;
+          changed = true;
+        }
+      }
     }
   }
   if (changed) saveDb(db);
@@ -338,6 +373,7 @@ function createSeedDb(): MockDb {
     itemsHash: stablePayloadHash({ BLANKET: 6, JACKET: 4 }),
     pickupAddress: "B-14, Saket, New Delhi 110017",
     availabilitySlot: `${todayLabel} · 4:00 PM – 6:00 PM IST`,
+    isActivate: true,
     lat: 28.5245,
     lng: 77.2066,
     geohash5: encodeGeohash(28.5245, 77.2066, 5),
@@ -358,8 +394,11 @@ function createSeedDb(): MockDb {
     availabilitySlot: `${todayLabel} · 6:00 PM – 8:00 PM IST`,
     slotStartAt: new Date(nowMs + 1 * 60 * 60_000).toISOString(),
     slotEndAt: new Date(nowMs + 3 * 60 * 60_000).toISOString(),
-    isEscalated: true,
-    escalatedAt: isoAgo(25),
+    isActivate: true,
+    activatedAt: isoAgo(25),
+    searchRadiusKm: 10,
+    lastExpandedAt: isoAgo(2),
+    expansionCount: 1,
     lat: 28.5494,
     lng: 77.2001,
     geohash5: encodeGeohash(28.5494, 77.2001, 5),
@@ -378,6 +417,7 @@ function createSeedDb(): MockDb {
     itemsHash: stablePayloadHash({ BLANKET: 10 }),
     pickupAddress: "Block A, Lajpat Nagar II, New Delhi 110024",
     availabilitySlot: `${todayLabel} · 2:00 PM – 4:00 PM IST`,
+    isActivate: true,
     lat: 28.5677,
     lng: 77.2433,
     geohash5: encodeGeohash(28.5677, 77.2433, 5),
@@ -397,6 +437,7 @@ function createSeedDb(): MockDb {
     totalItems: 10,
     pickupAddress: "B-14, Saket, New Delhi 110017",
     availabilitySlot: `${yesterdayLabel} · 10:00 AM – 12:00 PM IST`,
+    isActivate: true,
     lat: 28.5245,
     lng: 77.2066,
     geohash5: encodeGeohash(28.5245, 77.2066, 5),
@@ -834,24 +875,27 @@ export const mockApi = {
 
     if (input.prefix === "PICKUP#") {
       const nowMs = Date.now();
-      escalateMockPendingPickups(db, nowMs);
-      const isActivelyRaised = (p: PickupRequest) =>
-        Boolean(p.isEscalated) &&
-        (!p.slotEndAt || Date.parse(p.slotEndAt) > nowMs);
+      syncMockPickupActivationAndRadius(db, nowMs);
       return Object.values(db.pickups)
-        .filter((p) => p.status === "OPEN")
+        .filter(
+          (p) =>
+            p.status === "OPEN" &&
+            p.isActivate === true &&
+            (!p.slotEndAt || Date.parse(p.slotEndAt) > nowMs)
+        )
         .map((p) => ({
           ...p,
           entityType: "PickupRequest" as const,
           distanceKm: haversineKm(input.lat, input.lng, p.lat, p.lng),
         }))
-        .filter((item) => item.distanceKm <= radiusKm)
-        .sort((a, b) => {
-          const urgDiff =
-            (isActivelyRaised(b) ? 1 : 0) - (isActivelyRaised(a) ? 1 : 0);
-          if (urgDiff !== 0) return urgDiff;
-          return a.distanceKm - b.distanceKm;
-        });
+        .filter((item) => {
+          const maxRadius =
+            typeof item.searchRadiusKm === "number"
+              ? Math.min(radiusKm, item.searchRadiusKm)
+              : radiusKm;
+          return item.distanceKm <= maxRadius;
+        })
+        .sort((a, b) => a.distanceKm - b.distanceKm);
     }
 
     return Object.values(db.requests)
@@ -1016,7 +1060,9 @@ export const mockApi = {
     const availabilitySlot = input.availabilitySlot?.trim() || undefined;
     const slotStartAt = input.slotStartAt?.trim() || undefined;
     const slotEndAt = input.slotEndAt?.trim() || undefined;
-    const shouldEscalate = isWithinEscalationWindow(slotStartAt, slotEndAt, nowMs);
+    const isActivate = slotStartAt
+      ? isWithinActivationWindow(slotStartAt, slotEndAt, nowMs)
+      : true;
     const item: PickupRequest = {
       pickupId,
       donorId,
@@ -1027,7 +1073,15 @@ export const mockApi = {
       ...(availabilitySlot ? { availabilitySlot } : {}),
       ...(slotStartAt ? { slotStartAt } : {}),
       ...(slotEndAt ? { slotEndAt } : {}),
-      ...(shouldEscalate ? { isEscalated: true, escalatedAt: now } : {}),
+      isActivate,
+      ...(isActivate
+        ? {
+            activatedAt: now,
+            searchRadiusKm: INITIAL_PICKUP_RADIUS_KM,
+            lastExpandedAt: now,
+            expansionCount: 0,
+          }
+        : {}),
       lat: input.lat,
       lng: input.lng,
       geohash5: encodeGeohash(input.lat, input.lng, 5),
@@ -1109,6 +1163,9 @@ export const mockApi = {
     if (!pickup) throw new DomainClientError("PICKUP_NOT_FOUND");
     if (pickup.status !== "OPEN") {
       throw new DomainClientError("ALREADY_ACCEPTED");
+    }
+    if (pickup.isActivate === false) {
+      throw new DomainClientError("PICKUP_NOT_ACTIVATED");
     }
 
     const now = new Date().toISOString();

@@ -136,7 +136,7 @@ export function NearbyMap({
                 const active = activeId === key;
                 const isRaisedPickup =
                   item.entityType === "PickupRequest" &&
-                  Boolean(item.isEscalated) &&
+                  item.isActivate === true &&
                   (!item.slotEndAt || Date.parse(item.slotEndAt) > Date.now());
 
                 return (
@@ -169,7 +169,7 @@ export function NearbyMap({
                         )}
                         {isRaisedPickup && (
                           <span className="rounded-full border border-[#FCA5A5] bg-[#FEF2F2] px-2 py-0.5 text-[10px] font-extrabold text-[#B91C1C]">
-                            Urgent · Within 2h
+                            Active · {(item as { searchRadiusKm?: number }).searchRadiusKm ?? 5} km
                           </span>
                         )}
                         {item.entityType === "PickupRequest" && (

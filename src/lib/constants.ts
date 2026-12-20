@@ -223,6 +223,8 @@ export const ROLE_LABELS: Record<
 export const DOMAIN_ERROR_MESSAGES: Record<DomainErrorCode, string> = {
   ALREADY_ACCEPTED:
     "Another volunteer has already accepted this pickup request.",
+  PICKUP_NOT_ACTIVATED:
+    "This pickup is not active yet. It becomes available 2 hours before the donor's scheduled slot.",
   TOO_MANY_ACTIVE_PICKUPS:
     "You have reached your maximum active pickup limit. Complete or release one first.",
   REQUEST_NOT_OPEN:

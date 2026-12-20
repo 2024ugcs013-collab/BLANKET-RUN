@@ -140,6 +140,13 @@ function DonorDashboardContent() {
                     {pickup.availabilitySlot && (
                       <p className="text-xs font-semibold text-[#0F3D3E]">
                         Meetup: {pickup.availabilitySlot}
+                        {pickup.status === "OPEN" && (
+                          <span className="ml-1.5 text-[#64748B]">
+                            {pickup.isActivate === false
+                              ? "· Scheduled (activates 2h before)"
+                              : `· Active (${pickup.searchRadiusKm ?? 5} km)`}
+                          </span>
+                        )}
                       </p>
                     )}
                     <p className="text-[11px] text-[#64748B]">

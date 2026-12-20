@@ -274,9 +274,13 @@ function DonorNewPickupContent() {
             {formattedPreview && (
               <p className="text-xs font-semibold text-[#0F3D3E]">
                 Selected meetup window: {formattedPreview}
-                {isImmediateEscalation && (
+                {isImmediateEscalation ? (
                   <span className="ml-1.5 text-[#C2410C]">
-                    (Within 2h — raised immediately for nearby volunteers)
+                    (Within 2h — activates immediately for nearest volunteers at 5 km)
+                  </span>
+                ) : (
+                  <span className="ml-1.5 text-[#64748B]">
+                    (Activates 2h before slot, expanding radius every 5 min if unclaimed)
                   </span>
                 )}
               </p>

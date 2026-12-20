@@ -16,6 +16,7 @@ export const handler = async (ev: AppSyncEvent<{ donorId: string; pickupId: stri
   await getVolunteer(vol);
   const p = await getPickup(donorId, pickupId);
   if (p.status !== "OPEN") throw new DomainError("ALREADY_ACCEPTED");
+  if (p.isActivate === false) throw new DomainError("PICKUP_NOT_ACTIVATED");
 
   return transactWithRetry(async () => ({
     items: [
@@ -26,11 +27,13 @@ export const handler = async (ev: AppSyncEvent<{ donorId: string; pickupId: stri
           Key: keys.pickup(donorId, pickupId),
           UpdateExpression:
             "SET #status = :acc, volunteerId = :vol, acceptedAt = :now, updatedAt = :now, #v = #v + :one, GSI1PK = :g1pk, GSI1SK = :g1sk REMOVE GSI4PK, GSI4SK",
-          ConditionExpression: "attribute_exists(PK) AND #status = :open",
+          ConditionExpression:
+            "attribute_exists(PK) AND #status = :open AND (attribute_not_exists(isActivate) OR isActivate = :true)",
           ExpressionAttributeNames: { "#status": "status", "#v": "version" },
           ExpressionAttributeValues: {
             ":acc": "ACCEPTED",
             ":open": "OPEN",
+            ":true": true,
             ":vol": vol,
             ":now": now,
             ":one": 1,

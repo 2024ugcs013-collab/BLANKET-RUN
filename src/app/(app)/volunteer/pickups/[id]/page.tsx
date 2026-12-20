@@ -260,13 +260,21 @@ function VolunteerPickupDetailContent() {
         </Alert>
       )}
 
+      {pickup.status === "OPEN" && pickup.isActivate === false && (
+        <Alert tone="info" title="Scheduled Pickup — Not Active Yet">
+          This pickup activates automatically 2 hours before the donor&apos;s
+          meetup slot ({pickup.availabilitySlot || "scheduled window"}).
+        </Alert>
+      )}
+
       {pickup.status === "OPEN" &&
-        pickup.isEscalated &&
+        pickup.isActivate === true &&
         (!pickup.slotEndAt || Date.parse(pickup.slotEndAt) > Date.now()) && (
-          <Alert tone="warning" title="Urgent Raised Pickup — Within 2 Hours">
+          <Alert tone="warning" title="Active Pickup — Ready for Collection">
             This donor&apos;s meetup window (
-            {pickup.availabilitySlot || "upcoming slot"}) is within 2 hours and
-            still needs a volunteer.
+            {pickup.availabilitySlot || "upcoming slot"}) is active and
+            broadcasting within {pickup.searchRadiusKm ?? 5} km (expands every 5
+            minutes if unclaimed).
           </Alert>
         )}
 
@@ -314,9 +322,12 @@ function VolunteerPickupDetailContent() {
               variant="primary"
               fullWidth
               loading={acceptMutation.loading}
+              disabled={pickup.isActivate === false}
               onClick={() => void handleAccept()}
             >
-              Accept This Pickup
+              {pickup.isActivate === false
+                ? "Waiting for 2h Activation Window"
+                : "Accept This Pickup"}
             </Button>
           </div>
         )}
