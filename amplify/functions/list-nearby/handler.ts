@@ -1,4 +1,4 @@
-import { QueryCommand } from "@aws-sdk/lib-dynamodb";
+import { QueryCommand, ScanCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, TABLE } from "../../shared/lib";
 import { geoCells, haversineKm } from "../../shared/geo";
 import { assertGroup } from "../../shared/auth";
@@ -9,6 +9,47 @@ export const handler = async (
 ) => {
   assertGroup(ev, ["Volunteer", "Admin", "Donor", "Shelter"]);
   const { lat, lng, prefix, radiusKm = 15 } = ev.arguments;
+
+  if (prefix === "CP#") {
+    const rawItems: Record<string, any>[] = [];
+    let lastEvaluatedKey: Record<string, any> | undefined;
+    do {
+      const result = await ddb.send(
+        new ScanCommand({
+          TableName: TABLE,
+          FilterExpression: "entityType = :cp",
+          ExpressionAttributeValues: { ":cp": "CollectionPoint" },
+          ExclusiveStartKey: lastEvaluatedKey,
+        })
+      );
+      if (result.Items) rawItems.push(...result.Items);
+      lastEvaluatedKey = result.LastEvaluatedKey;
+    } while (lastEvaluatedKey);
+
+    const seen = new Set<string>();
+    const out: Array<Record<string, any>> = [];
+    for (const raw of rawItems) {
+      const key = `${raw.PK}#${raw.SK}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (raw.isActive === false) continue;
+      const { otp: _removedOtp, ...safe } = raw;
+      const hasCoords =
+        typeof lat === "number" &&
+        typeof lng === "number" &&
+        Number.isFinite(lat) &&
+        Number.isFinite(lng) &&
+        typeof safe.lat === "number" &&
+        typeof safe.lng === "number" &&
+        Number.isFinite(safe.lat) &&
+        Number.isFinite(safe.lng);
+      const distanceKm = hasCoords ? haversineKm(lat, lng, safe.lat, safe.lng) : 0;
+      out.push({ ...safe, distanceKm });
+    }
+
+    return out.sort((a, b) => a.distanceKm - b.distanceKm || String(a.name || "").localeCompare(String(b.name || "")));
+  }
+
   const cells = geoCells(lat, lng, radiusKm);
 
   const rawItems: Record<string, any>[] = [];

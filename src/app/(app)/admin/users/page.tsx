@@ -362,7 +362,6 @@ function AdminUsersContent() {
                             : "border-[#E6D4A7] bg-[#FBF7EC] text-[#7A5616]",
                         ].join(" ")}
                       >
-                        {isConfirmed ? "Sign-In Ready" : u.userStatus}
                       </span>
                     </div>
 

@@ -1045,7 +1045,6 @@ export const mockApi = {
           entityType: "CollectionPoint" as const,
           distanceKm: haversineKm(input.lat, input.lng, cp.lat, cp.lng),
         }))
-        .filter((item) => item.distanceKm <= radiusKm)
         .sort((a, b) => a.distanceKm - b.distanceKm);
     }
 

@@ -325,7 +325,7 @@ export const OTP_CONFIG = {
 } as const;
 
 export const CLAIM_WINDOW_SECONDS = 2 * 60 * 60; // 2 hours
-export const POLL_INTERVAL_MS = 7000;
+export const POLL_INTERVAL_MS = 70000;
 export const DEFAULT_RADIUS_KM = 15;
 export const DEFAULT_VEHICLE_CAPACITY = 40;
 export const DEFAULT_MAX_ACTIVE_PICKUPS = 3;

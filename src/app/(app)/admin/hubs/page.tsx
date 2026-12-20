@@ -289,9 +289,6 @@ function AdminHubsContent() {
           <CardHeader className="flex-wrap gap-3">
             <div>
               <CardTitle>Active Collection Points</CardTitle>
-              <CardDescription>
-                Live hubs loaded directly from DynamoDB.
-              </CardDescription>
             </div>
             <Button
               size="sm"

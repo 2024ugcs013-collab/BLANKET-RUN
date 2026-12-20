@@ -75,37 +75,6 @@ export function LocationPicker({
           Use My GPS
         </Button>
       </div>
-
-      <div className="flex flex-wrap gap-1.5">
-        {DELHI_PRESET_LOCATIONS.map((preset) => {
-          const isSelected =
-            Math.abs(value.lat - preset.lat) < 0.001 &&
-            Math.abs(value.lng - preset.lng) < 0.001;
-          return (
-            <button
-              key={preset.id}
-              type="button"
-              disabled={disabled}
-              onClick={() =>
-                onChange({
-                  address: preset.address,
-                  lat: preset.lat,
-                  lng: preset.lng,
-                })
-              }
-              className={[
-                "rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer",
-                isSelected
-                  ? "border-[#102D49] bg-[#102D49] text-white"
-                  : "border-[#D8E3EC] bg-white text-[#52677C] hover:border-[#A9BDCF] hover:text-[#102D49]",
-              ].join(" ")}
-            >
-              {preset.label}
-            </button>
-          );
-        })}
-      </div>
-
       <Input
         label={addressLabel}
         value={value.address}
