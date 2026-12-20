@@ -172,7 +172,7 @@ function VolunteerRequestDetailContent() {
   if (error || !req) {
     return (
       <div className="max-w-3xl mx-auto space-y-4">
-        <Link href="/volunteer/discover" className="text-xs font-bold text-[#0F3D3E]">
+        <Link href="/volunteer/discover" className="text-xs font-medium text-[#102D49] hover:underline">
           ← Back to Discover
         </Link>
         <Alert tone="error">{error || "Shelter request not found."}</Alert>
@@ -190,14 +190,14 @@ function VolunteerRequestDetailContent() {
         <div>
           <Link
             href="/volunteer/discover"
-            className="text-xs font-bold text-[#0F3D3E] hover:underline"
+            className="text-xs font-medium text-[#52677C] hover:text-[#102D49] hover:underline"
           >
             ← Back to Discover
           </Link>
-          <h1 className="mt-1 text-2xl font-extrabold text-[#0F2C2E]">
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#102D49]">
             {req.shelterName}
           </h1>
-          <p className="text-xs text-[#64748B]">
+          <p className="text-xs text-[#52677C]">
             Request #{req.requestId} · Posted {formatIstDateTime(req.createdAt)}
           </p>
         </div>
@@ -236,7 +236,7 @@ function VolunteerRequestDetailContent() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-[#E6DED3] text-xs uppercase text-[#64748B]">
+              <tr className="border-b border-[#D8E3EC] text-xs font-medium uppercase tracking-wider text-[#52677C]">
                 <th className="py-2 pr-3">Item</th>
                 <th className="py-2 px-2 text-right">Requested</th>
                 <th className="py-2 px-2 text-right">Claimed</th>
@@ -245,25 +245,25 @@ function VolunteerRequestDetailContent() {
                 <th className="py-2 pl-2 text-right">Hub Avail.</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F0EAE0] tabular-nums">
+            <tbody className="divide-y divide-[#EDF4FA] tabular-nums">
               {Object.entries(req.lines).map(([key, line]) => {
                 const avail = stockByItem[key as ItemType]?.availableQuantity ?? 0;
                 return (
                   <tr key={key}>
-                    <td className="py-2.5 pr-3 font-bold text-[#0F2C2E]">
+                    <td className="py-2.5 pr-3 font-semibold text-[#102D49]">
                       {ITEM_META[key as ItemType]?.pluralLabel ?? key}
                     </td>
-                    <td className="py-2.5 px-2 text-right">{line.requested}</td>
-                    <td className="py-2.5 px-2 text-right text-[#B45309]">
+                    <td className="py-2.5 px-2 text-right text-[#52677C]">{line.requested}</td>
+                    <td className="py-2.5 px-2 text-right text-[#7A5616]">
                       {line.claimed}
                     </td>
-                    <td className="py-2.5 px-2 text-right text-[#15803D]">
+                    <td className="py-2.5 px-2 text-right text-[#165532]">
                       {line.delivered}
                     </td>
-                    <td className="py-2.5 px-2 text-right font-extrabold text-[#0F2C2E]">
+                    <td className="py-2.5 px-2 text-right font-semibold text-[#102D49]">
                       {line.remaining}
                     </td>
-                    <td className="py-2.5 pl-2 text-right font-bold text-[#0F3D3E]">
+                    <td className="py-2.5 pl-2 text-right font-semibold text-[#102D49]">
                       {stockLoading ? "…" : avail}
                     </td>
                   </tr>
@@ -281,7 +281,7 @@ function VolunteerRequestDetailContent() {
               <CardTitle>Claim Delivery Run</CardTitle>
               <CardDescription>
                 Remaining vehicle capacity:{" "}
-                <strong className="text-[#0F2C2E]">
+                <strong className="text-[#102D49]">
                   {volunteerLoaded ? `${remainingCap} units` : "Loading…"}
                 </strong>
                 . Reserved stock is held for 2 hours.

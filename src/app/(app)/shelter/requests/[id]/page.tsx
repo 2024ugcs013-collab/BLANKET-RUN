@@ -112,7 +112,7 @@ function ShelterRequestDetailContent() {
   if (error || !req) {
     return (
       <div className="max-w-3xl mx-auto space-y-4">
-        <Link href="/shelter" className="text-xs font-bold text-[#0F3D3E]">
+        <Link href="/shelter" className="text-xs font-medium text-[#102D49] hover:underline">
           ← Back to Shelter Requests
         </Link>
         <Alert tone="error">{error || "Request not found."}</Alert>
@@ -128,14 +128,14 @@ function ShelterRequestDetailContent() {
         <div>
           <Link
             href="/shelter"
-            className="text-xs font-bold text-[#0F3D3E] hover:underline"
+            className="text-xs font-medium text-[#52677C] hover:text-[#102D49] hover:underline"
           >
             ← Back to Shelter Requests
           </Link>
-          <h1 className="mt-1 text-2xl font-extrabold text-[#0F2C2E]">
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#102D49]">
             Request #{req.requestId}
           </h1>
-          <p className="text-xs text-[#64748B]">
+          <p className="text-xs text-[#52677C]">
             Updated {formatIstDateTime(req.updatedAt)} · Version {req.version}
           </p>
         </div>
@@ -176,7 +176,7 @@ function ShelterRequestDetailContent() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-[#E6DED3] text-xs uppercase text-[#64748B]">
+              <tr className="border-b border-[#D8E3EC] text-xs font-medium uppercase tracking-wider text-[#52677C]">
                 <th className="py-2 pr-3">Item</th>
                 <th className="py-2 px-2 text-right">Requested</th>
                 <th className="py-2 px-2 text-right">Claimed</th>
@@ -184,20 +184,20 @@ function ShelterRequestDetailContent() {
                 <th className="py-2 pl-2 text-right">Remaining</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F0EAE0] tabular-nums">
+            <tbody className="divide-y divide-[#EDF4FA] tabular-nums">
               {Object.entries(req.lines).map(([key, line]) => (
                 <tr key={key}>
-                  <td className="py-2.5 pr-3 font-bold text-[#0F2C2E]">
+                  <td className="py-2.5 pr-3 font-semibold text-[#102D49]">
                     {ITEM_META[key as ItemType]?.pluralLabel ?? key}
                   </td>
-                  <td className="py-2.5 px-2 text-right">{line.requested}</td>
-                  <td className="py-2.5 px-2 text-right text-[#B45309]">
+                  <td className="py-2.5 px-2 text-right text-[#52677C]">{line.requested}</td>
+                  <td className="py-2.5 px-2 text-right text-[#7A5616]">
                     {line.claimed}
                   </td>
-                  <td className="py-2.5 px-2 text-right text-[#15803D]">
+                  <td className="py-2.5 px-2 text-right text-[#165532]">
                     {line.delivered}
                   </td>
-                  <td className="py-2.5 pl-2 text-right font-extrabold text-[#0F2C2E]">
+                  <td className="py-2.5 pl-2 text-right font-semibold text-[#102D49]">
                     {line.remaining}
                   </td>
                 </tr>
@@ -268,19 +268,19 @@ function ShelterRequestDetailContent() {
         </CardHeader>
 
         {claims.length === 0 ? (
-          <p className="text-sm text-[#64748B]">No volunteer claims yet.</p>
+          <p className="text-sm text-[#52677C]">No volunteer claims yet.</p>
         ) : (
           <div className="space-y-2.5">
             {claims.map((claim) => (
               <div
                 key={claim.claimId}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E6DED3] bg-[#FAF7F2] px-3.5 py-2.5 text-sm"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D8E3EC] bg-[#F8FBFF] px-3.5 py-2.5 text-sm"
               >
                 <div>
-                  <p className="font-bold text-[#0F2C2E]">
+                  <p className="font-semibold text-[#102D49]">
                     {formatItemsSummary(claim.items)}
                   </p>
-                  <p className="text-xs text-[#64748B]">
+                  <p className="text-xs text-[#52677C]">
                     Claim {claim.claimId} · Volunteer {claim.volunteerId}
                   </p>
                 </div>
@@ -316,7 +316,7 @@ function ShelterRequestDetailContent() {
           </>
         }
       >
-        <p className="text-sm text-[#475569]">
+        <p className="text-sm text-[#52677C]">
           Any items already in transit (`PICKED_UP`) will still complete cleanly.
         </p>
       </Modal>

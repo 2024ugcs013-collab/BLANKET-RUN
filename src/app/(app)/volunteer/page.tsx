@@ -61,17 +61,11 @@ function VolunteerDashboardContent() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#D8E3EC] pb-5">
         <div>
-          <p className="text-xs font-extrabold uppercase tracking-wider text-[#D9531E]">
-            Volunteer Field Console
-          </p>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F2C2E]">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#102D49]">
             {volunteer?.name ? `Hi, ${volunteer.name}` : "My Field Runs"}
           </h1>
-          <p className="text-sm text-[#5B6472]">
-            Manage donor pickups, hub reservations, and verified shelter deliveries.
-          </p>
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -90,26 +84,26 @@ function VolunteerDashboardContent() {
 
       {/* Vehicle Capacity & Active Pickups Meter */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <Card className="md:col-span-2 space-y-3">
-          <div className="flex items-center justify-between gap-2">
+        <Card className="md:col-span-2 space-y-3 bg-[#EDF4FA]/60 border-[#C6DAEB]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
-                Vehicle Capacity Meter
+              <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
+                Vehicle Capacity
               </p>
-              <p className="mt-0.5 text-xl font-extrabold text-[#0F2C2E] tabular-nums">
+              <p className="mt-1 text-2xl font-semibold text-[#102D49] tabular-nums">
                 {capRem}{" "}
-                <span className="text-sm font-medium text-[#64748B]">
+                <span className="text-sm font-normal text-[#52677C]">
                   / {capTotal} units remaining
                 </span>
               </p>
             </div>
-            <span className="rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#065F46]">
+            <span className="rounded-full border border-[#C6DAEB] bg-white px-3 py-1 text-xs font-medium text-[#102D49] tabular-nums">
               {capUsed} units loaded
             </span>
           </div>
-          <div className="h-3 w-full overflow-hidden rounded-full bg-[#EFE8DC]">
+          <div className="h-2.5 w-full overflow-hidden rounded-full bg-white border border-[#D8E3EC]">
             <div
-              className="h-full bg-[#0F3D3E] transition-all"
+              className="h-full bg-[#102D49] transition-all"
               style={{ width: `${capPct}%` }}
             />
           </div>
@@ -117,18 +111,18 @@ function VolunteerDashboardContent() {
 
         <Card className="flex flex-col justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+            <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
               Active Pickups & Claims
             </p>
-            <p className="mt-1 text-2xl font-extrabold text-[#0F2C2E] tabular-nums">
-              {volunteer?.activePickups ?? activePickups.length}{" "}
-              <span className="text-sm font-medium text-[#64748B]">
-                / {volunteer?.maxActivePickups ?? 3} pickups
+            <p className="mt-1.5 text-2xl font-semibold text-[#102D49] tabular-nums">
+              {volunteer?.activePickups ?? activePickups.length}
+              <span className="text-sm font-normal text-[#52677C]">
+                {" "}/ {volunteer?.maxActivePickups ?? 3}
               </span>
             </p>
           </div>
-          <p className="text-xs text-[#64748B] mt-2">
-            {activeClaims.length} active claims · {pastItemsCount} completed runs
+          <p className="text-xs text-[#52677C] mt-2 tabular-nums">
+            {activeClaims.length} claims · {pastItemsCount} completed
           </p>
         </Card>
       </div>
@@ -137,17 +131,23 @@ function VolunteerDashboardContent() {
       <Card className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-0.5 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-xs font-extrabold uppercase tracking-wider text-[#0F3D3E]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#102D49]">
               Live Location Sharing
             </p>
             <span
               className={[
-                "rounded-full px-2 py-0.5 text-[11px] font-bold",
+                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium",
                 locationTracker.tracking
-                  ? "bg-[#DCFCE7] text-[#166534]"
-                  : "bg-[#F1F5F9] text-[#475569]",
+                  ? "border-[#BBF7D0] bg-[#F2FBF5] text-[#165532]"
+                  : "border-[#D8E3EC] bg-[#EDF4FA] text-[#52677C]",
               ].join(" ")}
             >
+              <span
+                className={[
+                  "h-1.5 w-1.5 rounded-full",
+                  locationTracker.tracking ? "bg-[#165532]" : "bg-[#A9BDCF]",
+                ].join(" ")}
+              />
               {locationTracker.tracking
                 ? locationTracker.syncing
                   ? "Syncing…"
@@ -155,15 +155,15 @@ function VolunteerDashboardContent() {
                 : "Paused"}
             </span>
           </div>
-          <p className="text-xs text-[#5B6472] tabular-nums">
+          <p className="text-xs text-[#52677C]">
             {locationTracker.lastCoords
-              ? `Synced ${locationTracker.lastCoords.live_lat.toFixed(5)}, ${locationTracker.lastCoords.live_long.toFixed(5)}${locationTracker.lastSentAt ? ` · ${formatIstDateTime(locationTracker.lastSentAt)}` : ""}`
-              : volunteer?.live_lat != null && volunteer?.live_long != null
-                ? `Last saved ${volunteer.live_lat.toFixed(5)}, ${volunteer.live_long.toFixed(5)}${volunteer.locationUpdatedAt ? ` · ${formatIstDateTime(volunteer.locationUpdatedAt)}` : ""}`
-                : "Updates every 20s or after moving 50m while active."}
+              ? `Location updated${locationTracker.lastSentAt ? ` · ${formatIstDateTime(locationTracker.lastSentAt)}` : ""}`
+              : volunteer?.locationUpdatedAt
+                ? `Last updated · ${formatIstDateTime(volunteer.locationUpdatedAt)}`
+                : "Not sharing location yet."}
           </p>
           {locationTracker.error && (
-            <p className="text-xs font-medium text-[#DC2626]">
+            <p className="text-xs font-medium text-[#B91C1C]">
               {locationTracker.error}
             </p>
           )}
@@ -195,46 +195,46 @@ function VolunteerDashboardContent() {
           {/* Active Donor Pickups */}
           <section className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-extrabold text-[#0F2C2E]">
-                Assigned Donor Pickups ({activePickups.length})
+              <h2 className="text-base font-semibold text-[#102D49]">
+                My Pickups ({activePickups.length})
               </h2>
               <Link
                 href="/volunteer/discover?tab=PICKUP"
-                className="text-xs font-bold text-[#D9531E] hover:underline"
+                className="text-xs font-medium text-[#102D49] hover:underline"
               >
                 Find pickups →
               </Link>
             </div>
 
             {activePickups.length === 0 ? (
-              <Card className="text-center py-8 text-sm text-[#64748B]">
-                No active donor pickups assigned. Browse open pickups nearby.
+              <Card className="text-center py-8 text-sm text-[#52677C] border-dashed border-[#A9BDCF] bg-[#EDF4FA]/35">
+                No active pickups.
               </Card>
             ) : (
               activePickups.map((pickup) => (
                 <Link
                   key={pickup.pickupId}
                   href={`/volunteer/pickups/${pickup.pickupId}`}
-                  className="block"
+                  className="block group"
                 >
-                  <Card className="hover:border-[#0F3D3E] transition-colors">
+                  <Card className="transition-all group-hover:border-[#102D49]/45 group-hover:shadow-[0_6px_20px_-8px_rgba(16,45,73,0.12)]">
                     <div className="flex items-start justify-between gap-3">
                       <div className="space-y-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-bold text-[#0F2C2E]">
+                          <span className="text-sm font-semibold text-[#102D49]">
                             {formatItemsSummary(pickup.items)}
                           </span>
                           <StatusBadge kind="pickup" value={pickup.status} />
                         </div>
-                        <p className="text-xs text-[#5B6472] truncate">
+                        <p className="text-xs text-[#52677C] truncate">
                           {pickup.pickupAddress}
                         </p>
-                        <p className="text-[11px] text-[#64748B]">
+                        <p className="text-[11px] text-[#52677C]">
                           Hub {pickup.collectionPointId} · Updated{" "}
                           {formatIstDateTime(pickup.updatedAt)}
                         </p>
                       </div>
-                      <span className="text-xs font-bold text-[#0F3D3E] shrink-0">
+                      <span className="text-xs font-medium text-[#102D49] group-hover:underline shrink-0">
                         Open →
                       </span>
                     </div>
@@ -247,21 +247,20 @@ function VolunteerDashboardContent() {
           {/* Active Shelter Claims */}
           <section className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-extrabold text-[#0F2C2E]">
-                Shelter Delivery Claims ({activeClaims.length})
+              <h2 className="text-base font-semibold text-[#102D49]">
+                My Deliveries ({activeClaims.length})
               </h2>
               <Link
                 href="/volunteer/discover?tab=REQ"
-                className="text-xs font-bold text-[#D9531E] hover:underline"
+                className="text-xs font-medium text-[#102D49] hover:underline"
               >
                 Find requests →
               </Link>
             </div>
 
             {activeClaims.length === 0 ? (
-              <Card className="text-center py-8 text-sm text-[#64748B]">
-                No active shelter claims. Claim an open shelter request to
-                deliver reserved hub stock.
+              <Card className="text-center py-8 text-sm text-[#52677C] border-dashed border-[#A9BDCF] bg-[#EDF4FA]/35">
+                No active deliveries.
               </Card>
             ) : (
               activeClaims.map((claim) => {
@@ -270,13 +269,13 @@ function VolunteerDashboardContent() {
                   <Link
                     key={claim.claimId}
                     href={`/volunteer/claims/${claim.claimId}`}
-                    className="block"
+                    className="block group"
                   >
-                    <Card className="hover:border-[#0F3D3E] transition-colors">
+                    <Card className="transition-all group-hover:border-[#102D49]/45 group-hover:shadow-[0_6px_20px_-8px_rgba(16,45,73,0.12)]">
                       <div className="flex items-start justify-between gap-3">
                         <div className="space-y-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-bold text-[#0F2C2E]">
+                            <span className="text-sm font-semibold text-[#102D49]">
                               {claim.snapshot.shelterName}
                             </span>
                             <StatusBadge kind="claim" value={claim.status} />
@@ -285,19 +284,19 @@ function VolunteerDashboardContent() {
                               value={claim.snapshot.urgency}
                             />
                           </div>
-                          <p className="text-xs text-[#5B6472]">
+                          <p className="text-xs text-[#52677C]">
                             {formatItemsSummary(claim.items)} · From{" "}
                             {claim.snapshot.collectionPointName}
                           </p>
                           {claim.status === "CLAIMED" && (
-                            <p className="text-[11px] font-bold text-[#B45309] tabular-nums">
+                            <p className="text-[11px] font-medium text-[#7A5616] tabular-nums">
                               {cd.expired
                                 ? "Reservation expired"
                                 : `Hub hold expires in ${cd.label}`}
                             </p>
                           )}
                         </div>
-                        <span className="text-xs font-bold text-[#0F3D3E] shrink-0">
+                        <span className="text-xs font-medium text-[#102D49] group-hover:underline shrink-0">
                           Manage →
                         </span>
                       </div>

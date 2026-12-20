@@ -93,14 +93,14 @@ function ShelterDeliveriesContent() {
         <div>
           <Link
             href="/shelter"
-            className="text-xs font-bold text-[#0F3D3E] hover:underline"
+            className="text-xs font-medium text-[#52677C] hover:text-[#102D49] hover:underline"
           >
             ← Back to Requests
           </Link>
-          <h1 className="mt-1 text-2xl font-extrabold text-[#0F2C2E]">
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#102D49]">
             Incoming Deliveries & Recipient OTPs
           </h1>
-          <p className="text-sm text-[#5B6472]">
+          <p className="mt-1 text-sm text-[#52677C]">
             Share the 6-digit OTP below with the arriving volunteer only after
             checking physical items.
           </p>
@@ -122,12 +122,12 @@ function ShelterDeliveriesContent() {
       ) : (
         <>
           <section className="space-y-3">
-            <h2 className="text-lg font-extrabold text-[#0F2C2E]">
+            <h2 className="text-base font-semibold text-[#102D49]">
               Out for Delivery ({enRouteClaims.length})
             </h2>
 
             {enRouteClaims.length === 0 ? (
-              <Card className="text-center py-8 text-sm text-[#64748B]">
+              <Card className="text-center py-8 text-sm text-[#52677C] border-dashed border-[#A9BDCF] bg-[#EDF4FA]/35">
                 No deliveries are currently out for handover.
               </Card>
             ) : (
@@ -140,17 +140,17 @@ function ShelterDeliveriesContent() {
                 return (
                   <Card
                     key={claim.claimId}
-                    className="border-2 border-[#D9531E]/60 bg-[#FFF7ED]/60 space-y-3"
+                    className="border-2 border-[#102D49] bg-[#EDF4FA] space-y-3"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-base font-extrabold text-[#0F2C2E]">
+                          <span className="text-base font-semibold text-[#102D49]">
                             {formatItemsSummary(claim.items)}
                           </span>
                           <StatusBadge kind="claim" value={claim.status} />
                         </div>
-                        <p className="text-xs text-[#5B6472] mt-0.5">
+                        <p className="text-xs text-[#52677C] mt-0.5">
                           Claim {claim.claimId} · From{" "}
                           {claim.snapshot.collectionPointName} · Volunteer{" "}
                           {claim.volunteerId}
@@ -158,22 +158,22 @@ function ShelterDeliveriesContent() {
                       </div>
 
                       {cd && (
-                        <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-[#C2410C] border border-[#FDBA74]">
+                        <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-[#102D49] border border-[#C6DAEB] tabular-nums">
                           {cd.expired ? "OTP Expired" : `Valid ${cd.label}`}
                         </span>
                       )}
                     </div>
 
-                    <div className="rounded-xl border border-[#FED7AA] bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                    <div className="rounded-xl border border-[#C6DAEB] bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#C2410C]">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#52677C]">
                           Shelter Handover OTP
                         </p>
-                        <p className="text-2xl sm:text-3xl font-black tracking-[0.28em] text-[#0F2C2E] tabular-nums">
+                        <p className="text-2xl sm:text-3xl font-semibold tracking-[0.25em] text-[#102D49] tabular-nums">
                           {demoOtp?.otp || "Waiting for volunteer"}
                         </p>
                       </div>
-                      <p className="text-xs text-[#64748B] max-w-xs">
+                      <p className="text-xs text-[#52677C] max-w-xs">
                         {demoOtp
                           ? "Give this code to the volunteer once all listed units are received."
                           : "OTP appears here once the volunteer taps Send Delivery OTP on arrival."}
@@ -186,12 +186,12 @@ function ShelterDeliveriesContent() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-lg font-extrabold text-[#0F2C2E]">
+            <h2 className="text-base font-semibold text-[#102D49]">
               Reserved & Completed Deliveries ({otherClaims.length})
             </h2>
 
             {otherClaims.length === 0 ? (
-              <Card className="text-center py-6 text-sm text-[#64748B]">
+              <Card className="text-center py-6 text-sm text-[#52677C] border-dashed border-[#A9BDCF] bg-[#EDF4FA]/35">
                 No reserved or past delivery logs yet.
               </Card>
             ) : (
@@ -200,10 +200,10 @@ function ShelterDeliveriesContent() {
                   <Card key={claim.claimId} className="p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <p className="text-sm font-bold text-[#0F2C2E]">
+                        <p className="text-sm font-semibold text-[#102D49]">
                           {formatItemsSummary(claim.items)}
                         </p>
-                        <p className="text-xs text-[#64748B]">
+                        <p className="text-xs text-[#52677C]">
                           Claim {claim.claimId} · Updated{" "}
                           {formatIstDateTime(
                             claim.deliveredAt || claim.updatedAt

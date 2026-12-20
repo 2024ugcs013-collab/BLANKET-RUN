@@ -89,11 +89,11 @@ function DonorNewPickupContent() {
         <div>
           <Link
             href="/donor"
-            className="text-xs font-bold text-[#0F3D3E] hover:underline"
+            className="text-xs font-medium text-[#52677C] hover:text-[#102D49] hover:underline"
           >
             ← Back to My Pickups
           </Link>
-          <h1 className="mt-1 text-2xl font-extrabold text-[#0F2C2E]">
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#102D49]">
             Schedule a Donation Pickup
           </h1>
         </div>

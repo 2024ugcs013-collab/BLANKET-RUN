@@ -55,27 +55,27 @@ function AdminLogsContent() {
         <div>
           <Link
             href="/admin"
-            className="text-xs font-bold text-[#0F3D3E] hover:underline"
+            className="text-xs font-medium text-[#52677C] hover:text-[#102D49] hover:underline"
           >
             ← Back to Hub Overview
           </Link>
-          <h1 className="mt-1 text-2xl font-extrabold text-[#0F2C2E]">
+          <h1 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-[#102D49]">
             Verified Delivery Logs (IST)
           </h1>
-          <p className="text-sm text-[#5B6472]">
+          <p className="mt-1 text-sm text-[#52677C]">
             Audit trail of shelter handovers verified by 6-digit OTP.
           </p>
         </div>
 
-        <div className="flex gap-1.5 rounded-xl border border-[#D6CCC0] bg-white p-1">
+        <div className="flex gap-1.5 rounded-xl border border-[#D8E3EC] bg-white p-1">
           <button
             type="button"
             onClick={() => setMode("day")}
             className={[
-              "rounded-lg px-3 py-1.5 text-xs font-bold cursor-pointer",
+              "rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors",
               mode === "day"
-                ? "bg-[#0F3D3E] text-white"
-                : "text-[#475569] hover:bg-[#FAF7F2]",
+                ? "bg-[#102D49] text-white"
+                : "text-[#52677C] hover:bg-[#EDF4FA] hover:text-[#102D49]",
             ].join(" ")}
           >
             Single Day
@@ -84,10 +84,10 @@ function AdminLogsContent() {
             type="button"
             onClick={() => setMode("range")}
             className={[
-              "rounded-lg px-3 py-1.5 text-xs font-bold cursor-pointer",
+              "rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors",
               mode === "range"
-                ? "bg-[#0F3D3E] text-white"
-                : "text-[#475569] hover:bg-[#FAF7F2]",
+                ? "bg-[#102D49] text-white"
+                : "text-[#52677C] hover:bg-[#EDF4FA] hover:text-[#102D49]",
             ].join(" ")}
           >
             Date Range
@@ -139,19 +139,19 @@ function AdminLogsContent() {
       </Card>
 
       <div className="grid grid-cols-2 gap-3 max-w-md">
-        <Card className="p-4">
-          <p className="text-xs font-semibold text-[#64748B]">
+        <Card className="p-4 sm:p-5">
+          <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
             Verified Deliveries
           </p>
-          <p className="mt-1 text-2xl font-extrabold text-[#0F2C2E] tabular-nums">
+          <p className="mt-1.5 text-2xl font-semibold text-[#102D49] tabular-nums">
             {logs.length}
           </p>
         </Card>
-        <Card className="p-4">
-          <p className="text-xs font-semibold text-[#64748B]">
+        <Card className="p-4 sm:p-5 bg-[#EDF4FA]/65 border-[#C6DAEB]">
+          <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
             Units Dispatched
           </p>
-          <p className="mt-1 text-2xl font-extrabold text-[#15803D] tabular-nums">
+          <p className="mt-1.5 text-2xl font-semibold text-[#102D49] tabular-nums">
             {totalUnitsDispatched}
           </p>
         </Card>
@@ -162,7 +162,7 @@ function AdminLogsContent() {
       {loading ? (
         <CardSkeleton lines={5} />
       ) : logs.length === 0 ? (
-        <Card className="text-center py-10 text-sm text-[#64748B]">
+        <Card className="text-center py-10 text-sm text-[#52677C] border-dashed border-[#A9BDCF] bg-[#EDF4FA]/35">
           No verified deliveries recorded for the selected IST window.
         </Card>
       ) : (
@@ -179,34 +179,34 @@ function AdminLogsContent() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-[#E6DED3] text-xs uppercase text-[#64748B]">
-                  <th className="py-2 pr-3">Delivered At (IST)</th>
-                  <th className="py-2 px-2">Shelter</th>
-                  <th className="py-2 px-2">Items</th>
-                  <th className="py-2 px-2 text-right">Units</th>
-                  <th className="py-2 px-2">Volunteer</th>
-                  <th className="py-2 pl-2">Hub</th>
+                <tr className="border-b border-[#D8E3EC] text-xs font-medium uppercase tracking-wider text-[#52677C]">
+                  <th className="py-2.5 pr-3">Delivered At (IST)</th>
+                  <th className="py-2.5 px-2">Shelter</th>
+                  <th className="py-2.5 px-2">Items</th>
+                  <th className="py-2.5 px-2 text-right">Units</th>
+                  <th className="py-2.5 px-2">Volunteer</th>
+                  <th className="py-2.5 pl-2">Hub</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F0EAE0]">
+              <tbody className="divide-y divide-[#EDF4FA]">
                 {logs.map((log) => (
-                  <tr key={log.claimId}>
-                    <td className="py-3 pr-3 text-xs font-medium text-[#1E293B] whitespace-nowrap">
+                  <tr key={log.claimId} className="hover:bg-[#F8FBFF]">
+                    <td className="py-3 pr-3 text-xs font-medium text-[#102D49] whitespace-nowrap">
                       {formatIstDateTime(log.deliveredAt)}
                     </td>
-                    <td className="py-3 px-2 font-bold text-[#0F2C2E]">
+                    <td className="py-3 px-2 font-semibold text-[#102D49]">
                       {log.shelterName}
                     </td>
-                    <td className="py-3 px-2 text-xs text-[#475569]">
+                    <td className="py-3 px-2 text-xs text-[#52677C]">
                       {formatItemsSummary(log.items)}
                     </td>
-                    <td className="py-3 px-2 text-right font-extrabold text-[#15803D] tabular-nums">
+                    <td className="py-3 px-2 text-right font-semibold text-[#102D49] tabular-nums">
                       {log.totalUnits}
                     </td>
-                    <td className="py-3 px-2 text-xs text-[#64748B]">
+                    <td className="py-3 px-2 text-xs text-[#52677C]">
                       {log.volunteerId}
                     </td>
-                    <td className="py-3 pl-2 text-xs text-[#64748B]">
+                    <td className="py-3 pl-2 text-xs text-[#52677C]">
                       {log.collectionPointId}
                     </td>
                   </tr>

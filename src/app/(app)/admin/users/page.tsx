@@ -146,15 +146,15 @@ function AdminUsersContent() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#D8E3EC] pb-5">
         <div>
-          <p className="text-xs font-extrabold uppercase tracking-wider text-[#D9531E]">
+          <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
             Admin User Provisioning
           </p>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F2C2E]">
+          <h1 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-[#102D49]">
             Volunteers &amp; Night Shelters
           </h1>
-          <p className="text-sm text-[#5B6472]">
+          <p className="mt-1 text-sm text-[#52677C]">
             Register Volunteer Runner and Night Shelter Home accounts. Only
             Donors self-register publicly; Admin, Volunteer, and Shelter accounts
             are sign-in only.
@@ -272,13 +272,13 @@ function AdminUsersContent() {
               />
             )}
 
-            <div className="space-y-2 rounded-xl border border-[#E6DED3] bg-[#FAF7F2] p-3 text-xs text-[#334155]">
+            <div className="space-y-2 rounded-xl border border-[#D8E3EC] bg-[#EDF4FA]/65 p-3 text-xs text-[#52677C]">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={requirePasswordChange}
                   onChange={(e) => setRequirePasswordChange(e.target.checked)}
-                  className="h-4 w-4 rounded border-[#CBD5E1] text-[#0F3D3E]"
+                  className="h-4 w-4 rounded border-[#A9BDCF] accent-[#102D49]"
                 />
                 <span>Require password change on first sign-in</span>
               </label>
@@ -287,7 +287,7 @@ function AdminUsersContent() {
                   type="checkbox"
                   checked={sendInviteEmail}
                   onChange={(e) => setSendInviteEmail(e.target.checked)}
-                  className="h-4 w-4 rounded border-[#CBD5E1] text-[#0F3D3E]"
+                  className="h-4 w-4 rounded border-[#A9BDCF] accent-[#102D49]"
                 />
                 <span>Send Cognito invite email (AWS email quota applies)</span>
               </label>
@@ -345,11 +345,11 @@ function AdminUsersContent() {
               <CardSkeleton lines={2} />
             </div>
           ) : users.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#D6CFC4] bg-[#FAF7F2] p-8 text-center">
-              <p className="text-sm font-bold text-[#0F2C2E]">
+            <div className="rounded-xl border border-dashed border-[#A9BDCF] bg-[#EDF4FA]/40 p-8 text-center">
+              <p className="text-sm font-semibold text-[#102D49]">
                 No accounts found for this filter yet
               </p>
-              <p className="mt-1 text-xs text-[#64748B]">
+              <p className="mt-1 text-xs text-[#52677C]">
                 Use the registration form to issue Volunteer or Shelter Home
                 credentials.
               </p>
@@ -362,19 +362,19 @@ function AdminUsersContent() {
                 return (
                   <div
                     key={`${u.role}-${u.sub}`}
-                    className="rounded-xl border border-[#E6DED3] bg-[#FAF7F2] p-4 space-y-2"
+                    className="rounded-xl border border-[#D8E3EC] bg-[#F8FBFF] p-4 space-y-2"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-extrabold text-[#0F2C2E]">
+                        <span className="text-sm font-semibold text-[#102D49]">
                           {u.name}
                         </span>
                         <span
                           className={[
-                            "rounded-full border px-2 py-0.5 text-[11px] font-bold",
+                            "rounded-full border px-2 py-0.5 text-[11px] font-medium",
                             isVolunteer
-                              ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]"
-                              : "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]",
+                              ? "border-[#C6DAEB] bg-[#EDF4FA] text-[#102D49]"
+                              : "border-[#D8E3EC] bg-white text-[#52677C]",
                           ].join(" ")}
                         >
                           {ROLE_LABELS[u.role].shortLabel}
@@ -383,28 +383,28 @@ function AdminUsersContent() {
 
                       <span
                         className={[
-                          "rounded-full px-2 py-0.5 text-[11px] font-bold",
+                          "rounded-full border px-2 py-0.5 text-[11px] font-medium",
                           isConfirmed
-                            ? "bg-[#DCFCE7] text-[#166534]"
-                            : "bg-[#FEF3C7] text-[#92400E]",
+                            ? "border-[#BBF7D0] bg-[#F2FBF5] text-[#165532]"
+                            : "border-[#E6D4A7] bg-[#FBF7EC] text-[#7A5616]",
                         ].join(" ")}
                       >
                         {isConfirmed ? "Sign-In Ready" : u.userStatus}
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-1 text-xs text-[#475569] sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-1 text-xs text-[#52677C] sm:grid-cols-2">
                       <p>
-                        <span className="font-semibold text-[#0F2C2E]">Email:</span>{" "}
+                        <span className="font-semibold text-[#102D49]">Email:</span>{" "}
                         {u.email}
                       </p>
                       <p>
-                        <span className="font-semibold text-[#0F2C2E]">Phone:</span>{" "}
+                        <span className="font-semibold text-[#102D49]">Phone:</span>{" "}
                         {u.phone || "—"}
                       </p>
                       {isVolunteer ? (
                         <p>
-                          <span className="font-semibold text-[#0F2C2E]">
+                          <span className="font-semibold text-[#102D49]">
                             Capacity:
                           </span>{" "}
                           {u.remainingCapacity ?? u.vehicleCapacityUnits ?? 40} /{" "}
@@ -412,14 +412,14 @@ function AdminUsersContent() {
                         </p>
                       ) : (
                         <p className="sm:col-span-2">
-                          <span className="font-semibold text-[#0F2C2E]">
+                          <span className="font-semibold text-[#102D49]">
                             Address:
                           </span>{" "}
                           {u.address || "—"}
                         </p>
                       )}
                       {u.createdAt && (
-                        <p className="text-[11px] text-[#64748B] sm:col-span-2">
+                        <p className="text-[11px] text-[#52677C] sm:col-span-2">
                           Provisioned {formatIstDateTime(u.createdAt)}
                         </p>
                       )}

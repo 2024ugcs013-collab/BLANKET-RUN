@@ -111,13 +111,13 @@ function VolunteerDiscoverContent() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-extrabold uppercase tracking-wider text-[#D9531E]">
+          <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
             Delhi NCR Geo Discovery
           </p>
-          <h1 className="text-2xl font-extrabold text-[#0F2C2E]">
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#102D49]">
             Discover Nearby Runs
           </h1>
-          <p className="text-sm text-[#5B6472]">
+          <p className="mt-1 text-sm text-[#52677C]">
             View night shelters in purple and collection hubs in red. Hover any
             pin for its name and click to open its profile.
           </p>
@@ -217,20 +217,20 @@ function VolunteerDiscoverContent() {
         }
       >
         {selectedHub && (
-          <div className="space-y-2.5 text-sm text-[#334155]">
+          <div className="space-y-2.5 text-sm text-[#52677C]">
             <p>
-              <span className="font-semibold text-[#0F2C2E]">Hub ID:</span>{" "}
+              <span className="font-semibold text-[#102D49]">Hub ID:</span>{" "}
               <span className="font-mono text-xs">{selectedHub.collectionPointId}</span>
             </p>
             <p>
-              <span className="font-semibold text-[#0F2C2E]">Address:</span>{" "}
+              <span className="font-semibold text-[#102D49]">Address:</span>{" "}
               {selectedHub.address}
             </p>
             <p className="tabular-nums">
-              <span className="font-semibold text-[#0F2C2E]">Distance:</span>{" "}
+              <span className="font-semibold text-[#102D49]">Distance:</span>{" "}
               {formatDistanceKm(selectedHub.distanceKm)} away
             </p>
-            <p className="tabular-nums text-xs text-[#64748B]">
+            <p className="tabular-nums text-xs text-[#52677C]">
               Coordinates: {formatCoordinates(selectedHub.lat, selectedHub.lng)}
             </p>
           </div>

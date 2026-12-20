@@ -211,7 +211,7 @@ function VolunteerClaimDetailContent() {
   if (error || !claim) {
     return (
       <div className="max-w-2xl mx-auto space-y-4">
-        <Link href="/volunteer" className="text-xs font-bold text-[#0F3D3E]">
+        <Link href="/volunteer" className="text-xs font-medium text-[#102D49] hover:underline">
           ← Back to My Tasks
         </Link>
         <Alert tone="error">{error || "Delivery claim not found."}</Alert>
@@ -228,11 +228,11 @@ function VolunteerClaimDetailContent() {
         <div>
           <Link
             href="/volunteer"
-            className="text-xs font-bold text-[#0F3D3E] hover:underline"
+            className="text-xs font-medium text-[#52677C] hover:text-[#102D49] hover:underline"
           >
             ← Back to Volunteer Tasks
           </Link>
-          <h1 className="mt-1 text-xl sm:text-2xl font-extrabold text-[#0F2C2E]">
+          <h1 className="mt-1 text-xl sm:text-2xl font-semibold tracking-tight text-[#102D49]">
             Delivery Claim #{claim.claimId}
           </h1>
         </div>
@@ -269,54 +269,54 @@ function VolunteerClaimDetailContent() {
               Collection Hub: {claim.snapshot.collectionPointName}
             </CardDescription>
           </div>
-          <span className="rounded-full bg-[#F5EFE6] px-3 py-1 text-xs font-bold text-[#0F2C2E]">
+          <span className="rounded-full bg-[#DCEAF5] px-3 py-1 text-xs font-medium text-[#102D49] tabular-nums">
             {claim.totalUnits} total units
           </span>
         </CardHeader>
 
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm">
           <div>
-            <dt className="text-xs font-semibold text-[#64748B]">
+            <dt className="text-xs font-medium text-[#52677C]">
               Reserved Items
             </dt>
-            <dd className="mt-0.5 font-bold text-[#0F2C2E]">
+            <dd className="mt-0.5 font-semibold text-[#102D49]">
               {formatItemsSummary(claim.items)}
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-semibold text-[#64748B]">
+            <dt className="text-xs font-medium text-[#52677C]">
               Claimed At
             </dt>
-            <dd className="mt-0.5 text-[#1E293B]">
+            <dd className="mt-0.5 text-[#102D49]">
               {formatIstDateTime(claim.createdAt)}
             </dd>
           </div>
           {claim.pickedUpAt && (
             <div>
-              <dt className="text-xs font-semibold text-[#64748B]">
+              <dt className="text-xs font-medium text-[#52677C]">
                 Picked Up From Hub
               </dt>
-              <dd className="mt-0.5 text-[#1E293B]">
+              <dd className="mt-0.5 text-[#102D49]">
                 {formatIstDateTime(claim.pickedUpAt)}
               </dd>
             </div>
           )}
           {claim.deliveredAt && (
             <div>
-              <dt className="text-xs font-semibold text-[#64748B]">
+              <dt className="text-xs font-medium text-[#52677C]">
                 Delivered At
               </dt>
-              <dd className="mt-0.5 font-semibold text-[#15803D]">
+              <dd className="mt-0.5 font-semibold text-[#165532]">
                 {formatIstDateTime(claim.deliveredAt)}
               </dd>
             </div>
           )}
           {claim.cancelReason && (
             <div>
-              <dt className="text-xs font-semibold text-[#64748B]">
+              <dt className="text-xs font-medium text-[#52677C]">
                 Cancel Reason
               </dt>
-              <dd className="mt-0.5 text-[#B91C1C]">
+              <dd className="mt-0.5 text-[#991B1B]">
                 {CANCEL_REASON_LABELS[claim.cancelReason]}
               </dd>
             </div>
@@ -324,7 +324,7 @@ function VolunteerClaimDetailContent() {
         </dl>
 
         {claim.status === "CLAIMED" && (
-          <div className="mt-5 pt-4 border-t border-[#F0EAE0] flex flex-wrap gap-2">
+          <div className="mt-5 pt-4 border-t border-[#EDF4FA] flex flex-wrap gap-2">
             <Button
               variant="primary"
               loading={markingPickedUp}
@@ -424,7 +424,7 @@ function VolunteerClaimDetailContent() {
           </>
         }
       >
-        <p className="text-sm text-[#475569]">
+        <p className="text-sm text-[#52677C]">
           Claim <strong>{claim.claimId}</strong> ({formatItemsSummary(claim.items)}) will be cancelled.
         </p>
       </Modal>

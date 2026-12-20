@@ -56,11 +56,11 @@ export function LocationPicker({
   };
 
   return (
-    <div className="space-y-3 rounded-2xl border border-[#E6DED3] bg-[#FAF7F2]/60 p-4">
+    <div className="space-y-3 rounded-2xl border border-[#D8E3EC] bg-[#EDF4FA]/65 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-sm font-bold text-[#0F2C2E]">Location & Coordinates</p>
-          <p className="text-xs text-[#64748B]">
+          <p className="text-sm font-semibold text-[#102D49]">Location & Coordinates</p>
+          <p className="text-xs text-[#52677C] tabular-nums">
             Selected: {formatCoordinates(value.lat, value.lng)}
           </p>
         </div>
@@ -94,10 +94,10 @@ export function LocationPicker({
                 })
               }
               className={[
-                "rounded-full border px-3 py-1 text-xs font-semibold transition-colors cursor-pointer",
+                "rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer",
                 isSelected
-                  ? "border-[#0F3D3E] bg-[#0F3D3E] text-white"
-                  : "border-[#D6CCC0] bg-white text-[#334155] hover:bg-[#F5EFE6]",
+                  ? "border-[#102D49] bg-[#102D49] text-white"
+                  : "border-[#D8E3EC] bg-white text-[#52677C] hover:border-[#A9BDCF] hover:text-[#102D49]",
               ].join(" ")}
             >
               {preset.label}
@@ -144,7 +144,7 @@ export function LocationPicker({
         />
       </div>
 
-      {geoStatus && <p className="text-xs text-[#0F3D3E] font-medium">{geoStatus}</p>}
+      {geoStatus && <p className="text-xs text-[#102D49] font-medium">{geoStatus}</p>}
     </div>
   );
 }

@@ -223,7 +223,7 @@ function VolunteerPickupDetailContent() {
   if (error || !pickup) {
     return (
       <div className="max-w-2xl mx-auto space-y-4">
-        <Link href="/volunteer" className="text-xs font-bold text-[#0F3D3E]">
+        <Link href="/volunteer" className="text-xs font-medium text-[#102D49] hover:underline">
           ← Back to My Tasks
         </Link>
         <Alert tone="error">{error || "Pickup not found."}</Alert>
@@ -242,11 +242,11 @@ function VolunteerPickupDetailContent() {
         <div>
           <Link
             href="/volunteer"
-            className="text-xs font-bold text-[#0F3D3E] hover:underline"
+            className="text-xs font-medium text-[#52677C] hover:text-[#102D49] hover:underline"
           >
             ← Back to Volunteer Tasks
           </Link>
-          <h1 className="mt-1 text-xl sm:text-2xl font-extrabold text-[#0F2C2E]">
+          <h1 className="mt-1 text-xl sm:text-2xl font-semibold tracking-tight text-[#102D49]">
             Pickup #{pickup.pickupId}
           </h1>
         </div>
@@ -273,25 +273,25 @@ function VolunteerPickupDetailContent() {
 
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm">
           <div>
-            <dt className="text-xs font-semibold text-[#64748B]">
+            <dt className="text-xs font-medium text-[#52677C]">
               Pickup Address
             </dt>
-            <dd className="mt-0.5 font-medium text-[#0F2C2E]">
+            <dd className="mt-0.5 font-medium text-[#102D49]">
               {pickup.pickupAddress}
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-semibold text-[#64748B]">
+            <dt className="text-xs font-medium text-[#52677C]">
               Donation Items
             </dt>
-            <dd className="mt-0.5 font-bold text-[#0F2C2E]">
+            <dd className="mt-0.5 font-semibold text-[#102D49]">
               {formatItemsSummary(pickup.items)}
             </dd>
           </div>
         </dl>
 
         {pickup.status === "OPEN" && (
-          <div className="mt-5 pt-4 border-t border-[#F0EAE0]">
+          <div className="mt-5 pt-4 border-t border-[#EDF4FA]">
             <Button
               variant="primary"
               fullWidth
@@ -347,7 +347,7 @@ function VolunteerPickupDetailContent() {
           </div>
 
           {pickup.status === "AWAITING_OTP" && (
-            <div className="space-y-3 pt-2 border-t border-[#F0EAE0]">
+            <div className="space-y-3 pt-2 border-t border-[#EDF4FA]">
               <OtpInput
                 value={otpValue}
                 onChange={setOtpValue}
@@ -407,7 +407,7 @@ function VolunteerPickupDetailContent() {
           </>
         }
       >
-        <p className="text-sm text-[#475569]">
+        <p className="text-sm text-[#52677C]">
           Any active OTP for pickup <strong>{pickup.pickupId}</strong> will be
           cleared.
         </p>

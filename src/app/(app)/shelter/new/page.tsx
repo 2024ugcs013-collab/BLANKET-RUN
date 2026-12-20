@@ -95,11 +95,11 @@ function ShelterNewRequestContent() {
       <div>
         <Link
           href="/shelter"
-          className="text-xs font-bold text-[#0F3D3E] hover:underline"
+          className="text-xs font-medium text-[#52677C] hover:text-[#102D49] hover:underline"
         >
           ← Back to Shelter Requests
         </Link>
-        <h1 className="mt-1 text-2xl font-extrabold text-[#0F2C2E]">
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#102D49]">
           Create Shelter Supply Request
         </h1>
       </div>
