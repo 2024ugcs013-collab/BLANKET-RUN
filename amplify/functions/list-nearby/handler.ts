@@ -44,5 +44,15 @@ export const handler = async (
     }
   }
 
-  return out.sort((a, b) => a.distanceKm - b.distanceKm);
+  const nowMs = Date.now();
+  const isActivelyRaised = (item: Record<string, any>) =>
+    item.entityType === "PickupRequest" &&
+    Boolean(item.isEscalated) &&
+    (!item.slotEndAt || Date.parse(item.slotEndAt) > nowMs);
+
+  return out.sort((a, b) => {
+    const urgDiff = (isActivelyRaised(b) ? 1 : 0) - (isActivelyRaised(a) ? 1 : 0);
+    if (urgDiff !== 0) return urgDiff;
+    return a.distanceKm - b.distanceKm;
+  });
 };

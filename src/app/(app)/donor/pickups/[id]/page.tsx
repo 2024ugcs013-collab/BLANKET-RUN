@@ -226,6 +226,14 @@ function DonorPickupDetailContent() {
           </div>
           <div>
             <dt className="text-xs font-semibold text-[#64748B]">
+              Availability Slot
+            </dt>
+            <dd className="mt-0.5 font-semibold text-[#0F3D3E]">
+              {pickup.availabilitySlot || "Flexible / Not specified"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-semibold text-[#64748B]">
               Collection Hub
             </dt>
             <dd className="mt-0.5 font-semibold text-[#0F2C2E]">

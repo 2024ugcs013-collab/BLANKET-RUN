@@ -178,6 +178,9 @@ const schema = a.schema({
     .arguments({
       items: a.json().required(),
       pickupAddress: a.string().required(),
+      availabilitySlot: a.string(),
+      slotStartAt: a.string(),
+      slotEndAt: a.string(),
       lat: a.float().required(),
       lng: a.float().required(),
     })

@@ -260,6 +260,16 @@ function VolunteerPickupDetailContent() {
         </Alert>
       )}
 
+      {pickup.status === "OPEN" &&
+        pickup.isEscalated &&
+        (!pickup.slotEndAt || Date.parse(pickup.slotEndAt) > Date.now()) && (
+          <Alert tone="warning" title="Urgent Raised Pickup — Within 18 Hours">
+            This donor&apos;s meetup window (
+            {pickup.availabilitySlot || "upcoming slot"}) is within 18 hours and
+            still needs a volunteer.
+          </Alert>
+        )}
+
       <Card>
         <CardHeader>
           <div>
@@ -286,6 +296,14 @@ function VolunteerPickupDetailContent() {
             </dt>
             <dd className="mt-0.5 font-bold text-[#0F2C2E]">
               {formatItemsSummary(pickup.items)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-semibold text-[#64748B]">
+              Donor Availability Slot
+            </dt>
+            <dd className="mt-0.5 font-semibold text-[#0F3D3E]">
+              {pickup.availabilitySlot || "Flexible / Not specified"}
             </dd>
           </div>
         </dl>
