@@ -369,16 +369,6 @@ function LoginForm() {
             </Button>
           </form>
         )}
-
-        <p className="mt-4 text-center text-xs text-[#52677C]">
-          Want to donate blankets?{" "}
-          <Link href="/signup" className="font-semibold text-[#102D49] underline">
-            Register as a Donor
-          </Link>
-          <span className="block mt-1">
-            Volunteers, Night Shelters, and Admins use Admin-issued credentials only.
-          </span>
-        </p>
       </Card>
 
       {USE_MOCKS && (
