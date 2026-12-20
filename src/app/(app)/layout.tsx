@@ -36,7 +36,7 @@ const ROLE_NAV: Record<UserRole, NavItem[]> = {
     { href: "/admin/queue", label: "CPQ Queue" },
     { href: "/admin/stock", label: "Stock Ledger" },
     { href: "/admin/logs", label: "Activity Logs" },
-    { href: "/admin/users", label: "Users" },
+    { href: "/admin/users", label: "Reg. entities" },
   ],
 };
 
@@ -110,12 +110,14 @@ export default function AppShellLayout({
                   pathname === item.href ||
                   (item.href !== `/${role?.toLowerCase()}` &&
                     pathname.startsWith(item.href));
+                const isRegEntities = item.href === "/admin/users";
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
                     className={[
                       "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors whitespace-nowrap",
+                      isRegEntities ? "border border-red-500" : "",
                       active
                         ? "bg-white text-[#102D49] shadow-xs"
                         : "text-[#DCEAF5]/85 hover:bg-white/12 hover:text-white",
@@ -211,12 +213,14 @@ export default function AppShellLayout({
         >
           {navItems.map((item) => {
             const active = pathname === item.href;
+            const isRegEntities = item.href === "/admin/users";
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 className={[
                   "flex-1 shrink-0 rounded-xl px-2.5 py-2 text-center text-[11px] font-medium whitespace-nowrap transition-colors",
+                  isRegEntities ? "border border-red-500" : "",
                   active
                     ? "bg-white text-[#102D49]"
                     : "text-[#DCEAF5]/85 hover:bg-white/10 hover:text-white",
