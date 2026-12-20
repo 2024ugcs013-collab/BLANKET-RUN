@@ -88,16 +88,11 @@ function AdminOverviewContent() {
   const outgoingHandovers = queue?.claims.length ?? 0;
 
   return (
-    <div
-      className="relative min-h-[calc(100vh-7rem)] w-full space-y-6 overflow-hidden px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10"
-    >
-      <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-4">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/20 pb-5">
         <div>
-          <p className="mb-1 text-xs font-extrabold uppercase tracking-[0.2em] text-sky-200">
-            ShelterSync · Admin
-          </p>
-          <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-            Hub overview
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(5,16,28,0.4)]">
+            Dashboard
           </h1>
         </div>
 
@@ -136,11 +131,11 @@ function AdminOverviewContent() {
       </div>
 
       {hubsLoaded && hubOptions.length === 0 && (
-        <Card className="mx-auto max-w-[1440px] space-y-3 border-dashed !border-white/25 !bg-slate-950/35 py-8 text-center text-white shadow-xl backdrop-blur-xl">
-          <p className="text-base font-extrabold transition-transform duration-200 hover:-translate-y-0.5 hover:scale-[1.03] hover:text-sky-100">
-            No hubs yet
+        <Card className="border-dashed border-white/60 bg-white/88 text-center py-12 space-y-3">
+          <p className="text-base font-semibold text-[#102D49]">
+            No collection points configured yet
           </p>
-          <div className="flex justify-center gap-2 pt-1">
+          <div className="flex flex-wrap justify-center gap-2 pt-1">
             <Link href="/admin/hubs">
               <Button variant="primary">+ Add Hub</Button>
             </Link>
@@ -151,36 +146,37 @@ function AdminOverviewContent() {
         </Card>
       )}
 
-      <div className="mx-auto grid w-full max-w-[1440px] grid-cols-2 gap-3 sm:grid-cols-4">
-        <Card className="group !border-white/20 !bg-slate-950/35 p-4 text-white shadow-xl backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:!bg-slate-950/45 hover:shadow-2xl">
-          <p className="origin-left text-xs font-semibold text-slate-200 transition-all duration-200 group-hover:-translate-y-0.5 group-hover:scale-[1.03] group-hover:text-white group-hover:drop-shadow-[0_0_8px_rgba(255,255,255,0.55)]">
-            Available
+      {/* Summary Strip */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+        <Card className="p-4 sm:p-5 bg-[#DCEAF5]/90 border-white/60">
+          <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
+            Total Available
           </p>
-          <p className="mt-1 text-2xl font-extrabold text-sky-100 tabular-nums">
+          <p className="mt-1.5 text-2xl sm:text-3xl font-semibold text-[#102D49] tabular-nums">
             {totals.available}
           </p>
         </Card>
-        <Card className="group !border-white/20 !bg-slate-950/35 p-4 text-white shadow-xl backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:!bg-slate-950/45 hover:shadow-2xl">
-          <p className="origin-left text-xs font-semibold text-slate-200 transition-all duration-200 group-hover:-translate-y-0.5 group-hover:scale-[1.03] group-hover:text-white group-hover:drop-shadow-[0_0_8px_rgba(255,255,255,0.55)]">
-            Reserved
+        <Card className="p-4 sm:p-5">
+          <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
+            Reserved for Claims
           </p>
-          <p className="mt-1 text-2xl font-extrabold text-amber-300 tabular-nums">
+          <p className="mt-1.5 text-2xl sm:text-3xl font-semibold text-[#102D49] tabular-nums">
             {totals.reserved}
           </p>
         </Card>
-        <Card className="group !border-white/20 !bg-slate-950/35 p-4 text-white shadow-xl backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:!bg-slate-950/45 hover:shadow-2xl">
-          <p className="origin-left text-xs font-semibold text-slate-200 transition-all duration-200 group-hover:-translate-y-0.5 group-hover:scale-[1.03] group-hover:text-white group-hover:drop-shadow-[0_0_8px_rgba(255,255,255,0.55)]">
-            Drop-offs
+        <Card className="p-4 sm:p-5">
+          <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
+            Drop-Offs Waiting
           </p>
-          <p className="mt-1 text-2xl font-extrabold text-sky-200 tabular-nums">
+          <p className="mt-1.5 text-2xl sm:text-3xl font-semibold text-[#102D49] tabular-nums">
             {queueLoading ? "…" : incomingDropOffs}
           </p>
         </Card>
-        <Card className="group !border-white/20 !bg-slate-950/35 p-4 text-white shadow-xl backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:!bg-slate-950/45 hover:shadow-2xl">
-          <p className="origin-left text-xs font-semibold text-slate-200 transition-all duration-200 group-hover:-translate-y-0.5 group-hover:scale-[1.03] group-hover:text-white group-hover:drop-shadow-[0_0_8px_rgba(255,255,255,0.55)]">
-            Handovers
+        <Card className="p-4 sm:p-5">
+          <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
+            Handovers Waiting
           </p>
-          <p className="mt-1 text-2xl font-extrabold text-sky-100 tabular-nums">
+          <p className="mt-1.5 text-2xl sm:text-3xl font-semibold text-[#102D49] tabular-nums">
             {queueLoading ? "…" : outgoingHandovers}
           </p>
         </Card>
@@ -192,12 +188,13 @@ function AdminOverviewContent() {
         </Alert>
       )}
 
-      <section className="mx-auto w-full max-w-[1440px] space-y-3">
+      {/* Per-item Live Stock Cards */}
+      <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-extrabold text-white transition-transform duration-200 hover:-translate-y-0.5 hover:scale-[1.03] hover:text-sky-100">
+          <h2 className="text-base font-semibold text-white">
             Inventory
           </h2>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Link href={`/admin/stock?cp=${encodeURIComponent(cpId)}`}>
               <Button
                 size="sm"
@@ -209,7 +206,7 @@ function AdminOverviewContent() {
             </Link>
             <Link href={`/admin/queue?cp=${encodeURIComponent(cpId)}`}>
               <Button size="sm" variant="primary">
-                Queue ({incomingDropOffs + outgoingHandovers})
+                View Queue ({incomingDropOffs + outgoingHandovers})
               </Button>
             </Link>
           </div>

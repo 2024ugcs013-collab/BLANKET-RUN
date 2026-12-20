@@ -38,7 +38,7 @@ function getPinKind(item: NearbyItem): MapPinKind {
 
 function getBadgeDotColor(item: NearbyItem): string {
   if (item.entityType === "CollectionPoint") return "bg-[#DC2626]";
-  if (item.entityType === "PickupRequest") return "bg-[#0F766E]";
+  if (item.entityType === "PickupRequest") return "bg-[#102D49]";
   return "bg-[#7C3AED]";
 }
 
@@ -84,20 +84,20 @@ export function NearbyMap({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-[#5B6472]">
+        <p className="text-xs font-medium text-[#DCEAF5]">
           Showing {items.length} nearby Delhi {items.length === 1 ? "match" : "matches"}
         </p>
-        <div className="inline-flex rounded-xl border border-[#D6CCC0] bg-white p-0.5">
+        <div className="inline-flex rounded-xl border border-[#D8E3EC] bg-white p-0.5">
           {(["split", "map", "list"] as const).map((mode) => (
             <button
               key={mode}
               type="button"
               onClick={() => setViewMode(mode)}
               className={[
-                "rounded-lg px-3 py-1 text-xs font-semibold capitalize cursor-pointer",
+                "rounded-lg px-3 py-1 text-xs font-medium capitalize cursor-pointer transition-colors",
                 viewMode === mode
-                  ? "bg-[#0F3D3E] text-white"
-                  : "text-[#475569] hover:bg-[#FAF7F2]",
+                  ? "bg-[#102D49] text-white"
+                  : "text-[#52677C] hover:bg-[#EDF4FA] hover:text-[#102D49]",
               ].join(" ")}
             >
               {mode}
@@ -107,7 +107,7 @@ export function NearbyMap({
       </div>
 
       {items.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#D6CCC0] bg-[#FAF7F2] p-8 text-center text-sm text-[#64748B]">
+        <div className="rounded-2xl border border-dashed border-white/50 bg-white/88 backdrop-blur-md p-8 text-center text-sm text-[#52677C]">
           {emptyText}
         </div>
       ) : (
@@ -147,10 +147,8 @@ export function NearbyMap({
                     className={[
                       "flex items-start justify-between gap-3 rounded-xl border p-3.5 transition-colors",
                       active
-                        ? "border-[#0F3D3E] bg-[#F0F7F6]"
-                        : isRaisedPickup
-                          ? "border-[#FCA5A5] bg-[#FEF2F2]/60 hover:bg-[#FEF2F2]"
-                          : "border-[#E6DED3] bg-white hover:bg-[#FAF7F2]",
+                        ? "border-[#102D49] bg-[#EDF4FA]"
+                        : "border-[#D8E3EC] bg-white hover:bg-[#F8FBFF]",
                     ].join(" ")}
                   >
                     <div className="min-w-0 space-y-1">
@@ -159,11 +157,11 @@ export function NearbyMap({
                           className={`h-2.5 w-2.5 shrink-0 rounded-full ${getBadgeDotColor(item)}`}
                           aria-hidden="true"
                         />
-                        <p className="text-sm font-bold text-[#0F2C2E] truncate">
+                        <p className="text-sm font-semibold text-[#102D49] truncate">
                           {getItemTitle(item)}
                         </p>
                         {item.entityType === "CollectionPoint" && (
-                          <span className="rounded-full border border-[#FECACA] bg-[#FEF2F2] px-2 py-0.5 text-[10px] font-bold text-[#B91C1C]">
+                          <span className="rounded-full border border-[#C6DAEB] bg-[#EDF4FA] px-2 py-0.5 text-[10px] font-medium text-[#102D49]">
                             Hub
                           </span>
                         )}
@@ -180,7 +178,7 @@ export function NearbyMap({
                         )}
                       </div>
 
-                      <p className="text-xs text-[#5B6472]">
+                      <p className="text-xs text-[#52677C]">
                         {item.entityType === "CollectionPoint" && item.address}
                         {item.entityType === "PickupRequest" &&
                           `Items: ${formatItemsSummary(item.items)}`}
@@ -188,6 +186,7 @@ export function NearbyMap({
                           `${item.remainingTotal} units still needed`}
                       </p>
 
+                      <p className="text-[11px] font-medium text-[#102D49] tabular-nums">
                       {item.entityType === "PickupRequest" &&
                         item.availabilitySlot && (
                           <p className="text-[11px] font-semibold text-[#C2410C]">

@@ -41,8 +41,8 @@ const PIN_STYLES: Record<
     label: "Collection Point",
   },
   pickup: {
-    color: "#0F766E",
-    activeRing: "rgba(15, 118, 110, 0.35)",
+    color: "#102D49",
+    activeRing: "rgba(16, 45, 73, 0.35)",
     label: "Pickup",
   },
 };
@@ -89,9 +89,9 @@ function createCenterElement(): HTMLDivElement {
   dot.style.width = "14px";
   dot.style.height = "14px";
   dot.style.borderRadius = "9999px";
-  dot.style.backgroundColor = "#0F3D3E";
+  dot.style.backgroundColor = "#102D49";
   dot.style.border = "2.5px solid #FFFFFF";
-  dot.style.boxShadow = "0 0 0 5px rgba(15, 61, 62, 0.25)";
+  dot.style.boxShadow = "0 0 0 5px rgba(16, 45, 73, 0.25)";
   return dot;
 }
 
@@ -308,7 +308,7 @@ export function LocationMap({
   return (
     <div
       className={[
-        "relative isolate z-0 overflow-hidden rounded-2xl border border-[#D6CCC0] bg-[#EFE9DC]",
+        "relative isolate z-0 overflow-hidden rounded-2xl border border-[#D8E3EC] bg-[#EDF4FA]",
         heightClassName,
       ].join(" ")}
     >
@@ -316,14 +316,14 @@ export function LocationMap({
 
       {emptyOverlayText && validPins.length === 0 && (
         <div className="pointer-events-none absolute inset-0 z-[450] flex items-center justify-center p-4">
-          <div className="rounded-xl border border-[#D6CCC0] bg-white/95 px-4 py-2 text-xs font-semibold text-[#475569] shadow-sm">
+          <div className="rounded-xl border border-[#D8E3EC] bg-white/95 px-4 py-2 text-xs font-medium text-[#52677C] shadow-xs">
             {emptyOverlayText}
           </div>
         </div>
       )}
 
       {/* Map legend */}
-      <div className="pointer-events-none absolute bottom-2.5 left-2.5 z-[450] flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-[#D6CCC0]/80 bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-[#1E293B] shadow-sm backdrop-blur-xs">
+      <div className="pointer-events-none absolute bottom-2.5 left-2.5 z-[450] flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-[#D8E3EC] bg-white/95 px-3 py-1.5 text-[11px] font-medium text-[#102D49] shadow-xs backdrop-blur-xs">
         {legendKinds.map((kind) => (
           <span key={kind} className="inline-flex items-center gap-1.5">
             <span
@@ -333,7 +333,7 @@ export function LocationMap({
             {PIN_STYLES[kind].label}
           </span>
         ))}
-        <span className="hidden sm:inline text-[#64748B]">
+        <span className="hidden sm:inline text-[#52677C]">
           · Hover for name · Click to open
         </span>
       </div>

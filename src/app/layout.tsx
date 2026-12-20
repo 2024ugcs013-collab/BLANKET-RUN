@@ -19,7 +19,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
 
   return (
     <html lang="en">
-      <body className="relative isolate min-h-screen bg-[#07192D] text-[#F8FAFC] antialiased">
+      <body className="min-h-screen bg-[#F8FBFF] text-[#102D49] antialiased">
         <AmplifyProvider initialConfig={initialConfig}>
           <SiteEffects />
           <div className="relative min-h-screen">{children}</div>

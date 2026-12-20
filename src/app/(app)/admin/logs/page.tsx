@@ -91,28 +91,27 @@ function AdminLogsContent() {
         <div>
           <Link
             href="/admin"
-            className="text-xs font-bold text-[#0F3D3E] hover:underline"
+            className="text-xs font-medium text-[#DCEAF5] hover:text-white hover:underline"
           >
             ← Back to Hub Overview
           </Link>
-          <h1 className="mt-1 text-2xl font-extrabold text-[#0F2C2E]">
-            Verified Activity Logs (IST)
+          <h1 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(5,16,28,0.4)]">
+            Verified Delivery Logs (IST)
           </h1>
-          <p className="text-sm text-[#5B6472]">
-            Complete audit logger of OTP-verified donor pickups and shelter
-            deliveries after active requests are completed and removed.
+          <p className="mt-1 text-sm text-[#DCEAF5]/85">
+            Audit trail of shelter handovers verified by 6-digit OTP.
           </p>
         </div>
 
-        <div className="flex gap-1.5 rounded-xl border border-[#D6CCC0] bg-white p-1">
+        <div className="flex gap-1.5 rounded-xl border border-[#D8E3EC] bg-white p-1">
           <button
             type="button"
             onClick={() => setMode("day")}
             className={[
-              "rounded-lg px-3 py-1.5 text-xs font-bold cursor-pointer",
+              "rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors",
               mode === "day"
-                ? "bg-[#0F3D3E] text-white"
-                : "text-[#475569] hover:bg-[#FAF7F2]",
+                ? "bg-[#102D49] text-white"
+                : "text-[#52677C] hover:bg-[#EDF4FA] hover:text-[#102D49]",
             ].join(" ")}
           >
             Single Day
@@ -121,10 +120,10 @@ function AdminLogsContent() {
             type="button"
             onClick={() => setMode("range")}
             className={[
-              "rounded-lg px-3 py-1.5 text-xs font-bold cursor-pointer",
+              "rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors",
               mode === "range"
-                ? "bg-[#0F3D3E] text-white"
-                : "text-[#475569] hover:bg-[#FAF7F2]",
+                ? "bg-[#102D49] text-white"
+                : "text-[#52677C] hover:bg-[#EDF4FA] hover:text-[#102D49]",
             ].join(" ")}
           >
             Date Range
@@ -204,15 +203,21 @@ function AdminLogsContent() {
         </div>
       </Card>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Card className="p-4">
-          <p className="text-xs font-semibold text-[#64748B]">
-            Total Verified
+      <div className="grid grid-cols-2 gap-3 max-w-md">
+        <Card className="p-4 sm:p-5">
+          <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
+            Verified Deliveries
           </p>
-          <p className="mt-1 text-2xl font-extrabold text-[#0F2C2E] tabular-nums">
+          <p className="mt-1.5 text-2xl font-semibold text-[#102D49] tabular-nums">
             {logs.length}
           </p>
         </Card>
+        <Card className="p-4 sm:p-5 bg-[#DCEAF5]/90 border-white/60">
+          <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
+            Units Dispatched
+          </p>
+          <p className="mt-1.5 text-2xl font-semibold text-[#102D49] tabular-nums">
+            {totalUnitsDispatched}
         <Card className="p-4">
           <p className="text-xs font-semibold text-[#64748B]">
             Pickups Verified
@@ -243,9 +248,9 @@ function AdminLogsContent() {
 
       {loading ? (
         <CardSkeleton lines={5} />
-      ) : filteredLogs.length === 0 ? (
-        <Card className="text-center py-10 text-sm text-[#64748B]">
-          No verified records found for the selected IST window and filter.
+      ) : logs.length === 0 ? (
+        <Card className="text-center py-10 text-sm text-[#52677C] border-dashed border-white/60 bg-white/88">
+          No verified deliveries recorded for the selected IST window.
         </Card>
       ) : (
         <Card>

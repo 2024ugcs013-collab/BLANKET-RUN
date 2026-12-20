@@ -46,12 +46,9 @@ function DonorDashboardContent() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/20 pb-5">
         <div>
-          <p className="text-xs font-extrabold uppercase tracking-wider text-[#D9531E]">
-            Donor Workspace
-          </p>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F2C2E]">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(5,16,28,0.4)]">
             {data?.donor?.name ? `Welcome, ${data.donor.name}` : "My Donation Pickups"}
           </h1>
         </div>
@@ -72,22 +69,28 @@ function DonorDashboardContent() {
       </div>
 
       {/* Summary Stats */}
-      <div className="grid grid-cols-3 gap-3 sm:gap-4">
-        <Card className="p-4">
-          <p className="text-xs font-semibold text-[#64748B]">Active Pickups</p>
-          <p className="mt-1 text-2xl font-extrabold text-[#0F2C2E] tabular-nums">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+        <Card className="p-4 sm:p-5 bg-[#DCEAF5]/90 border-white/60">
+          <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
+            Active Pickups
+          </p>
+          <p className="mt-1.5 text-2xl sm:text-3xl font-semibold text-[#102D49] tabular-nums">
             {activeCount}
           </p>
         </Card>
-        <Card className="p-4">
-          <p className="text-xs font-semibold text-[#64748B]">Dropped at Hub</p>
-          <p className="mt-1 text-2xl font-extrabold text-[#15803D] tabular-nums">
+        <Card className="p-4 sm:p-5">
+          <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
+            Dropped at Hub
+          </p>
+          <p className="mt-1.5 text-2xl sm:text-3xl font-semibold text-[#102D49] tabular-nums">
             {completedCount}
           </p>
         </Card>
-        <Card className="p-4">
-          <p className="text-xs font-semibold text-[#64748B]">Units Donated</p>
-          <p className="mt-1 text-2xl font-extrabold text-[#D9531E] tabular-nums">
+        <Card className="p-4 sm:p-5">
+          <p className="text-xs font-medium uppercase tracking-wider text-[#52677C]">
+            Units Donated
+          </p>
+          <p className="mt-1.5 text-2xl sm:text-3xl font-semibold text-[#102D49] tabular-nums">
             {totalUnits}
           </p>
         </Card>
@@ -101,12 +104,12 @@ function DonorDashboardContent() {
           <CardSkeleton lines={3} />
         </div>
       ) : pickups.length === 0 ? (
-        <Card className="text-center py-10 space-y-3">
-          <p className="text-base font-bold text-[#0F2C2E]">
+        <Card className="text-center py-12 space-y-3 border-dashed border-white/60 bg-white/88">
+          <p className="text-base font-semibold text-[#102D49]">
             No pickup requests yet
           </p>
           <Link href="/donor/new" className="inline-block pt-1">
-            <Button variant="primary">Schedule Your First Pickup</Button>
+            <Button variant="primary">Create Pickup</Button>
           </Link>
         </Card>
       ) : (
@@ -115,34 +118,29 @@ function DonorDashboardContent() {
             <Link
               key={pickup.pickupId}
               href={`/donor/pickups/${pickup.pickupId}`}
-              className="block"
+              className="block group"
             >
-              <Card className="transition-colors hover:border-[#0F3D3E]">
+              <Card className="transition-all group-hover:border-[#102D49]/45 group-hover:shadow-[0_6px_20px_-8px_rgba(16,45,73,0.12)]">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-extrabold text-[#0F2C2E]">
+                      <span className="text-sm font-semibold text-[#102D49]">
                         {formatItemsSummary(pickup.items)}
                       </span>
                       <StatusBadge kind="pickup" value={pickup.status} />
                     </div>
-                    <p className="text-xs text-[#5B6472] truncate">
+                    <p className="text-xs text-[#52677C] truncate">
                       {pickup.pickupAddress}
                     </p>
-                    {pickup.availabilitySlot && (
-                      <p className="text-xs font-semibold text-[#0F3D3E]">
-                        Meetup: {pickup.availabilitySlot}
-                      </p>
-                    )}
-                    <p className="text-[11px] text-[#64748B]">
-                      Created {formatIstDateTime(pickup.createdAt)} · Hub{" "}
-                      <span className="font-semibold text-[#0F2C2E]">
+                    <p className="text-[11px] text-[#52677C] tabular-nums">
+                      {formatIstDateTime(pickup.createdAt)} ·{" "}
+                      <span className="font-medium text-[#102D49]">
                         {pickup.collectionPointId}
                       </span>
                     </p>
                   </div>
 
-                  <span className="text-xs font-bold text-[#0F3D3E]">
+                  <span className="text-xs font-medium text-[#102D49] group-hover:underline">
                     {["OPEN", "ACCEPTED", "AWAITING_OTP"].includes(pickup.status)
                       ? "View OTP →"
                       : "Track →"}

@@ -68,23 +68,23 @@ export function OtpInput({
   };
 
   return (
-    <div className="space-y-3 rounded-2xl border border-[#E6DED3] bg-[#FAF7F2]/80 p-4">
+    <div className="space-y-3 rounded-2xl border border-[#D8E3EC] bg-[#EDF4FA]/65 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-sm font-bold text-[#0F2C2E]">
+          <p className="text-sm font-semibold text-[#102D49]">
             Enter 6-Digit Handover OTP
           </p>
-          <p className="text-xs text-[#64748B]">
+          <p className="text-xs text-[#52677C]">
             Ask the recipient for the code shown on their ShelterSync screen.
           </p>
         </div>
         {countdown && (
           <span
             className={[
-              "rounded-full px-2.5 py-1 text-xs font-bold",
+              "rounded-full border px-2.5 py-1 text-xs font-medium tabular-nums",
               countdown.expired
-                ? "bg-[#FEF2F2] text-[#B91C1C]"
-                : "bg-[#FFFBEB] text-[#92400E]",
+                ? "border-[#F1C5C5] bg-[#FDF3F3] text-[#8A1F1F]"
+                : "border-[#C6DAEB] bg-white text-[#102D49]",
             ].join(" ")}
           >
             {countdown.expired ? "OTP Expired" : `Expires in ${countdown.label}`}
@@ -112,14 +112,14 @@ export function OtpInput({
                 inputRefs.current[index - 1]?.focus();
               }
             }}
-            className="h-12 w-11 sm:h-13 sm:w-12 rounded-xl border border-[#D6CCC0] bg-white text-center text-lg font-extrabold text-[#0F2C2E] focus:border-[#0F3D3E] focus:outline-none focus:ring-2 focus:ring-[#0F3D3E]/20 disabled:bg-[#F5EFE6]"
+            className="h-12 w-11 sm:h-13 sm:w-12 rounded-xl border border-[#D8E3EC] bg-white text-center text-lg font-semibold text-[#102D49] tabular-nums focus:border-[#102D49] focus:outline-none focus:ring-2 focus:ring-[#102D49]/15 disabled:bg-[#EDF4FA]"
           />
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5B6472]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#52677C]">
         <span>
-          Attempts left: <strong className="text-[#0F2C2E]">{attemptsRemaining}</strong> /{" "}
+          Attempts left: <strong className="text-[#102D49]">{attemptsRemaining}</strong> /{" "}
           {OTP_CONFIG.maxAttempts} · Resends: <strong>{resendCount}</strong> /{" "}
           {OTP_CONFIG.maxResends}
         </span>
@@ -139,7 +139,7 @@ export function OtpInput({
       </div>
 
       {error && (
-        <p className="text-xs font-semibold text-[#DC2626]" role="alert">
+        <p className="text-xs font-medium text-[#B91C1C]" role="alert">
           {error}
         </p>
       )}

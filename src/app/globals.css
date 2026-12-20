@@ -1,30 +1,77 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #07192d;
-  --bg-surface: #ffffff;
-  --text-primary: #0f2c2e;
-  --text-secondary: #475569;
-  --brand-teal: #0f3d3e;
-  --brand-saffron: #d9531e;
-  --border-warm: #e6ded3;
+  /* Winter Wonderland Surfaces & Backgrounds */
+  --winter-navy: #102d49;
+  --winter-navy-dark: #0b1f35;
+  --winter-snow: #f8fbff;
+  --winter-white: #ffffff;
+  --winter-ice: #dceaf5;
+  --winter-ice-soft: #edf4fa;
+  --winter-silver: #a9bdcf;
+  --winter-slate: #52677c;
+  --winter-border: #d8e3ec;
+
+  /* Semantic aliases */
+  --bg-canvas: var(--winter-snow);
+  --bg-surface: var(--winter-white);
+  --bg-muted: var(--winter-ice-soft);
+  --text-primary: var(--winter-navy);
+  --text-secondary: var(--winter-slate);
+  --text-muted: #6f8498;
+  --brand-primary: var(--winter-navy);
+  --brand-hover: var(--winter-navy-dark);
+  --border-subtle: var(--winter-border);
+  --shadow-soft: 0 4px 20px rgba(16, 45, 73, 0.05);
+  --shadow-card: 0 2px 12px rgba(16, 45, 73, 0.045);
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 html,
 body {
+  min-height: 100%;
   background-color: var(--bg-canvas);
   color: #f8fafc;
   font-family:
+    Inter,
     ui-sans-serif,
     system-ui,
     -apple-system,
     BlinkMacSystemFont,
     "Segoe UI",
     Roboto,
-    "Helvetica Neue",
     Arial,
     sans-serif;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+::selection {
+  background-color: var(--winter-ice);
+  color: var(--winter-navy-dark);
+}
+
+:focus-visible {
+  outline: 2px solid var(--winter-navy);
+  outline-offset: 2px;
 }
 
 .winter-background {
@@ -297,20 +344,279 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Real Continuous Falling Snowflakes Animation */
+@keyframes winter-snow-fall-viewport {
+  0% {
+    transform: translate3d(0, -24px, 0);
+  }
+  25% {
+    transform: translate3d(var(--snow-drift, 18px), 26vh, 0);
+  }
+  50% {
+    transform: translate3d(calc(var(--snow-drift, 18px) * -0.7), 54vh, 0);
+  }
+  75% {
+    transform: translate3d(calc(var(--snow-drift, 18px) * 0.85), 82vh, 0);
+  }
+  100% {
+    transform: translate3d(calc(var(--snow-drift, 18px) * -0.25), 112vh, 0);
+  }
+}
+
+@keyframes winter-snow-fall-container {
+  0% {
+    transform: translate3d(0, -24px, 0);
+  }
+  25% {
+    transform: translate3d(var(--snow-drift, 18px), 26cqh, 0);
+  }
+  50% {
+    transform: translate3d(calc(var(--snow-drift, 18px) * -0.7), 54cqh, 0);
+  }
+  75% {
+    transform: translate3d(calc(var(--snow-drift, 18px) * 0.85), 82cqh, 0);
+  }
+  100% {
+    transform: translate3d(calc(var(--snow-drift, 18px) * -0.25), 112cqh, 0);
+  }
+}
+
+.winter-snow-container {
+  container-type: size;
+}
+
+.winter-flake {
+  position: absolute;
+  top: 0;
+  border-radius: 9999px;
+  will-change: transform;
+  animation-name: winter-snow-fall-viewport;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.winter-flake-local {
+  position: absolute;
+  top: 0;
+  border-radius: 9999px;
+  will-change: transform;
+  animation-name: winter-snow-fall-container;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+/* Tactile 3D float for hero frosted glass panel */
+@keyframes winter-float-gentle {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+.winter-float-panel {
+  animation: winter-float-gentle 7s ease-in-out infinite;
+}
+
+/* Ambient architectural ice grid + morphing frost mist blobs */
+.winter-ambient-grid {
+  background-image:
+    linear-gradient(to right, rgba(16, 45, 73, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(16, 45, 73, 0.045) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, #000 35%, transparent 100%);
+}
+
+@keyframes winter-blob-drift-1 {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    border-radius: 48% 52% 62% 38% / 44% 58% 42% 56%;
+  }
+  50% {
+    transform: translate3d(38px, -28px, 0) scale(1.08);
+    border-radius: 60% 40% 46% 54% / 56% 42% 58% 44%;
+  }
+}
+
+@keyframes winter-blob-drift-2 {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    border-radius: 56% 44% 38% 62% / 52% 44% 56% 48%;
+  }
+  50% {
+    transform: translate3d(-32px, 24px, 0) scale(1.1);
+    border-radius: 42% 58% 56% 44% / 44% 60% 40% 56%;
+  }
+}
+
+.winter-blob-1 {
+  animation: winter-blob-drift-1 18s ease-in-out infinite;
+}
+
+.winter-blob-2 {
+  animation: winter-blob-drift-2 22s ease-in-out infinite;
+}
+
+/* Dual opposite-direction winter marquee ticker */
+@keyframes winter-marquee-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes winter-marquee-right {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes winter-spin-diamond {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.winter-marquee-track-left {
+  display: flex;
+  width: max-content;
+  animation: winter-marquee-left 34s linear infinite;
+}
+
+.winter-marquee-track-right {
+  display: flex;
+  width: max-content;
+  animation: winter-marquee-right 38s linear infinite;
+}
+
+.winter-diamond-spin {
+  animation: winter-spin-diamond 10s linear infinite;
+}
+
+/* Scroll-triggered 3D fade-up reveal */
+.winter-reveal {
+  opacity: 0;
+  transform: perspective(1000px) translate3d(0, 26px, -20px);
+  transition:
+    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.winter-reveal-visible {
+  opacity: 1;
+  transform: perspective(1000px) translate3d(0, 0, 0);
+}
+
+/* Subtle hero entrance stagger */
+@keyframes winter-hero-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.winter-hero-enter {
+  animation: winter-hero-in 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Soft winter mist word-by-word rise (original Blanket Run typography reveal) */
+@keyframes winter-word-mist {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+    filter: blur(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0);
+  }
+}
+
+.winter-word-rise {
+  opacity: 0;
+  animation: winter-word-mist 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: opacity, transform, filter;
+}
+
+/* Smooth cross-fade lift for rotating winter quotes */
+@keyframes winter-quote-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.winter-quote-fade {
+  animation: winter-quote-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .winter-flake,
+  .winter-flake-local,
+  .winter-float-panel,
+  .winter-blob-1,
+  .winter-blob-2,
+  .winter-marquee-track-left,
+  .winter-marquee-track-right,
+  .winter-diamond-spin,
+  .winter-hero-enter,
+  .winter-word-rise,
+  .winter-quote-fade {
+    animation: none !important;
+  }
+  .winter-flake,
+  .winter-flake-local {
+    display: none !important;
+  }
+  .winter-reveal,
+  .winter-word-rise {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Map tooltip (Leaflet) */
 .sheltersync-map-tooltip.leaflet-tooltip {
-  background-color: #0f2c2e;
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background-color: #102d49;
+  color: #f8fbff;
+  border: 1px solid rgba(220, 234, 245, 0.35);
   border-radius: 0.5rem;
-  box-shadow: 0 4px 14px rgba(15, 44, 46, 0.25);
+  box-shadow: 0 6px 18px rgba(11, 31, 53, 0.28);
   font-family: inherit;
   font-size: 12px;
-  font-weight: 700;
-  padding: 4px 10px;
+  font-weight: 600;
+  padding: 5px 10px;
 }
 
 .sheltersync-map-tooltip.leaflet-tooltip-top::before {
-  border-top-color: #0f2c2e;
+  border-top-color: #102d49;
 }
 
 .sheltersync-pin-wrapper {

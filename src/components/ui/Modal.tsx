@@ -32,7 +32,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0F2C2E]/60 p-0 sm:p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0B1F35]/60 p-0 sm:p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-title"
@@ -40,21 +40,21 @@ export function Modal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="glass-card w-full overflow-hidden rounded-t-2xl border border-white/20 bg-slate-950/35 shadow-2xl backdrop-blur-2xl sm:max-w-lg sm:rounded-2xl">
-        <div className="flex items-start justify-between gap-4 border-b border-white/15 px-5 py-4">
+      <div className="w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl border border-[#D8E3EC] bg-white shadow-2xl overflow-hidden">
+        <div className="flex items-start justify-between gap-4 border-b border-[#EDF4FA] px-5 py-4">
           <div>
-            <h2 id="modal-title" className="text-lg font-bold text-[#0F2C2E]">
+            <h2 id="modal-title" className="text-lg font-semibold text-[#102D49]">
               {title}
             </h2>
             {description && (
-              <p className="mt-1 text-sm text-[#5B6472]">{description}</p>
+              <p className="mt-1 text-sm text-[#52677C]">{description}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-[#64748B] hover:bg-[#F5EFE6] hover:text-[#0F2C2E] cursor-pointer"
+            className="rounded-lg p-1.5 text-[#52677C] hover:bg-[#EDF4FA] hover:text-[#102D49] cursor-pointer transition-colors"
           >
             <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
               <path
@@ -67,7 +67,7 @@ export function Modal({
         </div>
         <div className="px-5 py-4 max-h-[75vh] overflow-y-auto">{children}</div>
         {footer && (
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/15 bg-slate-950/25 px-5 py-3.5 backdrop-blur-xl">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#EDF4FA] bg-[#F8FBFF] px-5 py-3.5">
             {footer}
           </div>
         )}
