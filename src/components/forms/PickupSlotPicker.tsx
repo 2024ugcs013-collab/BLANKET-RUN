@@ -26,9 +26,12 @@ function getCurrentIstHour(): number {
 }
 
 function toIstSlotIso(dateStr: string, hour: number): string {
-  return new Date(
-    `${dateStr}T${String(hour).padStart(2, "0")}:00:00+05:30`
-  ).toISOString();
+  const dayOffset = Math.floor(hour / 24);
+  const normalizedHour = hour % 24;
+  const baseMs = Date.parse(
+    `${dateStr}T${String(normalizedHour).padStart(2, "0")}:00:00+05:30`
+  );
+  return new Date(baseMs + dayOffset * 24 * 60 * 60 * 1000).toISOString();
 }
 
 export function isPickupSlotAvailable(
